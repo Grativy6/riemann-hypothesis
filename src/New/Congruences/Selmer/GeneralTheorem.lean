@@ -2,7 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Rat
 public import New.Congruences.Selmer.Line
-import New.Congruences.Selmer.RootsOfUnity
+import New.Congruences.Selmer.FixedFamilySampling
 import New.Congruences.Selmer.StickelbergerLine
 
 /-!
@@ -13,7 +13,7 @@ For finitely many Selmer data and Stickelberger systems (under the hypotheses of
 powers have short Selmer groups, values of small valuation at the elements of the systems, and
 values far from `1` at the tame generators. The character is `∏ ζ_𝔮 ^ λ_𝔮`, with the `λ_𝔮` of
 `New.Selmer.exists_twistPolynomials` and roots of unity `ζ_𝔮` from
-`New.Selmer.exists_rootsOfUnity_ellVal_eval_le_add`.
+`New.Selmer.exists_rootsOfUnity_fixed_family`.
 
 * `New.Selmer.IsSmallTwist`: the bounds for one character.
 * `New.Selmer.exists_rootsOfUnity_ellVal_eval_le`: roots of unity that serve all powers up to `m`.
@@ -318,17 +318,14 @@ lemma isSmallTwist_twist (hζ : ∀ v : X.auxPrimes, (ζ v : PadicAlgCl ℓ) ^ �
 
 end TwistPolynomials
 
-/-- Let natural numbers `s₀` and `m ≥ 1`, a rational `r > 0`, finitely many finite bounds `β i` and
-`ε > 0` be given, and write `v` for the valuation `ellVal` on the ring `intQpBar ℓ` of integers of
-`PadicAlgCl ℓ`. There is an `h₀` with the following property. If the `P i` are integral polynomials
-in at most `s₀` variables and the coordinates of the points `x i` have valuation at least `r`, with
-`v(P i (x i)) ≤ β i`, then there are roots of unity `ζ_u` of order dividing `ℓ ^ h₀`, one for each
-variable `u`, with `v(ζ_u - 1) ≤ r / m` and `v(P i ((ζ_u ^ j - 1)_u)) ≤ v(P i (x i)) + ε` for
-`1 ≤ j ≤ m`. -/
-lemma exists_rootsOfUnity_ellVal_eval_le (s₀ : ℕ) {m : ℕ} (hm : 1 ≤ m) {r : ℚ≥0} (hr : 0 < r)
-    [Finite ι] {β : ι → ℝ≥0∞} (hβ : ∀ i : ι, β i ≠ ⊤) {ε : ℝ≥0} (hε : 0 < ε) :
+/-- Given `m ≥ 1`, a positive radius `r`, and finite bounds indexed by a fixed finite family,
+choose a root-of-unity order bound before receiving the polynomials or their coordinates. At the
+chosen points all powers `ζ, …, ζ ^ m` give valuations at most those at the initial deep points.
+Each coordinate satisfies `v(ζ - 1) ≤ r / m`. -/
+lemma exists_rootsOfUnity_ellVal_eval_le {m : ℕ} (hm : 1 ≤ m) {r : ℚ≥0} (hr : 0 < r)
+    [Finite ι] {β : ι → ℝ≥0∞} (hβ : ∀ i : ι, β i ≠ ⊤) :
     ∃ h₀ : ℕ, ∀ (σ : Type) [Fintype σ] (P : ι → MvPolynomial σ (intQpBar ℓ))
-      (x : ι → σ → intQpBar ℓ), Fintype.card σ ≤ s₀ →
+      (x : ι → σ → intQpBar ℓ),
       (∀ (i : ι) (u : σ), (r : ℝ≥0) ≤ ellVal (x i u).val) →
       (∀ i : ι, ellVal (eval (x i) (P i)).val ≤ β i) →
       ∃ ζ : σ → intQpBar ℓ,
@@ -336,15 +333,16 @@ lemma exists_rootsOfUnity_ellVal_eval_le (s₀ : ℕ) {m : ℕ} (hm : 1 ≤ m) {
         (∀ u : σ, ellVal (ζ u - 1).val ≤ (↑(r / m) : ℝ≥0)) ∧
         ∀ i : ι, ∀ j ∈ Set.Icc 1 m,
           ellVal (eval (fun u : σ ↦ ζ u ^ j - 1) (P i)).val ≤
-            ellVal (eval (x i) (P i)).val + ε := by
+            ellVal (eval (x i) (P i)).val := by
   -- Apply the case of one exponent to the polynomials `P^{(j)}` that arise from `P` by putting
   -- `(1 + X) ^ j - 1` for each variable `X`, with points `x'` such that `(1 + x') ^ j = 1 + x`.
   let : Fintype ι := Fintype.ofFinite ι
   obtain ⟨B, hB⟩ : ∃ B : ℝ≥0, (B : ℝ≥0∞) = ∑ p : ι × Set.Icc 1 m, β p.1 :=
     ENNReal.canLift.prf _ (ENNReal.sum_ne_top.2 fun p _ ↦ hβ p.1)
   obtain ⟨h₀, h_roots⟩ :=
-    exists_rootsOfUnity_ellVal_eval_le_add (ℓ := ℓ) s₀ (show 0 < r / m by positivity) B hε
-  refine ⟨h₀, fun σ _ P x h_card hx hP ↦ ?_⟩
+    exists_rootsOfUnity_fixed_family (ℓ := ℓ) (show 0 < r / m by positivity) B
+      (Fintype.card (ι × Set.Icc 1 m))
+  refine ⟨h₀, fun σ _ P x hx hP ↦ ?_⟩
   let Ppow (p : ι × Set.Icc 1 m) : MvPolynomial σ (intQpBar ℓ) :=
     aeval (fun u : σ ↦ ((1 + X u) ^ (p.2 : ℕ) - 1 : MvPolynomial σ (intQpBar ℓ))) (P p.1)
   have eval_Ppow (p : ι × Set.Icc 1 m) (y : σ → intQpBar ℓ) :
@@ -362,8 +360,8 @@ lemma exists_rootsOfUnity_ellVal_eval_le (s₀ : ℕ) {m : ℕ} (hm : 1 ≤ m) {
       (∀ u : σ, ζ u ^ ℓ ^ h₀ = 1) ∧
       (∀ u : σ, ellVal (ζ u - 1).val ≤ (↑(r / m) : ℝ≥0)) ∧
       ∀ p : ι × Set.Icc 1 m, ellVal (eval (fun u : σ ↦ ζ u - 1) (Ppow p)).val ≤
-        ellVal (eval (x' p) (Ppow p)).val + ε :=
-    h_roots σ (ι × Set.Icc 1 m) Ppow x' h_card hx'_val h_sum
+        ellVal (eval (x' p) (Ppow p)).val :=
+    h_roots σ (ι × Set.Icc 1 m) Ppow x' le_rfl hx'_val h_sum
   refine ⟨ζ, hζ, hζ_far, fun i j hj ↦ ?_⟩
   simpa only [h_eq, eval_Ppow, add_sub_cancel] using hζ_val (i, ⟨j, hj⟩)
 
@@ -399,7 +397,7 @@ theorem exists_anticyclotomic_twist [Finite ι] [Finite κ] (hS₀ : placesDivid
       IsAuxiliary S₀ Q ∧ ∀ j ∈ Set.Icc 1 m, IsSmallTwist T Y ε Q (ψ ^ j) := by
   -- The polynomials of the twists come with points at which they have small valuation. Roots of
   -- unity `ζ` are found such that, for all data, systems and exponents `j ≤ m` at once, the
-  -- valuations at `ζ ^ j - 1` exceed these by at most `ε / 2`.
+  -- valuations at `ζ ^ j - 1` are at most those starting values.
   wlog hε_one : ε < 1 generalizing ε with h_small
   · obtain ⟨Q, ψ, hQ, hψ⟩ := h_small one_half_pos one_half_lt_one
     exact ⟨Q, ψ, hQ, fun j hj ↦ (hψ j hj).mono T Y (one_half_lt_one.le.trans (not_lt.1 hε_one))⟩
@@ -407,14 +405,16 @@ theorem exists_anticyclotomic_twist [Finite ι] [Finite κ] (hS₀ : placesDivid
   obtain ⟨s₀, hs₀, h_eventually⟩ : ∃ s₀ : ℕ, 1 ≤ s₀ ∧ ∀ r : ℚ≥0, 0 < r → s₀ * r < 1 →
       ∀ᶠ N : ℕ in atTop, Nonempty (TwistPolynomials T Y s₀ r N) :=
     exists_twistPolynomials T Y hg₀ hM
-  obtain ⟨r, hr_pos, hr_ε⟩ : ∃ r : ℚ≥0, 0 < r ∧ s₀ * (r : ℝ≥0) ≤ ε / 2 :=
-    exists_nnrat_mul_le s₀ (half_pos hε)
-  have hr_one : s₀ * r < 1 := mod_cast (hr_ε.trans (half_le_self hε.le)).trans_lt hε_one
+  obtain ⟨r, hr_pos, hr_ε⟩ : ∃ r : ℚ≥0, 0 < r ∧ s₀ * (r : ℝ≥0) ≤ ε :=
+    exists_nnrat_mul_le s₀ hε
+  have hr_one : s₀ * r < 1 := mod_cast hr_ε.trans_lt hε_one
   let β : ι ⊕ κ → ℝ≥0∞ := Sum.elim (fun i ↦ O.normLength (T i).β) fun k ↦ (Y k).β
   have hβ : ∀ s : ι ⊕ κ, β s ≠ ⊤ :=
     Sum.forall.2 ⟨fun i ↦ normLength_ne_top (T i).β_ne_top, fun k ↦ (Y k).β_ne_top⟩
-  obtain ⟨h₀, h_roots⟩ := exists_rootsOfUnity_ellVal_eval_le (ℓ := ℓ) s₀ hm hr_pos
-    (β := fun s ↦ β s + 1) (fun s ↦ ENNReal.add_ne_top.2 ⟨hβ s, ENNReal.one_ne_top⟩) (half_pos hε)
+  obtain ⟨h₀, h_roots⟩ := exists_rootsOfUnity_ellVal_eval_le (ℓ := ℓ) hm hr_pos
+    (β := fun s ↦ β s + s₀ * (r : ℝ≥0))
+    (fun s ↦ ENNReal.add_ne_top.2
+      ⟨hβ s, ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.coe_ne_top⟩)
   obtain ⟨N, ⟨X⟩, hN⟩ : ∃ N : ℕ, Nonempty (TwistPolynomials T Y s₀ r N) ∧ h₀ ≤ N :=
     ((h_eventually r hr_pos hr_one).and (eventually_ge_atTop h₀)).exists
   let P : ι ⊕ κ → MvPolynomial X.auxPrimes (intQpBar ℓ) := Sum.elim X.datumPoly X.systemPoly
@@ -423,35 +423,24 @@ theorem exists_anticyclotomic_twist [Finite ι] [Finite κ] (hS₀ : placesDivid
     Sum.forall.2 ⟨X.le_ellVal_datumPoint, X.le_ellVal_systemPoint⟩
   have hP : ∀ s : ι ⊕ κ, ellVal (eval (x s) (P s)).val ≤ β s + s₀ * (r : ℝ≥0) :=
     Sum.forall.2 ⟨X.ellVal_datumPoly_le, X.ellVal_systemPoly_le⟩
-  have h_card : Fintype.card X.auxPrimes ≤ s₀ := by
-    simpa using (Nat.le_mul_of_pos_left _ two_pos).trans X.two_mul_card_le
-  have hP_one (s : ι ⊕ κ) : ellVal (eval (x s) (P s)).val ≤ β s + 1 :=
-    (hP s).trans (add_le_add_right (mod_cast hr_one.le) (β s))
   obtain ⟨ζ, hζ, hζ_far, hζ_val⟩ : ∃ ζ : X.auxPrimes → intQpBar ℓ,
       (∀ v : X.auxPrimes, ζ v ^ ℓ ^ h₀ = 1) ∧
       (∀ v : X.auxPrimes, ellVal (ζ v - 1).val ≤ (↑(r / m) : ℝ≥0)) ∧
       ∀ s : ι ⊕ κ, ∀ j ∈ Set.Icc 1 m, ellVal (eval (fun v : X.auxPrimes ↦ ζ v ^ j - 1) (P s)).val ≤
-        ellVal (eval (x s) (P s)).val + (ε / 2 : ℝ≥0) :=
-    h_roots X.auxPrimes P x h_card hx hP_one
+        ellVal (eval (x s) (P s)).val :=
+    h_roots X.auxPrimes P x hx hP
   have hζ_N (v : X.auxPrimes) : (ζ v : PadicAlgCl ℓ) ^ ℓ ^ N = 1 := by
     rw [← Nat.add_sub_of_le hN, pow_add, pow_mul, ← SubmonoidClass.coe_pow, hζ]
     simp
   have h_value (s : ι ⊕ κ) {j : ℕ} (hj : j ∈ Set.Icc 1 m) :
       ellVal (eval (fun v ↦ (ζ ^ j) v - 1) (P s)).val ≤ β s + ε :=
-    calc
-      ellVal (eval (fun v ↦ (ζ ^ j) v - 1) (P s)).val
-          ≤ ellVal (eval (x s) (P s)).val + (ε / 2 : ℝ≥0) := hζ_val s j hj
-      _ ≤ β s + s₀ * (r : ℝ≥0) + (ε / 2 : ℝ≥0) := by grw [hP]
-      _ ≤ β s + (ε / 2 : ℝ≥0) + (ε / 2 : ℝ≥0) := by
-        gcongr
-        exact_mod_cast hr_ε
-      _ = β s + ε := by rw [add_assoc, ← ENNReal.coe_add, add_halves]
+    (hζ_val s j hj).trans ((hP s).trans (add_le_add_right (mod_cast hr_ε) _))
   have hr_lt : r < 1 := (le_mul_of_one_le_left hr_pos.le (mod_cast hs₀)).trans_lt hr_one
   refine ⟨X.auxPrimes, X.twist hζ_N, X.auxiliary, fun j hj ↦ ?_⟩
   have h_far : ∀ v : X.auxPrimes, ellVal ((ζ ^ j) v - 1).val ≤ (r : ℝ≥0) :=
     fun v ↦ ellVal_pow_sub_one_le hr_lt hj (hζ v) (hζ_far v)
   rw [X.twist_pow hζ_N j]
-  exact X.isSmallTwist_twist _ hS₀ hε_one (hr_ε.trans (half_le_self hε.le)) h_far
+  exact X.isSmallTwist_twist _ hS₀ hε_one hr_ε h_far
     (fun i ↦ h_value (.inl i) hj) fun k ↦ h_value (.inr k) hj
 
 end New.Selmer
