@@ -150,10 +150,11 @@ private lemma exists_exact_sampling_order {ρ : ℚ≥0} (hρ : 0 < ρ) (B : ℝ
       obtain ⟨ξ, hξ, far', all⟩ := next ι g (U.erase i) fewer saved initial
       exact ⟨ξ, pow_eq_one_at_larger_level (le_max_right ..) hξ, far', all⟩
 
-/-- Let k bound the number of integral polynomials and B bound the sum of their initial
-valuations. For a positive starting radius ρ, there is a bound on the orders of roots of unity
-at which all the valuations are at most their initial values. It is uniform in the degrees,
-the polynomials, the starting points and even the number of coordinates. -/
+/-- Let `k` bound the number of integral polynomials. Each initial coordinate has valuation at
+least `ρ > 0`, and the sum of the initial polynomial valuations is at most `B`. There is a
+uniform order bound for roots of unity `ζ j` with `v(ζ j - 1) ≤ ρ` at which all polynomials
+have valuation at most their initial values. The bound is uniform in the polynomials, degrees,
+initial points and number of coordinates. -/
 theorem exists_rootsOfUnity_fixed_family {ρ : ℚ≥0} (hρ : 0 < ρ) (B : ℝ≥0) (k : ℕ) :
     ∃ H : ℕ, ∀ (σ ι : Type) [Fintype σ] [Fintype ι] (P : ι → MvPolynomial σ (intQpBar ℓ))
       (x : ι → σ → intQpBar ℓ), Fintype.card ι ≤ k →

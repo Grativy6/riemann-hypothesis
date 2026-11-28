@@ -434,7 +434,10 @@ theorem exists_anticyclotomic_twist [Finite ι] [Finite κ] (hS₀ : placesDivid
     simp
   have h_value (s : ι ⊕ κ) {j : ℕ} (hj : j ∈ Set.Icc 1 m) :
       ellVal (eval (fun v ↦ (ζ ^ j) v - 1) (P s)).val ≤ β s + ε :=
-    (hζ_val s j hj).trans ((hP s).trans (add_le_add_right (mod_cast hr_ε) _))
+    calc ellVal (eval (fun v ↦ (ζ ^ j) v - 1) (P s)).val
+        ≤ ellVal (eval (x s) (P s)).val := hζ_val s j hj
+      _ ≤ β s + s₀ * (r : ℝ≥0) := hP s
+      _ ≤ β s + ε := add_le_add_right (mod_cast hr_ε) _
   have hr_lt : r < 1 := (le_mul_of_one_le_left hr_pos.le (mod_cast hs₀)).trans_lt hr_one
   refine ⟨X.auxPrimes, X.twist hζ_N, X.auxiliary, fun j hj ↦ ?_⟩
   have h_far : ∀ v : X.auxPrimes, ellVal ((ζ ^ j) v - 1).val ≤ (r : ℝ≥0) :=
