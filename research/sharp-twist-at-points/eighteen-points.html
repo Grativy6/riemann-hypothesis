@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The eighteenth point · Hearthline</title>
+<style>
+:root{color-scheme:light;--ink:#232e28;--mute:#516156;--line:#c5cfc2;--paper:#f5f3e9;--panel:#fffdf6;--ok:#234f3d;--okbg:#e7efe3;--miss:#823c23;--missbg:#fff1df}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.48 "Source Sans 3",system-ui,sans-serif}
+main{max-width:990px;margin:auto;padding:clamp(1rem,4vw,2.8rem)}
+h1,h2,p{margin:0}
+h1{font:600 clamp(2.3rem,6.4vw,4.4rem)/1.02 "Baskervville",Georgia,serif;letter-spacing:-.04em}
+h2{font:600 1.4rem/1.15 "Baskervville",Georgia,serif;margin:0 0 .6rem}
+header p{max-width:68ch;color:var(--mute);margin:.8rem 0 1.25rem}
+.controls,.readings{background:var(--panel);border:1px solid var(--line);border-radius:.6rem;padding:clamp(.85rem,2.4vw,1.4rem)}
+.controls{display:grid;grid-template-columns:minmax(11rem,1.35fr) 1fr 1fr;align-items:center;gap:1rem}
+.controls strong{display:block;font-size:1.06rem}
+.formula,.value,output,.poly{font-family:"IBM Plex Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+.formula{font-size:1.12rem}
+label{display:flex;align-items:center;justify-content:space-between;gap:.6rem;font-weight:600}
+select{min-width:4.1rem;padding:.45rem;border-radius:.35rem;background:white;color:var(--ink);border:1px solid #89998c;font:inherit}
+button,select{touch-action:manipulation}button:focus-visible,select:focus-visible{outline:3px solid #715086;outline-offset:2px}
+.readings{margin-top:.9rem}
+.readings>p{color:var(--mute);margin:.2rem 0 .8rem}
+.result{display:flex;align-items:baseline;gap:.65rem;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:.9rem;margin-bottom:1rem}
+#count{font-weight:750}
+.group{display:grid;grid-template-columns:minmax(9.2rem,1fr) 4fr;gap:1rem;align-items:start}
+.group+.group{padding-top:.85rem;margin-top:.85rem;border-top:1px solid var(--line)}
+.key{font-weight:650;line-height:1.25}
+.key small{font-weight:400;display:block;color:var(--mute);margin-top:.25rem}
+.points{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.4rem}
+.point{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:3.75rem;border:1px solid #a1b8a4;border-radius:.35rem;color:var(--ok);background:var(--okbg);cursor:pointer;font:inherit;padding:.25rem}
+.point[data-exact="false"]{color:var(--miss);background:var(--missbg);border:2px dashed #a76b4c}
+.point .value{font-weight:700;line-height:1.3}
+.point small{font-size:.79rem;line-height:1.3}
+.detail{margin-top:1.1rem;padding:.75rem 1rem;background:#eeeee4;border-radius:.35rem}
+.detail p+p{margin-top:.3rem}.explain{font-size:.95rem;color:var(--mute)}
+footer{font-size:.85rem;margin-top:1rem;color:var(--mute)}
+@media(max-width:720px){.controls{grid-template-columns:1fr 1fr}.controls>div{grid-column:1/-1}.group{grid-template-columns:1fr}.points{grid-template-columns:repeat(5,minmax(0,1fr))}.group{gap:.5rem}.key small{display:inline;margin-left:.4rem}}
+@media(max-width:430px){.points{grid-template-columns:repeat(4,minmax(0,1fr))}.controls{gap:.65rem}label{font-size:.92rem}.result{gap:.35rem}.controls select{min-width:3rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>The eighteenth point</h1>
+<p>Pick one polynomial to measure all eighteen points. Each point asks for the number of factors of 17 in its coordinate, capped at two. The polynomial’s own reading counts every factor.</p>
+</header>
+<section class="controls" aria-label="Polynomial coefficients">
+<div><strong>Your polynomial</strong><span class="formula">P(T) = 289c + dT</span></div>
+<label for="constant">Constant residue <select id="constant"></select></label>
+<label for="slope">Slope residue <select id="slope"></select></label>
+</section>
+<section class="readings" aria-labelledby="measurements">
+<h2 id="measurements">Where is it exact?</h2>
+<div class="result" aria-live="polite"><span id="count"></span><output id="polynomial"></output></div>
+<p>Click a coordinate to make it the only missed point.</p>
+<div class="group"><div class="key">Target length 1<small>one factor of 17</small></div><div class="points" id="shallow"></div></div>
+<div class="group"><div class="key">Target length 2<small>multiples of 289</small></div><div class="points" id="deep"></div></div>
+<div class="detail" aria-live="polite">
+<p id="detail"></p>
+<p class="explain" id="reason"></p>
+</div>
+</section>
+<footer>Christopher Daniel Pang’s PAL research program, developed with Hearthline. At a deep point T = 289j, the deciding residue is c + dj modulo 17.</footer>
+</main>
+<script>
+"use strict";
+const prime = 17;
+const level = prime * prime;
+const constant = document.getElementById("constant");
+const slope = document.getElementById("slope");
+const points = [prime, ...Array.from({length:prime}, (_,j) => level*j)];
+let selected = points.length - 1;
+function order(value) {
+  if (value === 0) return Infinity;
+  let count = 0;
+  while (value % prime === 0) {
+    value /= prime;
+    count++;
+  }
+  return count;
+}
+function display(value) { return value === Infinity ? "∞" : String(value); }
+for (const field of [constant,slope]) {
+  for (let n=0; n<prime; n++) field.add(new Option(String(n),String(n)));
+  field.addEventListener("change",render);
+}
+const buttons = points.map((t,i) => {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "point";
+  const value = document.createElement("span");
+  value.className = "value";
+  value.textContent = t;
+  const label = document.createElement("small");
+  el.append(value,label);
+  el.addEventListener("click", () => {
+    selected = i;
+    constant.value = String(i === 0 ? 1 : (prime-(i-1)) % prime);
+    slope.value = String(i === 0 ? 0 : 1);
+    render();
+  });
+  document.getElementById(i === 0 ? "shallow" : "deep").append(el);
+  return el;
+});
+function render() {
+  const c = Number(constant.value), d = Number(slope.value);
+  let exact = 0;
+  points.forEach((t,i) => {
+    const value = order(level*c+d*t);
+    const target = i === 0 ? 1 : 2;
+    const ok = value === target;
+    if (ok) exact++;
+    const button = buttons[i];
+    button.dataset.exact = String(ok);
+    button.lastElementChild.textContent = ok ? "exact" : "reads "+display(value);
+    button.setAttribute("aria-label","Coordinate "+t+", target "+target+", polynomial reads "+display(value)+". Make this the only missed point.");
+  });
+  document.getElementById("count").textContent = exact+" of 18 exact";
+  const terms = [];
+  if (d !== 0) terms.push(d === 1 ? "T" : d+"T");
+  if (c !== 0) terms.push(String(level*c));
+  document.getElementById("polynomial").textContent = "P(T) = "+(terms.join(" + ") || "0");
+  const t = points[selected], target = selected === 0 ? 1 : 2, raw = level*c+d*t;
+  document.getElementById("detail").textContent = "At T = "+t+", P(T) = "+raw+". The polynomial reads "+display(order(raw))+" and the module has length "+target+".";
+  document.getElementById("reason").textContent = d === 0
+    ? (c === 0 ? "Every polynomial reading here is infinite because this polynomial is zero." : "The constant has two factors of 17. It gives the right value at all seventeen deep points.")
+    : "The slope is a unit modulo 17. Exactly one deep residue j cancels the constant, so that point reads above two.";
+}
+constant.value = "1";
+slope.value = "1";
+render();
+</script>
+</body></html>
