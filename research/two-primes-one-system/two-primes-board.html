@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two primes, one test</title>
+<style>
+:root{color-scheme:light;--paper:#faf8f2;--ink:#1b2c2b;--dim:#4c5b57;--rule:#cbd4c9;--ok:#185b46;--okbg:#dfede2;--hit:#794319;--hitbg:#f9e7cb;--over:#624573;--overbg:#efe3f2}
+*{box-sizing:border-box}body{margin:0;padding:clamp(16px,4vw,46px);background:var(--paper);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible Next","Segoe UI",sans-serif}
+main{max-width:840px;margin:0 auto}h1,h2,p,fieldset,figure{margin:0}h1{font:700 clamp(32px,5vw,53px)/1.1 "Source Serif 4",Georgia,serif;letter-spacing:-.035em}
+h2,legend{font-size:1.02rem;font-weight:700}header p{max-width:650px;margin-top:.65rem;color:var(--dim)}fieldset{border:0;padding:0;min-width:0}
+.controls{border-block:1px solid var(--rule);margin:1.4rem 0;padding:1.1rem 0;display:grid;gap:1.1rem}
+legend{margin-bottom:.45rem}.radios,.powers{display:flex;flex-wrap:wrap;gap:.38rem}.radios label{display:inline-flex;align-items:center;gap:.35rem;padding:.38rem .65rem;border:1px solid var(--rule);background:white;border-radius:.4rem;cursor:pointer}
+.radios input{accent-color:var(--ok);margin:0}
+button{font:inherit;font-weight:650;color:var(--ink);cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #1e5883;outline-offset:3px}
+.powers{margin:.4rem 0}.powers button{border:1px solid transparent;border-radius:.32rem;width:2.35rem;height:2.25rem;line-height:1;position:relative}
+.powers button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.pass{color:var(--ok);background:var(--okbg)}.hit{color:var(--hit);background:var(--hitbg)}.over{color:var(--over);background:var(--overbg)}
+.key,.caption,footer{font-size:.88rem;color:var(--dim)}.key{display:flex;gap:.35rem 1rem;flex-wrap:wrap}.key span:before{content:"";width:.55rem;height:.55rem;display:inline-block;margin-right:.32rem;border-radius:.1rem}.key .k1:before{background:var(--ok)}.key .k2:before{background:var(--hit)}.key .k3:before{background:var(--over)}
+table{width:100%;border-collapse:collapse;margin-top:.4rem;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:.42rem .55rem;border-bottom:1px solid var(--rule)}th:first-child,td:first-child{padding-left:0}th{font-size:.88rem;color:var(--dim);font-weight:600}
+.caption{margin-top:.4rem}.readouts{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin:1.1rem 0}
+.readouts article{border:1px solid var(--rule);padding:.9rem 1rem;border-radius:.4rem;min-width:0;background:#fff}.reading{font-size:1.8rem;line-height:1.16;font-weight:700;font-variant-numeric:tabular-nums}.readouts p{font-size:.92rem;color:var(--dim);margin-top:.35rem}
+.verdict{font-weight:650;border-radius:.35rem;padding:.65rem .85rem}footer{margin-top:1.15rem}a{color:var(--ok)}
+@media(max-width:580px){.readouts{grid-template-columns:1fr;gap:.55rem}.powers button{width:2rem;height:2rem}.controls{margin:.95rem 0}.readouts article{padding:.65rem .8rem}th,td{padding:.4rem .25rem}}
+</style>
+</head>
+<body><main>
+<header><h1>Two primes, one test</h1>
+<p>Two auxiliary primes stay fixed. Choose the first root and a power to see what the local budget measures and what the separate polynomial detects.</p></header>
+<section class="controls" aria-label="Board controls">
+<fieldset><legend>First root</legend><div class="radios">
+<label><input type="radio" name="root" value="17">a · order 17</label>
+<label><input type="radio" name="root" value="34" checked>a² · order 17</label>
+<label><input type="radio" name="root" value="1">b · order 289</label>
+</div></fieldset>
+<div><h2 id="power-heading">Power</h2><div class="powers" id="powers" role="group" aria-labelledby="power-heading"></div>
+<div class="key"><span class="k1">Both pass</span><span class="k2">Polynomial hits zero</span><span class="k3">Local budget exceeded</span></div></div>
+</section>
+<h2 id="table-title">Readings at power 1</h2>
+<table aria-labelledby="table-title"><thead><tr><th scope="col">Prime norm</th><th scope="col">Order after powering</th><th scope="col">Depth at each place</th></tr></thead>
+<tbody><tr><td>2,869,771</td><td id="order1"></td><td id="depth1"></td></tr><tr><td>12,622,943</td><td id="order2"></td><td id="depth2"></td></tr></tbody></table>
+<p class="caption">Each row has two places related by conjugation. The second root is b throughout, and a = b<sup>17</sup>.</p>
+<div class="readouts"><article><h2>Local cost</h2><div class="reading" id="cost"></div><p id="cost-cap"></p></article>
+<article><h2>Polynomial valuation</h2><div class="reading" id="test"></div><p id="test-cap"></p></article></div>
+<p class="verdict" id="outcome" role="status" aria-live="polite"></p>
+<footer>The polynomial subtracts a from the first powered root. An exact hit gives zero, whose valuation is infinity. <a href="https://github.com/Grativy6/riemann-hypothesis/tree/research/two-primes-one-system/research/two-primes-one-system">Pencil proof and Lean sources</a></footer>
+<noscript><p>Enable JavaScript to change the root and power.</p></noscript>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+function gcd(a,b) {
+  while (b) [a,b] = [b,a % b];
+  return a;
+}
+function rootOrder(exponent) {
+  return 289 / gcd(289,Math.abs(exponent));
+}
+// Finite depths have units of 1/272. Null denotes an infinite valuation.
+function depthUnits(exponent) {
+  const order = rootOrder(exponent);
+  if (order === 1) return null;
+  return order === 17 ? 17 : 1;
+}
+function fraction(units) {
+  if (units === null) return "∞";
+  const d = gcd(units,272);
+  return d === 272 ? String(units / d) : (units / d) + "/" + (272 / d);
+}
+function sample(root,power) {
+  const left = depthUnits(root * power), right = depthUnits(power);
+  const local = left === null || right === null ? null : 2*(left+right);
+  const polynomial = depthUnits(root*power-17);
+  const localOK = local !== null && 6*local <= 272;
+  const testOK = polynomial !== null && 48*polynomial <= 11*272;
+  return {left,right,local,polynomial,localOK,testOK,status:!localOK ? "over" : testOK ? "pass" : "hit"};
+}
+let selectedPower = 1;
+const captions = {pass:"Both conditions pass.",hit:"The local budget passes. The polynomial is zero, so its valuation exceeds the allowance.",over:"The local cost exceeds the budget."};
+function refresh() {
+  const root = Number(document.querySelector('input[name="root"]:checked').value);
+  for (const button of byId("powers").children) {
+    const j = Number(button.value), result = sample(root,j);
+    button.className = result.status;
+    button.setAttribute("aria-pressed", String(j === selectedPower));
+    const explanation = captions[result.status];
+    button.title = "Power " + j + ". " + explanation;
+    button.setAttribute("aria-label",button.title);
+  }
+  const result = sample(root,selectedPower);
+  byId("table-title").textContent = "Readings at power " + selectedPower;
+  byId("order1").textContent = rootOrder(root*selectedPower);
+  byId("order2").textContent = rootOrder(selectedPower);
+  byId("depth1").textContent = fraction(result.left);
+  byId("depth2").textContent = fraction(result.right);
+  byId("cost").textContent = fraction(result.local);
+  byId("test").textContent = fraction(result.polynomial);
+  byId("cost-cap").textContent = "Twice the sum of the two depths. Budget 1/6.";
+  byId("test-cap").textContent = "Baseline 1/16 plus error 1/6. Allowance 11/48.";
+  byId("outcome").className = "verdict " + result.status;
+  byId("outcome").textContent = result.status === "over" && !result.testOK ?
+    "The local cost exceeds 1/6 and the polynomial also hits zero." : captions[result.status];
+}
+for (let j=1;j<=17;j++) {
+  const button=document.createElement("button");
+  button.type="button"; button.value=j; button.textContent=j;
+  button.addEventListener("click",()=>{selectedPower=j;refresh();});
+  byId("powers").appendChild(button);
+}
+document.querySelectorAll('input[name="root"]').forEach(x=>x.addEventListener("change",refresh));
+refresh();
+</script></body></html>
