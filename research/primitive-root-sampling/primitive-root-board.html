@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sixteen residue classes · Hearthline</title>
+<style>
+:root{color-scheme:light;--ink:#20362e;--muted:#4e6258;--line:#bcc9ba;--paper:#f5f3e9;--panel:#fffef8;--green:#215540;--copper:#853d27}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.47 "Source Sans 3",system-ui,sans-serif}
+main{max-width:1030px;margin:auto;padding:clamp(1.1rem,4vw,2.8rem)}
+h1,h2,p{margin:0}h1{font:600 clamp(2.5rem,6.4vw,4.6rem)/1 "Baskervville",Georgia,serif;letter-spacing:-.045em}
+h2{font:600 1.57rem/1.1 "Baskervville",Georgia,serif}
+header p{max-width:76ch;color:var(--muted);margin:.8rem 0 1.15rem}
+button{font:inherit;cursor:pointer;touch-action:manipulation;color:inherit}
+button:focus-visible{outline:3px solid #76568e;outline-offset:3px}
+.presets{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.85rem}
+.presets button{background:var(--panel);border:1px solid var(--line);padding:.43rem .72rem;border-radius:.4rem;font-size:.9rem}
+.presets button:hover,.class:hover,.position:hover{border-color:var(--green)}
+.panel{background:var(--panel);border:1px solid var(--line);padding:clamp(.85rem,2.1vw,1.35rem);border-radius:.55rem}
+.readout{display:grid;grid-template-columns:.7fr 1.1fr 1.3fr;gap:1rem;padding:.15rem 0 .9rem;border-bottom:1px solid var(--line)}
+.readout small{color:var(--muted);display:block}
+.readout output{display:block;font:600 clamp(1.45rem,4vw,2.1rem)/1.2 "IBM Plex Mono",Consolas,monospace}
+.section{padding-top:1rem}.section p{margin:.35rem 0 .72rem;color:var(--muted);font-size:.94rem}
+.classes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.42rem}
+.class{padding:.4rem .15rem;display:flex;flex-direction:column;align-items:center;min-height:3.3rem;background:#eff4eb;border:1px solid var(--line);border-radius:.3rem}
+.class[aria-pressed="true"]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:#e2eddf}
+.class strong,.position,.mono{font-family:"IBM Plex Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+.class small{font-size:.78rem;color:var(--muted)}
+.positions{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:.35rem}
+.position{min-height:2.6rem;border:1px solid var(--line);border-radius:.3rem;background:#fbfaf0;font-size:.87rem}
+.position[aria-pressed="true"]{background:#f9e9d7;color:var(--copper);border:2px dashed #ad7355;font-weight:700}
+.detail{margin-top:.95rem;background:#eeeee2;padding:.7rem .85rem;border-radius:.3rem}
+.detail p+p{margin-top:.25rem;color:var(--muted);font-size:.92rem}
+footer{color:var(--muted);margin-top:.85rem;font-size:.86rem}
+@media(max-width:700px){.classes{grid-template-columns:repeat(4,minmax(0,1fr))}.positions{grid-template-columns:repeat(6,minmax(0,1fr))}.readout{gap:.55rem}.readout small{font-size:.8rem}}
+@media(max-width:420px){.positions{grid-template-columns:repeat(5,minmax(0,1fr))}.readout{grid-template-columns:1fr 1fr}.readout>div:last-child{grid-column:1/-1;display:flex;align-items:baseline;gap:.55rem}.readout>div:last-child output{font-size:1.12rem}.readout>div:last-child small{order:2}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Sixteen residue classes</h1>
+<p>There are 272 primitive 289th roots of unity. Mark some as zeros of a polynomial, then look for a place to sample it. An exact hit gives infinite valuation. At an unmarked exponent, each mark in its own class costs an extra <span class="mono">1/17</span>.</p></header>
+<div class="presets" aria-label="Starting arrangements">
+<button data-mode="fifteen">15 balanced</button><button data-mode="sixteen">16 balanced</button>
+<button data-mode="crowded">16 in one class</button><button data-mode="thirtytwo">32 balanced</button>
+<button data-mode="all">Mark all 272</button><button data-mode="clear">Clear</button>
+</div>
+<section class="panel" aria-label="Primitive root measurements">
+<div class="readout" aria-live="polite">
+<div><small>Marked roots</small><output id="count"></output></div>
+<div><small>Least excess available</small><output id="best"></output></div>
+<div><small>Largest possible least excess at this count</small><output id="worst"></output></div>
+</div>
+<div class="section"><h2>Choose a residue modulo 17</h2>
+<p>Each class contains seventeen exponents. Exponents divisible by 17 belong to roots of smaller order.</p>
+<div class="classes" id="classes" aria-label="Residues modulo 17"></div></div>
+<div class="section"><h2 id="label"></h2>
+<p>Click an exponent to add or remove its mark. A × identifies a marked zero.</p>
+<div class="positions" id="positions" aria-labelledby="label"></div></div>
+<div class="detail" aria-live="polite"><p id="witness"></p><p id="reading"></p></div>
+</section>
+<footer>Christopher Daniel Pang’s PAL research program, developed with Hearthline. Valuations are normalized by <span class="mono">v(17) = 1</span>.</footer>
+</main>
+<script>
+"use strict";
+const modulus = 17;
+const exponents = Array.from({length:288},(_,k)=>k+1).filter(k=>k%modulus!==0);
+const marked = new Set();
+let active = 1;
+const byId = id=>document.getElementById(id);
+function display(n) { return !Number.isFinite(n) ? "∞" : n===0 ? "0" : n+"/17"; }
+function replaceMarks(values) {
+  marked.clear();
+  for (const v of values) marked.add(v);
+  render();
+}
+const presetValues = {
+  fifteen:exponents.slice(0,15),sixteen:exponents.slice(0,16),
+  crowded:exponents.filter(v=>v%17===1).slice(0,16),thirtytwo:exponents.slice(0,32),all:exponents,clear:[]
+};
+for (const el of document.querySelectorAll("[data-mode]")) {
+  el.addEventListener("click",()=>{active=1;replaceMarks(presetValues[el.dataset.mode]);});
+}
+const groups = Array.from({length:16},(_,i)=>{
+  const residue=i+1, button=document.createElement("button");
+  button.type="button";button.className="class";
+  const n=document.createElement("strong"),label=document.createElement("small");
+  n.textContent=residue;button.append(n,label);
+  button.addEventListener("click",()=>{active=residue;render();});
+  byId("classes").append(button);return button;
+});
+const positions = Array.from({length:17},(_,j)=>{
+  const b=document.createElement("button");b.type="button";b.className="position";
+  b.addEventListener("click",()=>{const v=active+17*j;if(marked.has(v)) marked.delete(v);else marked.add(v);render();});
+  byId("positions").append(b);return b;
+});
+function render() {
+  const counts=new Array(17).fill(0);
+  for(const v of marked) counts[v%17]++;
+  let least=Infinity,witness;
+  for(const v of exponents) {
+    const score=counts[v%17];
+    if(!marked.has(v) && score<least) {least=score;witness=v;}
+  }
+  byId("count").textContent=String(marked.size);
+  byId("best").textContent=display(least);
+  byId("worst").textContent=display(marked.size===272?Infinity:Math.floor(marked.size/16));
+  groups.forEach((b,i)=>{
+    const r=i+1,amount=counts[r];
+    b.setAttribute("aria-pressed",String(r===active));
+    b.lastElementChild.textContent=amount+(amount===1?" mark":" marks");
+    b.setAttribute("aria-label","Residue "+r+", "+amount+" marked. Show its exponents.");
+  });
+  byId("label").textContent="Exponents in class "+active;
+  positions.forEach((b,j)=>{
+    const v=active+17*j,hit=marked.has(v);
+    b.textContent=(hit?"× ":"")+v;b.setAttribute("aria-pressed",String(hit));
+    b.setAttribute("aria-label","Exponent "+v+", "+(hit?"marked, remove":"unmarked, add")+" zero");
+  });
+  byId("witness").textContent=witness===undefined
+    ?"Every candidate is a zero of the polynomial."
+    :"Exponent "+witness+" attains the least excess, "+display(least)+". Its residue is "+(witness%17)+".";
+  byId("reading").textContent="At this radius the Gauss valuation is "+marked.size+"/272. "
+    +(witness===undefined?"All 272 evaluations have infinite valuation.":"Add the displayed excess to get the sampled valuation.");
+}
+replaceMarks(presetValues.sixteen);
+</script>
+</body>
+</html>
