@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The next layer at seventeen</title>
+<style>
+:root{color-scheme:light;--paper:#f8f4e9;--ink:#1c3335;--line:#bcbcac;--accent:#135b5a;--panel:#fffdf6}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.48 "Source Sans 3",Arial,sans-serif}
+main{max-width:940px;margin:auto;padding:clamp(22px,5vw,58px) clamp(16px,4vw,48px)}
+h1,h2,p{margin:0}h1{font:normal clamp(38px,6vw,62px)/1.04 "Instrument Serif",Georgia,serif;letter-spacing:-.035em}
+header p{max-width:700px;margin:13px 0 17px}
+.presets{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 15px}button,input{font:inherit}
+button{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:7px 11px;border-radius:4px;cursor:pointer}
+button:hover{border-color:var(--accent)}button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:white}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #e38b31;outline-offset:2px}
+.dials{display:grid;grid-template-columns:1fr 1fr .8fr;gap:10px;margin:0 0 18px}.dial{display:block;border:1px solid var(--line);border-top:3px solid var(--accent);background:var(--panel);padding:12px 15px}.dial span{display:block;font-weight:bold;margin-bottom:6px}.dial input{font:22px/1.2 "IBM Plex Mono",Consolas,monospace;width:100%;max-width:120px;padding:4px 6px;color:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);padding:14px 18px;margin-bottom:16px}
+.panel h2,th{font-weight:600;font-size:16px}.matrix{font:normal clamp(20px,3.4vw,30px)/1.35 "Instrument Serif",Georgia,serif;margin:7px 0}.desc{margin-top:5px;color:#435758}
+table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:8px 4px;border-bottom:1px solid var(--line)}thead th{font-size:14px;color:#465b59}td:nth-child(2){font-weight:bold;font-variant-numeric:tabular-nums}
+#verdict{padding:11px 14px;margin:14px 0;border-left:4px solid var(--line);background:#ece9de}
+#verdict[data-kind=pass]{background:#e4eedf;border-color:#3d7148}#verdict[data-kind=fail]{background:#f3e4db;border-color:#a34a37}
+details{margin:16px 0 10px;max-width:720px}summary{font-weight:600;cursor:pointer}details p{margin-top:7px}a{color:#145c69}.credit{color:#526360;font-size:14px;margin-top:17px}
+@media(max-width:550px){.dials{grid-template-columns:1fr 1fr}.dial{padding:8px 10px}.dial:last-child{grid-column:1/-1;display:flex;align-items:center;gap:14px}.dial:last-child span{margin:0}.dial:last-child input{width:85px}.dial span{font-size:14px}.panel{padding:12px}.matrix{font-size:22px}th,td{padding:6px 3px;font-size:14px}.presets{gap:5px}button{font-size:14px}}
+</style></head>
+<body><main><header><h1>The next layer at seventeen</h1>
+<p>Choose exponents of a primitive 289th root at the two primes, then raise both roots to the same power. The three measurements below decide whether this twist fits.</p></header>
+<div class="presets" role="group" aria-label="Root assignments">
+<button type="button" data-x="34" data-y="1">Mixed roots</button><button type="button" data-x="1" data-y="34">Reverse them</button><button type="button" data-x="1" data-y="1">Two primitive roots</button><button type="button" data-x="0" data-y="0">Untwisted</button></div>
+<div class="dials">
+<label class="dial"><span>2,869,771 · exponent</span><input id="x" aria-label="First prime exponent" type="number" min="0" max="288" step="1" value="34"></label>
+<label class="dial"><span>12,622,943 · exponent</span><input id="y" aria-label="Second prime exponent" type="number" min="0" max="288" step="1" value="1"></label>
+<label class="dial"><span>Power</span><input id="j" type="number" min="1" max="289" step="1" value="1"></label>
+</div>
+<section class="panel"><h2>Frobenius determinant modulo 17</h2>
+<p class="matrix">8i² + 11ij + 9j² = <strong id="det">—</strong></p>
+<p id="direction" class="desc"></p></section>
+<table><thead><tr><th scope="col">Test</th><th scope="col">Reading</th><th scope="col">Allowance</th></tr></thead>
+<tbody><tr><th scope="row">Local tame total</th><td id="local">—</td><td>1/6</td></tr>
+<tr><th scope="row">Measuring system</th><td id="system">—</td><td>11/48</td></tr>
+<tr><th scope="row">Selmer length</th><td id="length">—</td><td>1/6</td></tr></tbody></table>
+<p id="verdict" role="status" aria-live="polite"></p>
+<details><summary>Why the next layer stops</summary>
+<p>A surviving direction would need an ordinary residue t with (2t − 16)² = 6 modulo 17. The squares of 0 through 8 are 0, 1, 4, 9, 16, 8, 2, 15 and 13. The absence of 6 stops both residual directions at the depth of the larger-order root.</p>
+<p>The integer polynomial that gives the exact Selmer length is 17⁴ + 8X² + 11XY + 9Y², evaluated at the two powered roots minus one and read with v₁₇(17) = 1.</p></details>
+<p class="credit">Christopher Daniel Pang and Hearthline · <a href="next-layer.md">The number field and the pencil proof</a></p>
+</main><script>
+'use strict';
+const get=id=>document.getElementById(id);
+const presets=Array.from(document.querySelectorAll('[data-x]'));
+function gcd(a,b){while(b){[a,b]=[b,a%b];}return a;}
+function fraction(n){if(n===Infinity)return '∞';const g=gcd(n,272);return 272/g===1?String(n/g):String(n/g)+'/'+String(272/g);}
+function rawDepth(a){return a===0?Infinity:a%17===0?17:1;}
+function values(x,y,j){
+  const a=x*j%289,b=y*j%289,ordinary=a===0&&b===0;
+  const stride=a%17===0&&b%17===0?17:1;
+  const i=a/stride%17,k=b/stride%17;
+  const det=(8*i*i+11*i*k+9*k*k)%17;
+  const loc=2*(rawDepth(a)+rawDepth(b)),sys=rawDepth((a+289-17)%289);
+  const len=ordinary?1088:2*stride;
+  return {i,k,det,ordinary,order:ordinary?1:289/stride,loc,sys,len,pass:6*loc<=272&&48*sys<=11*272&&6*len<=272};
+}
+function draw(){
+  const entries=['x','y','j'].map(get),out=get('verdict');
+  const valid=entries.every(el=>el.value!==''&&el.checkValidity()&&Number.isInteger(Number(el.value)));
+  const [x,y,j]=entries.map(el=>Number(el.value));
+  presets.forEach(el=>el.setAttribute('aria-pressed',String(valid&&Number(el.dataset.x)===x&&Number(el.dataset.y)===y)));
+  if(!valid){
+    for(const id of ['local','system','length','det'])get(id).textContent='—';
+    get('direction').textContent='';out.dataset.kind='';out.textContent='Enter two exponents from 0 to 288 and a power from 1 to 289.';return;
+  }
+  const v=values(x,y,j);
+  get('det').textContent=String(v.det);
+  get('direction').textContent=v.ordinary?'Both powered roots are one. The constant term records the untwisted length.':'Twist order '+v.order+' · leading exponents ('+v.i+', '+v.k+').';
+  get('local').textContent=fraction(v.loc);get('system').textContent=fraction(v.sys);get('length').textContent=fraction(v.len);
+  const failed=[];
+  if(6*v.loc>272)failed.push('local total');if(48*v.sys>11*272)failed.push('system valuation');if(6*v.len>272)failed.push('Selmer length');
+  out.dataset.kind=v.pass?'pass':'fail';out.textContent=v.pass?'All three readings fit.':'Over the allowance — '+failed.join(' and ')+'.';
+}
+presets.forEach(button=>button.addEventListener('click',()=>{get('x').value=button.dataset.x;get('y').value=button.dataset.y;get('j').value='1';draw();}));
+['x','y','j'].forEach(id=>get(id).addEventListener('input',draw));
+draw();
+</script></body></html>
