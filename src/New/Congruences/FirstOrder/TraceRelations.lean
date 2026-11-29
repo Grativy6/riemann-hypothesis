@@ -82,7 +82,7 @@ section Constants
 
 variable {P : Parameters} (D : Data P) (ℓ : ℕ)
 
-/-- A positive integer, at most `2 ^ (4 (N + t + 3) ^ 27) h_E` for the conductor `N` and the class
+/-- A positive integer, at most `2 ^ (4 (N + t + 3) ^ 14) h_E` for the conductor `N` and the class
 number `h_E`, whose valuation in large coefficient rings bounds, for each `0 < e < t`, the length of
 the odd classes (`shaOdd`) in `(O/ℓ^ν)(-e)`, and for `e = 0` the length of the unramified
 homomorphisms. -/
@@ -92,10 +92,10 @@ noncomputable def oddClassBound : ℕ :=
 lemma oddClassBound_ne_zero : oddClassBound D ≠ 0 :=
   (exists_length_shaOdd_le D.cyclotomicConductor D.t D.E D.algebraMap_mem_cycloField).choose_spec.1
 
-/-- The chosen bound for the odd classes is at most `2 ^ (4 (N + t + 3) ^ 27)` times the class
+/-- The chosen bound for the odd classes is at most `2 ^ (4 (N + t + 3) ^ 14)` times the class
 number of `E`, where `N` is the conductor of the cyclotomic field that contains `E`. -/
 lemma oddClassBound_le : oddClassBound D ≤
-    2 ^ (4 * (D.cyclotomicConductor + D.t + 3) ^ 27) * NumberField.classNumber D.E := by
+    2 ^ (4 * (D.cyclotomicConductor + D.t + 3) ^ 14) * NumberField.classNumber D.E := by
   obtain ⟨-, h_size, -⟩ :=
     (exists_length_shaOdd_le D.cyclotomicConductor D.t D.E D.algebraMap_mem_cycloField).choose_spec
   exact h_size
@@ -121,7 +121,7 @@ and the congruences between the characters `O(-e)`. Here `D.f` is the number of 
 noncomputable def denominatorError : ℝ≥0∞ :=
   D.t * padicValNat ℓ (oddClassBound D) + 8 * D.f * D.t * padicValNat ℓ D.chosenGroupOrder +
     2 * padicValNat ℓ D.chosenGroupOrder +
-    ((4 * D.t + 1) * D.halfGap ^ 22 + D.halfGap) * padicValNat ℓ D.chosenGroupOrder
+    ((4 * D.t + 1) * D.halfGap ^ 9 + D.halfGap) * padicValNat ℓ D.chosenGroupOrder
 
 /-- The error term `denominatorError D ℓ` is the cast of a natural number, a combination of the
 `ℓ`-adic valuations of `oddClassBound D` and `D.chosenGroupOrder`. -/
@@ -129,7 +129,7 @@ lemma denominatorError_eq_natCast :
     denominatorError D ℓ =
       ((D.t * padicValNat ℓ (oddClassBound D) + 8 * D.f * D.t * padicValNat ℓ D.chosenGroupOrder +
         2 * padicValNat ℓ D.chosenGroupOrder +
-        ((4 * D.t + 1) * D.halfGap ^ 22 + D.halfGap) * padicValNat ℓ D.chosenGroupOrder : ℕ) :
+        ((4 * D.t + 1) * D.halfGap ^ 9 + D.halfGap) * padicValNat ℓ D.chosenGroupOrder : ℕ) :
           ℝ≥0∞) := by
   simp [denominatorError]
 
@@ -171,13 +171,13 @@ lemma add_denominatorError_le_mul_clearingBound {r' t' : ℕ} (hr' : r' ∈ Set.
 
 /-- The cost of `t' ≤ D.t` characters, an inequality between numbers. Let `v` be the `ℓ`-adic
 valuation of `D.chosenGroupOrder`, let `h ≤ v` and put `sep = D.halfGap * h`. Let
-`(k + nTest) sep ≤ halfGap ^ 22 h` and `nDetect ≤ 2 (k + nTest)`. Let `tame ≤ 2 ram + 8 D.f v` (the
+`(k + nTest) sep ≤ halfGap ^ 9 h` and `nDetect ≤ 2 (k + nTest)`. Let `tame ≤ 2 ram + 8 D.f v` (the
 cost of the tame places, and the ramification of the twist). Each character costs the valuation of
 `oddClassBound D`, `tame`, and `2 nDetect sep`; a further `(k + 1) sep` is paid once. With `2 v`
 this is at most `2 t' ram` plus the error term `denominatorError D ℓ`. -/
 lemma mul_padicValNat_add_le_add_denominatorError {t' h k nTest nDetect : ℕ} (ht' : t' ≤ D.t)
     (h_le : h ≤ padicValNat ℓ D.chosenGroupOrder)
-    (h_points : (k + nTest) * (D.halfGap * h) ≤ D.halfGap ^ 22 * h)
+    (h_points : (k + nTest) * (D.halfGap * h) ≤ D.halfGap ^ 9 * h)
     (h_detect : nDetect ≤ 2 * (k + nTest))
     {tame ram : ℝ≥0∞} (h_tame : tame ≤ 2 * ram + 8 * D.f * padicValNat ℓ D.chosenGroupOrder) :
     t' * padicValNat ℓ (oddClassBound D) + t' * (tame + 2 * nDetect * (D.halfGap * h : ℕ)) +
@@ -188,13 +188,13 @@ lemma mul_padicValNat_add_le_add_denominatorError {t' h k nTest nDetect : ℕ} (
   set odd : ℕ := padicValNat ℓ (oddClassBound D)
   -- the multiples of `sep`, counted in `ℕ`
   have h_sep : t' * (2 * nDetect * (D.halfGap * h)) + (k + 1) * (D.halfGap * h) ≤
-      ((4 * D.t + 1) * D.halfGap ^ 22 + D.halfGap) * v := calc
+      ((4 * D.t + 1) * D.halfGap ^ 9 + D.halfGap) * v := calc
     _ ≤ D.t * (2 * (2 * (k + nTest)) * (D.halfGap * h)) +
         (k + nTest + 1) * (D.halfGap * h) := by
       gcongr
       exact k.le_add_right nTest
     _ = (4 * D.t + 1) * ((k + nTest) * (D.halfGap * h)) + D.halfGap * h := by ring
-    _ ≤ (4 * D.t + 1) * (D.halfGap ^ 22 * v) + D.halfGap * v := by grw [h_points, h_le]
+    _ ≤ (4 * D.t + 1) * (D.halfGap ^ 9 * v) + D.halfGap * v := by grw [h_points, h_le]
     _ = _ := by ring
   calc
     _ = t' * odd + t' * tame + 2 * v +
@@ -202,9 +202,9 @@ lemma mul_padicValNat_add_le_add_denominatorError {t' h k nTest nDetect : ℕ} (
       push_cast
       ring
     _ ≤ t' * odd + t' * (2 * ram + 8 * D.f * v) + 2 * v +
-        (((4 * D.t + 1) * D.halfGap ^ 22 + D.halfGap) * v : ℕ) := by gcongr
+        (((4 * D.t + 1) * D.halfGap ^ 9 + D.halfGap) * v : ℕ) := by gcongr
     _ = 2 * t' * ram + (t' * odd + 8 * D.f * t' * v + 2 * v +
-        ((4 * D.t + 1) * D.halfGap ^ 22 + D.halfGap) * v) := by
+        ((4 * D.t + 1) * D.halfGap ^ 9 + D.halfGap) * v) := by
       push_cast
       ring
     _ ≤ _ := by gcongr

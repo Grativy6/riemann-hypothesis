@@ -10,6 +10,7 @@ import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.ClassField.Global.ExistenceTheorem
 public import Lib.Cyclotomic.Voronoi
+import Lib.Cyclotomic.DetectingModulus
 public import Lib.GaloisRep.Main.SelmerModules
 import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
@@ -34,7 +35,7 @@ proved. For `e = 0` it consists of the everywhere unramified homomorphisms. Here
 `e, n ≥ 0`.
 
 * `New.exists_length_shaOdd_le`: for each `t ≥ 0` there is an integer `X`, depending on `E`, `N` and
-  `t`, with `0 < X ≤ 2^(4T²⁷) h_E`. Here `T = N + t + 3` and `h_E` is the class number of `E`. The
+  `t`, with `0 < X ≤ 2^(4T¹⁴) h_E`. Here `T = N + t + 3` and `h_E` is the class number of `E`. The
   length of `New.Selmer.shaOdd` over `O` is at most `v_O(X)` for all `ℓ`, `O`, `n` and all `e < t`.
 
 No equality of characteristic ideals (the main conjecture of Mazur and Wiles) is proved.
@@ -60,9 +61,9 @@ bounded divisibility of twisted Stickelberger sums.
    in the component vanishing at all of them is zero
    (`New.OddPart.exists_detecting_points_component`).
 5. `OddSha`: for `e > 0`, the group is split by characters `ψ`, and step 4 gives an integer killing
-   `New.Selmer.shaOdd`. A bounded number of suitable elements of `G_E` suffice to test whether a
-   cocycle is zero. For small `ℓ` this uses ray classes, and for large `ℓ` it uses step 4. Together
-   these bound the length. For `e = 0`, the class number `h_E` serves.
+   `New.Selmer.shaOdd`. For small `ℓ`, ray-class test points detect the original cocycle. For
+   large `ℓ`, step 4 detects its odd components, each evaluation of a component being one linear
+   reading. These bound the length. For `e = 0`, the class number `h_E` serves.
 
 ## Main definitions and results
 
@@ -107,113 +108,87 @@ lemma New.ncard_placesDividing_le_finrank (K : Type) [Field K] [EmbeddedNumberFi
   refine (Set.ncard_congr' (.trans (.subtypeEquivRight fun P ↦ ?_) (equivPrimesOver _ hl))).le
   simp [placesDividing, map_span]
 
-/-- For `K = ℚ(μ_M)`, the class number times the index of the ideles that are `M`-th powers above
-the prime `l` is at most `2 ^ (M³ + 5 M² + M)`. -/
-lemma New.OddPart.classNumber_mul_index_idelesPowAt_le (M l : ℕ) [NeZero M] [ThePrime l] :
-    classNumber (cycloField M) * (idelesPowAt (placesDividing (cycloField M) l) M).index ≤
-      2 ^ (M ^ 3 + 5 * M ^ 2 + M) := by
-  -- With `d = [K : ℚ] ≤ M`, `|disc K| ≤ M ^ d` and `M ≤ 2 ^ M`, the bounds `classNumber_le` and
-  -- `index_idelesPowAt_ne_zero_and_le` become powers of `2`.
-  set K : IntermediateField ℚ Ω := cycloField M
-  have hM_le : M ≤ 2 ^ M := M.lt_two_pow_self.le
-  have h_one : 1 ≤ 2 ^ M := Nat.one_le_two_pow
-  have h_deg : Module.finrank ℚ K ≤ M := by grw [finrank M, totient_le]
-  have h_discr : (discr K).natAbs ≤ (2 ^ M) ^ M := by
-    grw [natAbs_discr M, Nat.div_le_self, ← finrank M K]
-    exact (Nat.pow_le_pow_left hM_le _).trans (Nat.pow_le_pow_right h_one h_deg)
-  have h_class : classNumber K ≤ (2 ^ M * (2 ^ M) ^ M) ^ (M + 1) := by
-    grw [classNumber_le K, h_discr, pow_le_pow_right₀ one_le_two h_deg]
-    exact Nat.pow_le_pow_right (by positivity) (Nat.succ_le_succ h_deg)
-  have h_index : (idelesPowAt (placesDividing K l) M).index ≤ (2 ^ M) ^ (2 * M + M) := by
-    refine (index_idelesPowAt_ne_zero_and_le M (placesDividing K l)).right.trans
-      ((Nat.pow_le_pow_left hM_le _).trans (Nat.pow_le_pow_right h_one ?_))
-    linarith only [ncard_placesDividing_le_finrank K l, h_deg]
-  calc classNumber K * (idelesPowAt (placesDividing K l) M).index
-      ≤ (2 ^ M * (2 ^ M) ^ M) ^ (M + 1) * (2 ^ M) ^ (2 * M + M) := Nat.mul_le_mul h_class h_index
-    _ = 2 ^ (M ^ 3 + 5 * M ^ 2 + M) := by ring
-
-/-- The count of detecting points: let `M = N l²` with `2 < M`, `N ≤ y` and `l ≤ y ^ 2`. If
-`c ≤ M ^ 3 + 5 M ^ 2 + M`, then `φ(M) + c ≤ y ^ 20`. -/
-private lemma totient_add_le_pow_twenty {N l y c : ℕ} (hNy : N ≤ y) (hly : l ≤ y ^ 2)
-    (hM_gt : 2 < N * l ^ 2) (hc : c ≤ (N * l ^ 2) ^ 3 + 5 * (N * l ^ 2) ^ 2 + N * l ^ 2) :
-    φ (N * l ^ 2) + c ≤ y ^ 20 := by
-  set M : ℕ := N * l ^ 2 with hM
-  have hMy : M ≤ y ^ 5 := by grw [hM, hNy, hly, ← pow_mul, ← _root_.pow_succ']
-  calc φ M + c ≤ M + (M ^ 3 + 5 * M ^ 2 + M) := Nat.add_le_add (totient_le M) hc
-    -- `M³ + 5 M² + 2 M ≤ M⁴` for `M ≥ 3`
-    _ ≤ M ^ 4 := by nlinarith [(M ^ 3).zero_le, (M ^ 2).zero_le]
-    _ ≤ (y ^ 5) ^ 4 := Nat.pow_le_pow_left hMy 4
-    _ = y ^ 20 := by ring
+/-- For `K = ℚ(μ_M)` of degree `d = φ M`, bound the class number times the index of the ideles
+that are `m`-th powers above `l` by `(2M)^(d(d+1)) · m^(3d)`. The conductor and the power
+imposed on the local components are independent. -/
+lemma New.OddPart.classNumber_mul_index_idelesPowAt_le (M l m : ℕ) [NeZero M] [ThePrime l]
+    [NeZero m] :
+    classNumber (cycloField M) * (idelesPowAt (placesDividing (cycloField M) l) m).index ≤
+      (2 * M) ^ ((φ M) * (φ M + 1)) * m ^ (3 * φ M) := by
+  let K := cycloField M
+  have degree : Module.finrank ℚ K = φ M := finrank M K
+  have disc : (discr K).natAbs ≤ M ^ (φ M) := by grw [natAbs_discr M, Nat.div_le_self]
+  have classes : classNumber K ≤ (2 * M) ^ ((φ M) * (φ M + 1)) := by
+    calc classNumber K ≤ _ := classNumber_le K
+         _ ≤ (2 ^ (φ M) * M ^ (φ M)) ^ (φ M + 1) := by grw [degree, disc]
+         _ = _ := by rw [← mul_pow, ← pow_mul]
+  have localIndex : (idelesPowAt (placesDividing K l) m).index ≤ m ^ (3 * φ M) := by
+    refine (index_idelesPowAt_ne_zero_and_le m (placesDividing K l)).2.trans
+      (Nat.pow_le_pow_right (NeZero.pos m) ?_)
+    have places := ncard_placesDividing_le_finrank K l
+    rw [degree] at places ⊢
+    omega
+  exact Nat.mul_le_mul classes localIndex
 
 open scoped Matrix.Module in
 /-- Few points detect unramified cocycles. Let `E` be a number field whose image in the algebraic
 closure `Ω` lies in `ℚ(μ_N)` (`h_sub`), and `l` a prime. There is a finite set `s` in `Gal(Ω/E)`
-with (a) `#s ≤ y ^ 20` whenever `N ≤ y` and `l ≤ y ^ 2`; (b) for all `O` (the integers of a finite
+with (a) `#s ≤ 2 y⁶` whenever `N ≤ y` and `l ≤ y ^ 2`; (b) for all `O` (the integers of a finite
 extension of `ℚ_l`), `n`, `e`, a cocycle `z` in `selmerModule (tateTwist l E O e) (placesDividing E
 l) ∅ (O / lⁿ)` (locally constant, for the character `cyc⁻ᵉ`, unramified off `l`) that vanishes on
 `s` is zero.
 
-This is a cocycle analogue, with the crude bound `y ^ 20`, of the class field theory bound on the
+This is a cocycle analogue, with the crude bound `2 * y ^ 6`, of the class field theory bound on the
 number of generators of the Galois group of the maximal pro-`l` extension unramified outside `l`. -/
 lemma New.OddPart.exists_detecting_points_cocycles {N : ℕ} {E : Type} [NeZero N] [Field E]
     [EmbeddedNumberField E] (h_sub : ∀ x : E, algebraMap E Ω x ∈ cycloField N) (l : ℕ)
     [ThePrime l] :
     ∃ s : Finset Gal(Ω/E),
       -- (a)
-      (∀ y : ℕ, N ≤ y → l ≤ y ^ 2 → s.card ≤ y ^ 20) ∧
+      (∀ y : ℕ, N ≤ y → l ≤ y ^ 2 → s.card ≤ 2 * y ^ 6) ∧
       -- (b)
       ∀ {O : Type} [CommRing O] [PadicIntegerRing O l] {n e : ℕ},
         ∀ z ∈ selmerModule (tateTwist l E O e) (placesDividing E l) ∅ (QuotSpan (l ^ n : O)),
           (∀ g ∈ s, z g = 0) → z = 0 := by
   classical
-  -- Put `M = N l²`, `K = ℚ(μ_M)`. The points are representatives of the cosets of `G_K` in `G_E`
-  -- and the points of `exists_detecting_points_hom` for `K`. If `M • z = 0`, then `G_K` acts
-  -- trivially on the values of `z`, so `z` is a homomorphism on `G_K` and
-  -- `exists_detecting_points_hom` applies. That `M • z = 0` comes from an induction on the power
-  -- of `l` that kills `z`, as `l ∣ M`.
-  set M : ℕ := N * l ^ 2 with hM
-  -- the inclusion `r : G_K → G_E` (`E ⊆ ℚ(μ_N) ⊆ K`)
+  -- Work over the least totally complex cyclotomic level containing μ_N and μ_l.
+  let M := detectorLevel N l
+  obtain ⟨hNM, hlM, hM_gt, -⟩ := detectorLevel_spec (N := N) (Fact.out : l.Prime)
+  let : NeZero M := ⟨by change detectorLevel N l ≠ 0; omega⟩
   have h_fix (g : cycloGalGroup M) : cyclotomicCharMod Ω N (g : Gal(Ω/ℚ)) = 1 :=
-    cyclotomicCharMod_eq_one_of_dvd ⟨l ^ 2, hM⟩ g.prop
+    cyclotomicCharMod_eq_one_of_dvd hNM g.prop
   let r (g : cycloGalGroup M) : Gal(Ω/E) :=
     { (g : Gal(Ω/ℚ)) with commutes' := fun x ↦ h_sub x ⟨g, h_fix g⟩ }
   let K : IntermediateField ℚ Ω := cycloField M
-  have hM_gt : 2 < M := by nlinarith [pos N, (Fact.out : 1 < l)]
   have hK_complex : IsTotallyComplex K := isTotallyComplex K hM_gt
-  obtain ⟨ι, _, b, m, hm, h_dvd, h_detect⟩ := exists_detecting_points_hom (cycloGalGroup M)
-    (placesDividing K l) M (index_idelesPowAt_ne_zero_and_le M (placesDividing K l)).left
+  have h_index := (index_idelesPowAt_ne_zero_and_le l (placesDividing K l)).left
+  obtain ⟨ι, _, b, h_dvd, h_detect⟩ := exists_detecting_points_prime (cycloGalGroup M)
+    (placesDividing K l) l Fact.out h_index
   -- `G_K` is the kernel of `cyclotomicCharMod` on `G_E`, so a section of it gives coset
   -- representatives
   let f : Gal(Ω/E) →* (ZMod M)ˣ := cyclotomicCharMod Ω M
   refine ⟨.image (Sum.elim (invFun f) (r ∘ b)) .univ,
     fun y hNy hly ↦ Finset.card_image_le.trans ?_, ?_⟩
-  · -- There are at most `φ(M)` cosets, and few points of `exists_detecting_points_hom`.
-    have h_card : Fintype.card ι ≤ M ^ 3 + 5 * M ^ 2 + M := by
-      apply (Nat.pow_le_pow_iff_right one_lt_two).mp
-      calc 2 ^ Fintype.card ι ≤ ∏ i, m i :=
-            Finset.pow_card_le_prod Finset.univ m 2 fun i _ ↦ hm i
-        _ ≤ classNumber K * (idelesPowAt (placesDividing K l) M).index :=
-          Nat.le_of_dvd (Nat.mul_pos (classNumber_pos _)
-            (index_idelesPowAt_ne_zero_and_le M (placesDividing K l)).left.bot_lt) h_dvd
-        _ ≤ 2 ^ (M ^ 3 + 5 * M ^ 2 + M) := OddPart.classNumber_mul_index_idelesPowAt_le M l
-    calc (Finset.univ : Finset ((ZMod M)ˣ ⊕ ι)).card = φ M + Fintype.card ι := by simp
-      _ ≤ y ^ 20 := totient_add_le_pow_twenty hNy hly hM_gt h_card
+  · -- The cosets cost at most φ(M). Each retained cyclic factor costs a factor of l.
+    have cost := (Nat.le_of_dvd (Nat.mul_pos (classNumber_pos K) (Nat.pos_of_ne_zero h_index))
+      h_dvd).trans (classNumber_mul_index_idelesPowAt_le M l l)
+    simpa using detector_count_le (N := N) (c := Fintype.card ι) Fact.out hNy hly cost
   intro O _ _ n e z hz h_zero
   obtain ⟨k, hk⟩ : ∃ k : ℕ, l ^ k • z = 0 :=
     ⟨n, funext₂ fun g i ↦ nsmul_quot_eq_zero dvd_rfl (z g i)⟩
   induction k generalizing z with
   | zero => simpa using hk
   | succ k ih =>
-    -- `M • z` is killed by `l ^ k` and vanishes at the points, so it is `0`
-    have h_eq : l ^ k * M = N * l * l ^ (k + 1) := by ring
-    have h_kill : l ^ k • M • z = 0 := by rw [smul_smul, h_eq, mul_smul, hk, smul_zero]
-    have hMz : M • z = 0 := ih _ (nsmul_mem hz M) (fun g hg ↦ by simp [h_zero g hg]) h_kill
+    -- Multiplication by l lowers the torsion level. The induction hypothesis makes l • z zero.
+    have h_kill : l ^ k • l • z = 0 := by rwa [smul_smul, ← pow_succ]
+    have hlz : l • z = 0 := ih _ (nsmul_mem hz l) (fun g hg ↦ by simp [h_zero g hg]) h_kill
     obtain ⟨h_coc, h_unr, -, h_lc⟩ := mem_selmerModule_iff.mp hz
-    -- on `G_K` the twist acts trivially on elements killed by `M`
+    -- on `G_K` the twist acts trivially on elements killed by `l`
     have h_add (x : cycloGalGroup M) (g : Gal(Ω/E)) : z (r x * g) = z (r x) + z g := by
       rw [h_coc]
       have h_fix := (OddPart.cyclotomicPowDirichlet_smul_eq_self (O := O) (e := e) (ψ := 1)
-        (cyclotomicCharMod_eq_one_of_dvd (one_mul M).dvd x⁻¹.prop) (congrFun hMz g)).left
+        (cyclotomicCharMod_eq_one_of_dvd (show 1 * l ∣ M by simpa using hlM) x⁻¹.prop)
+        (congrFun hlz g)).left
       have h_char : cyclotomicChar Ω l (r x) = cyclotomicChar Ω l (x : Gal(Ω/ℚ)) := rfl
       rw [show tateTwist l E O e (r x) • z g = z g by
         simpa [cyclotomicPowDirichlet, tateTwist, cyclotomicInv, h_char,
@@ -226,13 +201,13 @@ lemma New.OddPart.exists_detecting_points_cocycles {N : ℕ} {E : Type} [NeZero 
       have hw_notMem : w ∉ placesDividing E l := fun h_mem ↦
         hv (hv_over.valuation_natCast_lt_one_iff.mp (hw.valuation_natCast_lt_one_iff.mpr h_mem))
       exact h_unr _ ⟨w, hw_notMem, _, hw, hg⟩
-    -- so `z` vanishes on `G_K`, by `exists_detecting_points_hom`
-    have h_hom : IsUnramifiedTorsionHom (placesDividing K l) M (z ∘ r) :=
+    -- The retained prime-order tests show that the restriction to `G_K` is zero.
+    have h_hom : IsUnramifiedTorsionHom (placesDividing K l) l (z ∘ r) :=
       { isLocallyConstant := h_lc.comp_continuous (continuous_of_equivariant_emb 1 fun _ _ ↦ rfl)
         map_mul := fun x g ↦ h_add x (r g)
-        nsmul_eq_zero := fun g ↦ congrFun hMz (r g)
+        nsmul_eq_zero := fun g ↦ congrFun hlz (r g)
         unramified := h_unr' }
-    have h_res : z ∘ r = 0 := (h_detect h_hom).right fun i ↦ h_zero _ (by simp)
+    have h_res : z ∘ r = 0 := h_detect h_hom fun i ↦ h_zero _ (by simp)
     -- write `g = x * c` with `c` the representative of its coset and `x ∈ G_K`
     ext1 g
     let c : Gal(Ω/E) := invFun f (f g)
@@ -248,7 +223,7 @@ open Matrix.Module in
 /-- Few points in the kernel of the cyclotomic character detect. Let `E ⊆ ℚ(μ_N)` be a number
 field, `l` a prime, and let `g₀` generate the absolute Galois group of `E` modulo the kernel of the
 `l`-adic cyclotomic character. There is a finite set `s` of points such that (a) they lie in that
-kernel; (b) their number is at most `y ^ 20` whenever `N ≤ y` and `l ≤ y ^ 2`; (c) a locally
+kernel; (b) their number is at most `2 * y ^ 6` whenever `N ≤ y` and `l ≤ y ^ 2`; (c) a locally
 constant cocycle with values in `O/l ^ n` twisted by `tateTwist l E O e`, unramified off `l`, that
 vanishes at `g₀` and on `s` is zero. The same points serve for all `O`, `n` and `e`. -/
 lemma New.OddPart.exists_detecting_points_mem_ker {N : ℕ} {E : Type} [NeZero N] [Field E]
@@ -256,7 +231,7 @@ lemma New.OddPart.exists_detecting_points_mem_ker {N : ℕ} {E : Type} [NeZero N
     {g₀ : Gal(Ω/E)} (hg₀ : (cyclotomicChar Ω l).IsGeneratorModKer g₀) :
     ∃ s : Finset Gal(Ω/E),
       (∀ g ∈ s, cyclotomicChar Ω l g = 1) ∧
-      (∀ y : ℕ, N ≤ y → l ≤ y ^ 2 → s.card ≤ y ^ 20) ∧
+      (∀ y : ℕ, N ≤ y → l ≤ y ^ 2 → s.card ≤ 2 * y ^ 6) ∧
       ∀ {O : Type} [CommRing O] [PadicIntegerRing O l] {n e : ℕ},
         ∀ z ∈ selmerModule (tateTwist l E O e) (placesDividing E l) ∅ (QuotSpan (l ^ n : O)),
           z g₀ = 0 → (∀ g ∈ s, z g = 0) → z = 0 := by
@@ -496,11 +471,11 @@ lemma New.exists_character_components {N : ℕ} [NeZero N] {E : Type} [Field E] 
 
 /-- The size of the integer in `New.exists_length_shaOdd_le`. Let `y = N + t + 3` and let
 `X e ≤ 2 ^ (N + e + 3) ^ 6` for `e ≠ 0`. Then the product over `0 < e < t` of `4 φ(N) · 4 (X e)²`,
-raised to the power `y ^ 20`, is at most `2 ^ (4 y ^ 27)`: each factor is at most `2 ^ (4 y ^ 6)`,
+raised to the power `y ^ 7`, is at most `2 ^ (4 y ^ 14)`: each factor is at most `2 ^ (4 y ^ 6)`,
 and there are at most `y` factors. -/
 private lemma prod_Ioo_pow_le_two_pow_of_le_two_pow {N t y : ℕ} {X : ℕ → ℕ} (hy : N + t + 3 = y)
     (hX_le : ∀ e : ℕ, e ≠ 0 → X e ≤ 2 ^ (N + e + 3) ^ 6) :
-    (∏ e ∈ Ioo 0 t, 4 * φ N * (4 * X e * X e)) ^ y ^ 20 ≤ 2 ^ (4 * y ^ 27) := by
+    (∏ e ∈ Ioo 0 t, 4 * φ N * (4 * X e * X e)) ^ y ^ 7 ≤ 2 ^ (4 * y ^ 14) := by
   have hY (e : ℕ) (he : e ∈ Ioo 0 t) : 4 * φ N * (4 * X e * X e) ≤ 2 ^ (4 * y ^ 6) := by
     obtain ⟨he_pos, he_lt⟩ : 0 < e ∧ e < t := mem_Ioo.mp he
     have hXe : X e ≤ 2 ^ y ^ 6 := (hX_le e he_pos.ne').trans
@@ -510,10 +485,10 @@ private lemma prod_Ioo_pow_le_two_pow_of_le_two_pow {N t y : ℕ} {X : ℕ → �
       _ ≤ 2 ^ (2 * y ^ 6) * 2 ^ y ^ 6 * 2 ^ y ^ 6 := by gcongr
       _ = 2 ^ (4 * y ^ 6) := by ring
   calc
-    (∏ e ∈ Ioo 0 t, 4 * φ N * (4 * X e * X e)) ^ y ^ 20 ≤ ((2 ^ (4 * y ^ 6)) ^ y) ^ y ^ 20 := by
+    (∏ e ∈ Ioo 0 t, 4 * φ N * (4 * X e * X e)) ^ y ^ 7 ≤ ((2 ^ (4 * y ^ 6)) ^ y) ^ y ^ 7 := by
       grw [prod_le_pow_card (Ioo 0 t) _ (2 ^ (4 * y ^ 6)) hY,
         pow_le_pow_right₀ Nat.one_le_two_pow ((Nat.card_Ioo 0 t).trans_le (by lia : t - 0 - 1 ≤ y))]
-    _ = 2 ^ (4 * y ^ 27) := by ring
+    _ = 2 ^ (4 * y ^ 14) := by ring
 
 /-- A Stickelberger bound kills `shaOdd`. Let `E ⊆ ℚ(μ_N)` be a CM field, `l` a prime, `O` with
 `PadicIntegerRing O l` having enough roots of unity for the characters mod `N`, and `e ≠ 0`. Let `X`
@@ -537,46 +512,53 @@ lemma New.OddPart.nsmul_shaOdd_eq_zero_of_isStickelbergerBound {N : ℕ} [NeZero
   -- The component of `4 X² • z` is `4 X²` times the component of `z`, killed by Stickelberger.
   simpa [funext_iff, smul_sum] using nsmul_component_eq_zero h_stick hψ he (hz_comp ψ)
 
-/-- An annihilator and detecting points bound the length. Let `E` be a CM field and `l` a prime. If
-a natural number `m` kills `New.Selmer.shaOdd` with values in `O / lⁿ(-e)`, and only `0` vanishes
-at all of the at most `k` points `p i`, then the length is at most the valuation of `m ^ k`:
-evaluation at the points embeds the module in copies of the `m`-torsion of `O / lⁿ`. -/
+/-- If `m` kills the odd classes, jointly injective linear readings into `k` copies of `O/lⁿ`
+bound their length by the valuation of `m ^ k`. -/
 lemma New.OddPart.length_shaOdd_le_addVal_pow {E : Type} [Field E] [NumberField E] [IsCMField E]
     [Algebra E Ω] {l : ℕ} [ThePrime l] {O : Type} [CommRing O] [PadicIntegerRing O l]
     {e n m k : ℕ} (h_kill : ∀ z ∈ shaOdd l E O e n, m • z = 0) {ι : Type} [Fintype ι]
-    (p : ι → Gal(Ω/E)) (h_card : Fintype.card ι ≤ k)
-    (h_detect : ∀ z ∈ shaOdd l E O e n, (∀ i : ι, z (p i) = 0) → z = 0) :
+    (read : (Gal(Ω/E) → Unit → QuotSpan (l ^ n : O)) →ₗ[O] (ι → QuotSpan (l ^ n : O)))
+    (count : Fintype.card ι ≤ k) (detect : ∀ z ∈ shaOdd l E O e n, read z = 0 → z = 0) :
     length O (shaOdd l E O e n) ≤ addVal O (m ^ k : ℕ) := by
-  calc
-    length O (shaOdd l E O e n) ≤ addVal O (∏ _i : ι, m : ℕ) :=
-      length_le_of_detecting_points (LinearEquiv.funUnique Unit O (QuotSpan (l ^ n : O)))
-        (fun z hz i ↦ congrFun (h_kill z hz) (p i)) h_detect
-    _ ≤ addVal O (m ^ k : ℕ) :=
-      addVal_le_iff_dvd.mpr (cast_dvd_cast (by simpa using pow_dvd_pow m h_card))
+  let f := read.comp (shaOdd l E O e n).subtype
+  have inj : Injective f := (injective_iff_map_eq_zero f).2 fun z hz ↦
+    Subtype.ext (detect z z.property hz)
+  calc length O (shaOdd l E O e n) ≤ addVal O (∏ _ : ι, m : ℕ) :=
+         length_le_of_detecting_maps f inj fun z i ↦ by
+           have h := congrArg read (h_kill z z.property)
+           rw [map_nsmul, map_zero] at h
+           exact congrFun h i
+       _ ≤ addVal O (m ^ k : ℕ) :=
+         addVal_le_iff_dvd.mpr (cast_dvd_cast (by simpa using pow_dvd_pow m count))
 
 /-- Small primes. Let `E ⊆ ℚ(μ_N)` be a CM field, `N ≤ y`, and `l` a prime with `l ≤ y ^ 2`. If a
 natural number `m` kills `New.Selmer.shaOdd` with values in `O / lⁿ(-e)`, then its length is at
-most the valuation of `m ^ y ^ 20`, as `y ^ 20` or fewer points detect the cocycles that are
+most the valuation of `m ^ (2 * y ^ 6)`, as `2 * y ^ 6` or fewer points detect the cocycles that are
 unramified outside `l`. -/
 lemma New.OddPart.length_shaOdd_le_of_le_sq {N : ℕ} [NeZero N] {E : Type} [Field E]
     [NumberField E] [IsCMField E] [Algebra E Ω] (h_sub : ∀ x : E, algebraMap E Ω x ∈ cycloField N)
     (l : ℕ) [ThePrime l] (O : Type) [CommRing O] [PadicIntegerRing O l] (e n : ℕ) {y : ℕ}
     (hN_le : N ≤ y) (hl_le : l ≤ y ^ 2) {m : ℕ}
     (h_kill : ∀ z ∈ shaOdd l E O e n, m • z = 0) :
-    length O (shaOdd l E O e n) ≤ addVal O (m ^ y ^ 20 : ℕ) := by
+    length O (shaOdd l E O e n) ≤ addVal O (m ^ (2 * y ^ 6) : ℕ) := by
   obtain ⟨s, h_card, h_detect⟩ := exists_detecting_points_cocycles h_sub l
-  have h_card_le : Fintype.card s ≤ y ^ 20 := by simpa using h_card y hN_le hl_le
-  refine length_shaOdd_le_addVal_pow h_kill (fun g : s ↦ (g : Gal(Ω/E))) h_card_le
-    fun z hz h_van ↦ ?_
+  have count : Fintype.card s ≤ 2 * y ^ 6 := by simpa using h_card y hN_le hl_le
+  let read : (Gal(Ω/E) → Unit → QuotSpan (l ^ n : O)) →ₗ[O] (s → QuotSpan (l ^ n : O)) :=
+    LinearMap.pi fun g ↦ LinearMap.proj (R := O) () ∘ₗ LinearMap.proj (R := O) (g : Gal(Ω/E))
+  refine length_shaOdd_le_addVal_pow h_kill read count fun z hz van ↦ ?_
   obtain ⟨-, -, h_selmer⟩ := mem_shaOdd.mp hz
-  exact h_detect z h_selmer fun g hg ↦ h_van ⟨g, hg⟩
+  apply h_detect z h_selmer
+  intro g hg
+  funext i
+  cases i
+  exact congrFun van ⟨g, hg⟩
 
 /-- Let `E ⊆ ℚ(μ_N)` be a CM field, `e ≠ 0`, `N + e + 3 ≤ y`, and `l` a prime with `y ^ 2 < l`; let
 `O`, the integers of a finite extension of `ℚ_l`, have enough roots of unity for the characters mod
 `N`. If `0 < X ≤ 2 ^ y ^ 6` satisfies `New.OddPart.IsStickelbergerBound N e X` (a divisibility at
 each prime and a congruence for Stickelberger sums), then the length of `New.Selmer.shaOdd` (odd
 continuous cocycles `Gal(Ω/E) → O / lⁿ(-e)` unramified outside `l`, vanishing on
-`shaLocalSet l E e`) is at most the valuation of `(4 φ(N) · 4 X²) ^ y ^ 20`.
+`shaLocalSet l E e`) is at most the valuation of `(4 φ(N) · 4 X²) ^ y ^ 7`.
 
 An upper bound of this kind is usually drawn from the main conjecture of Mazur and Wiles. Here it
 comes from the points that Kolyvagin's derivative cocycles give for each odd character. -/
@@ -586,9 +568,10 @@ lemma New.OddPart.length_shaOdd_le_of_sq_lt {N : ℕ} [NeZero N] {E : Type} [Fie
     [HasEnoughRootsOfUnity O (Monoid.exponent (ZMod N)ˣ)] {e : ℕ} (he : e ≠ 0) (n : ℕ) {y : ℕ}
     (h_le_y : N + e + 3 ≤ y) (hl_gt : y ^ 2 < l) {X : ℕ} (hX_ne : X ≠ 0) (hX_le : X ≤ 2 ^ y ^ 6)
     (h_stick : IsStickelbergerBound N e X) :
-    length O (shaOdd l E O e n) ≤ addVal O ((4 * φ N * (4 * X * X)) ^ y ^ 20 : ℕ) := by
-  -- For each odd `ψ`, points `γ ψ i` with `i ≤ v_l(X)` detect the cocycles in
-  -- `component l e ψ n`. The values of `z` at the points `b (σ u) (γ ψ i)` then detect `z`.
+    length O (shaOdd l E O e n) ≤ addVal O ((4 * φ N * (4 * X * X)) ^ y ^ 7 : ℕ) := by
+  classical
+  -- A point of an odd component reads one sum over the units modulo N. Count the
+  -- component values that determine z, keeping the weights inside each linear reading.
   have h_tot : φ N ≤ N := N.totient_le
   have hl_big : N + e + 3 < l := by nlinarith
   obtain ⟨σ, b, h_split⟩ := exists_character_components h_sub l O he n
@@ -597,32 +580,47 @@ lemma New.OddPart.length_shaOdd_le_of_sq_lt {N : ℕ} [NeZero N] {E : Type} [Fie
         ∀ x ∈ component l e ψ n, (∀ i : Fin (X.factorization l + 1), x (γ i) = 0) → x = 0 :=
     fun ψ hψ ↦ exists_detecting_points_component h_stick hψ he hX_ne hl_big
   choose! γ hγ using h_detect_pts
+  let I := {ψ : DirichletCharacter O N // cyclotomicPowDirichlet l e ψ cmConj = -1}
+  let read (ψ : DirichletCharacter O N) (g : Gal(Ω/ℚ)) :
+      (Gal(Ω/E) → Unit → QuotSpan (l ^ n : O)) →ₗ[O] QuotSpan (l ^ n : O) :=
+    { toFun z := ∑ t : (ZMod N)ˣ, (cyclotomicPowDirichlet l e ψ (σ t)).val • z (b (σ t) g) ()
+      map_add' x y := by simp [smul_add, Finset.sum_add_distrib]
+      map_smul' a z := by
+        simp only [Pi.smul_apply, RingHom.id_apply, Finset.smul_sum]
+        exact Finset.sum_congr rfl fun _ _ ↦ smul_comm _ _ _ }
   refine length_shaOdd_le_addVal_pow
     (nsmul_shaOdd_eq_zero_of_isStickelbergerBound h_sub l O he n h_stick)
-    (fun (u, ψ, i) ↦ b (σ u) (γ ψ i)) ?_ fun z hz h_van ↦ ?_
-  · -- At most `y` values of `u`, `y` characters and `y ^ 6 + 1 ≤ y ^ 18` values of `i`.
-    have h_val : X.factorization l ≤ y ^ 6 :=
-      factorization_le_of_le_pow (hX_le.trans (Nat.pow_le_pow_left hl_prime.out.two_le _))
-    have h_pow : y ^ 6 < y ^ 18 := Nat.pow_lt_pow_right (by lia) (by norm_num)
-    have h_tot_le : φ N ≤ y := by lia
-    simp only [Fintype.card_prod, ZMod.card_units_eq_totient, Fintype.card_fin]
-    grw [card_eq_nat_card, card_eq_totient_of_hasEnoughRootsOfUnity, h_tot_le, h_val,
-      add_one_le_of_lt h_pow]
-    linarith
-  · -- The odd components of `z` vanish, so `z` is killed by `4 * φ N`, which is prime to `l`.
-    obtain ⟨hz_comp, h_kill_of_odd⟩ := h_split z hz
-    have h_van' (u : (ZMod N)ˣ) (ψ : DirichletCharacter O N) (i : Fin (X.factorization l + 1)) :
-        z (b (σ u) (γ ψ i)) = 0 := h_van (u, ψ, i)
-    have h_four : (4 * φ N) • z = 0 :=
-      h_kill_of_odd fun ψ hψ ↦ hγ ψ hψ _ (hz_comp ψ) fun i ↦ by simp [h_van']
-    have h_pow : l ^ n • z = 0 := funext₂ fun g i ↦ nsmul_quot_eq_zero dvd_rfl (z g i)
-    have h_lt : 4 * φ N < l := by nlinarith
-    have h_coprime : (l ^ n).Coprime (4 * φ N) :=
-      .pow_left n (coprime_of_lt_prime out h_lt hl_prime.out)
-    exact (nsmul_eq_zero_iff_of_coprime h_coprime).mp ⟨h_pow, h_four⟩
+    (LinearMap.pi fun i : I × Fin (X.factorization l + 1) ↦ read i.1.val (γ i.1.val i.2)) ?_ ?_
+  · have val : X.factorization l + 1 ≤ y ^ 6 := by
+      apply (Nat.pow_lt_pow_iff_right hl_prime.out.one_lt).1
+      calc l ^ X.factorization l ≤ X :=
+             Nat.le_of_dvd (Nat.pos_of_ne_zero hX_ne) (Nat.ordProj_dvd X l)
+           _ ≤ 2 ^ y ^ 6 := hX_le
+           _ < l ^ y ^ 6 := Nat.pow_lt_pow_left (by omega) (pow_ne_zero 6 (by omega : y ≠ 0))
+    have chars : Fintype.card I ≤ φ N := calc
+      Fintype.card I ≤ Fintype.card (DirichletCharacter O N) := Fintype.card_subtype_le _
+      _ = φ N := by rw [card_eq_nat_card, card_eq_totient_of_hasEnoughRootsOfUnity]
+    rw [Fintype.card_prod, Fintype.card_fin]
+    calc Fintype.card I * (X.factorization l + 1) ≤ y * y ^ 6 :=
+           Nat.mul_le_mul (chars.trans (h_tot.trans (by omega))) val
+         _ = y ^ 7 := by ring
+  · intro z hz van
+    obtain ⟨hz_comp, kill_odd⟩ := h_split z hz
+    have four : (4 * φ N) • z = 0 := by
+      apply kill_odd
+      intro ψ hψ
+      apply hγ ψ hψ _ (hz_comp ψ)
+      intro i
+      have h := congrFun van (⟨ψ, hψ⟩, i)
+      simpa [read, Finset.sum_apply] using h
+    have ann : l ^ n • z = 0 := funext₂ fun g i ↦ nsmul_quot_eq_zero dvd_rfl (z g i)
+    have lt : 4 * φ N < l := by nlinarith
+    have cop : (l ^ n).Coprime (4 * φ N) := .pow_left n (coprime_of_lt_prime out lt hl_prime.out)
+    exact (nsmul_eq_zero_iff_of_coprime cop).mp ⟨ann, four⟩
+
 
 /-- For a CM field `E` inside `ℚ(μ_N)` (`h_sub`) and `t : ℕ` there is an integer `X ≠ 0`, at most
-`2 ^ (4 (N + t + 3) ^ 27) · h_E` (`h_E` the class number), such that the following holds for each
+`2 ^ (4 (N + t + 3) ^ 14) · h_E` (`h_E` the class number), such that the following holds for each
 prime `l`, each `O` with `PadicIntegerRing O l` (a discrete valuation ring finite and free over
 `ℤ_l`, with valuation `addVal O`) and enough roots of unity for the characters mod `N`, and each
 `e < t` and `n`. The length over `O` of `shaOdd l E O e n` is at most `addVal O X`. For `e ≠ 0` this
@@ -635,13 +633,13 @@ an upper bound for the length at finite level, by an integer of explicit size, i
 lemma New.exists_length_shaOdd_le (N t : ℕ) [NeZero N] (E : Type) [Field E] [NumberField E]
     [IsCMField E] [Algebra E Ω] (h_sub : ∀ x : E, algebraMap E Ω x ∈ cycloField N) :
     ∃ X : ℕ, X ≠ 0 ∧
-      X ≤ 2 ^ (4 * (N + t + 3) ^ 27) * classNumber E ∧
+      X ≤ 2 ^ (4 * (N + t + 3) ^ 14) * classNumber E ∧
       ∀ (l : ℕ) [ThePrime l] (O : Type) [CommRing O] [PadicIntegerRing O l],
         HasEnoughRootsOfUnity O (Monoid.exponent (ZMod N)ˣ) →
         ∀ e : ℕ, e < t → ∀ n : ℕ, length O (shaOdd l E O e n) ≤ addVal O X := by
   -- Put `y = N + t + 3`. For `e ≠ 0` a nonzero Stickelberger bound `X e ≤ 2 ^ (N + e + 3) ^ 6`
   -- gives an integer `Y e` that kills the module, and for small and for large `l` the length is
-  -- at most the valuation of `Y e ^ y ^ 20`. For `e = 0` the class number serves.
+  -- at most the valuation of `Y e ^ y ^ 7`. For `e = 0` the class number serves.
   have h_bound : ∀ e : ℕ, e ≠ 0 →
       ∃ X ≠ (0 : ℕ), X ≤ 2 ^ (N + e + 3) ^ 6 ∧ IsStickelbergerBound N e X :=
     fun e he ↦ exists_isStickelbergerBound N e he
@@ -650,20 +648,24 @@ lemma New.exists_length_shaOdd_le (N t : ℕ) [NeZero N] (E : Type) [Field E] [N
   let Y (e : ℕ) : ℕ := 4 * φ N * (4 * X e * X e)
   have hY_ne : (Ioo 0 t).prod Y ≠ 0 := prod_ne_zero_iff.mpr fun e he ↦ by
     simp [NeZero.ne N, hX_ne e (mem_Ioo.mp he).left.ne']
-  refine ⟨(Ioo 0 t).prod Y ^ y ^ 20 * classNumber E, by simp [hY_ne, classNumber_ne_zero],
+  refine ⟨(Ioo 0 t).prod Y ^ y ^ 7 * classNumber E, by simp [hY_ne, classNumber_ne_zero],
     Nat.mul_le_mul_right (classNumber E) (prod_Ioo_pow_le_two_pow_of_le_two_pow hy hX_le), ?_⟩
   intro l _ O _ _ hO e het n
   obtain rfl | he := eq_or_ne e 0
   · exact (length_shaOdd_zero_le_addVal_classNumber E l O n).trans (addVal_le_iff_dvd.mpr (by simp))
   have h_mem : e ∈ Ioo 0 t := mem_Ioo.mpr ⟨Nat.pos_of_ne_zero he, het⟩
-  have h_dvd : Y e ^ y ^ 20 ∣ (Ioo 0 t).prod Y ^ y ^ 20 * classNumber E :=
-    (pow_dvd_pow_of_dvd (dvd_prod_of_mem Y h_mem) (y ^ 20)).mul_right (classNumber E)
-  suffices h_length : length O (shaOdd l E O e n) ≤ addVal O (Y e ^ y ^ 20 : ℕ) from
+  have h_dvd : Y e ^ y ^ 7 ∣ (Ioo 0 t).prod Y ^ y ^ 7 * classNumber E :=
+    (pow_dvd_pow_of_dvd (dvd_prod_of_mem Y h_mem) (y ^ 7)).mul_right (classNumber E)
+  suffices h_length : length O (shaOdd l E O e n) ≤ addVal O (Y e ^ y ^ 7 : ℕ) from
     h_length.trans (addVal_le_iff_dvd.mpr (cast_dvd_cast h_dvd))
   have h_le_y : N + e + 3 ≤ y := by lia
   obtain hl_le | hl_gt := le_or_gt l (y ^ 2)
-  · exact length_shaOdd_le_of_le_sq h_sub l O e n (by lia) hl_le
-      (nsmul_shaOdd_eq_zero_of_isStickelbergerBound h_sub l O he n (h_stick e he))
+  · have count : 2 * y ^ 6 ≤ y ^ 7 := calc
+      2 * y ^ 6 ≤ y * y ^ 6 := Nat.mul_le_mul_right _ (by omega)
+      _ = y ^ 7 := by ring
+    exact (length_shaOdd_le_of_le_sq h_sub l O e n (by lia) hl_le
+      (nsmul_shaOdd_eq_zero_of_isStickelbergerBound h_sub l O he n (h_stick e he))).trans
+        (addVal_le_iff_dvd.mpr (cast_dvd_cast (pow_dvd_pow (Y e) count)))
   · have hXe_le : X e ≤ 2 ^ y ^ 6 :=
       (hX_le e he).trans (Nat.pow_le_pow_right two_pos (Nat.pow_le_pow_left h_le_y 6))
     exact length_shaOdd_le_of_sq_lt h_sub l O he n h_le_y hl_gt (hX_ne e he) hXe_le (h_stick e he)

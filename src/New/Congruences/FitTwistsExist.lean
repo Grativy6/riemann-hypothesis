@@ -161,7 +161,7 @@ lemma New.Selmer.sum_localDefectBound_mul_log_le {P : Parameters} (D : Data P) (
         grw [sum_defectBound_mul_log_le D T hT, h_bracket]
     _ = _ := by ring
 
-/-- **The odd classes are few.** The integer `oddClassBound D` is at most `2 ^ (4 (N + t + 3) ^ 27)`
+/-- **The odd classes are few.** The integer `oddClassBound D` is at most `2 ^ (4 (N + t + 3) ^ 14)`
 times the class number of `D.E`, for the cyclotomic conductor `N`. Its `l`-adic valuation bounds the
 lengths of the groups of odd classes (`shaOdd`), Galois cohomology classes of `D.E` with
 coefficients in Tate twists of `O/l^ν`. These valuations are negligible with the exponent `2000`:
@@ -170,15 +170,15 @@ lemma New.Selmer.isNegligible_padicValNat_oddClassBound {P : Parameters} (D : Da
     D.IsNegligible 2000 fun l : ℕ ↦ padicValNat l (oddClassBound D) := by
   refine ⟨fun T hT ↦ ?_⟩
   calc ∑ l ∈ T, (padicValNat l (oddClassBound D) : ℝ) * log l
-      ≤ log (2 ^ (4 * (D.cyclotomicConductor + D.t + 3) ^ 27) * NumberField.classNumber D.E : ℕ) :=
+      ≤ log (2 ^ (4 * (D.cyclotomicConductor + D.t + 3) ^ 14) * NumberField.classNumber D.E : ℕ) :=
         sum_padicValNat_mul_log_le T hT (oddClassBound_le D)
-    _ = 4 * (D.cyclotomicConductor + D.t + 3) ^ 27 * log 2 + log (NumberField.classNumber D.E) := by
+    _ = 4 * (D.cyclotomicConductor + D.t + 3) ^ 14 * log 2 + log (NumberField.classNumber D.E) := by
         generalize D.cyclotomicConductor = c
         rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat,
           log_mul (by positivity) (Nat.cast_ne_zero.mpr (NumberField.classNumber_ne_zero D.E)),
           log_pow]
         simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_add, Nat.cast_ofNat]
-    _ ≤ 4 * (D.cyclotomicConductor + D.t + 3) ^ 27 * log 2 + D.x ^ 30 :=
+    _ ≤ 4 * (D.cyclotomicConductor + D.t + 3) ^ 14 * log 2 + D.x ^ 30 :=
       add_le_add_right D.log_classNumber_le _
     _ ≤ D.x ^ 2000 := D.le_of_hasLogBound
 
@@ -205,7 +205,7 @@ lemma New.Selmer.isNegligible_denominatorError {P : Parameters} (D : Data P) :
     D.IsNegligible 4000 fun l : ℕ ↦ (denominatorError D l).toReal := by
   refine ⟨fun T hT ↦ ?_⟩
   -- every term is a multiple of the valuation of `oddClassBound D` or of `D.chosenGroupOrder`
-  let c : ℝ := 8 * D.f * D.t + 2 + ((4 * D.t + 1) * D.halfGap ^ 22 + D.halfGap)
+  let c : ℝ := 8 * D.f * D.t + 2 + ((4 * D.t + 1) * D.halfGap ^ 9 + D.halfGap)
   calc ∑ l ∈ T, (denominatorError D l).toReal * log l
       = D.t * ∑ l ∈ T, (padicValNat l (oddClassBound D) : ℝ) * log l +
           c * ∑ l ∈ T, (padicValNat l D.chosenGroupOrder : ℝ) * log l := by

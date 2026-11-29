@@ -312,7 +312,7 @@ a monotone map `exponent` to the exponents `0 < e < O.rankDiff` such that for ea
 places `Q` of norm `1` modulo `ℓ ^ ν`, indexed by `J`, satisfy: (a) they form a triangle for the
 generator `g₁⁻¹` (`IsPrimeTriangle`): the Frobenius elements of exponent `e` and finitely many test
 points detect the Galois cohomology classes of twist `-e` unramified off `ℓ`, the powers `u ^ e`
-being separated up to `ℓ ^ (D.halfGap * h)`, with total loss `D.halfGap ^ 22 * h`; (b) they avoid
+being separated up to `ℓ ^ (D.halfGap * h)`, with total loss `D.halfGap ^ 9 * h`; (b) they avoid
 `badPlaces D ℓ` and are off the base level, so are unramified for the forms of `B`; (c) for every
 weak lift `x` of base level congruent to `x₀`, the Hecke polynomial at the place of index `j` and
 norm `q`, with the variable rescaled by the normalising character, is the chain `∏ (X - q ^ i)`,
@@ -338,7 +338,7 @@ lemma exists_taylorWilesPlaces_hasRootChain {P : Parameters} {D : Data P} {ℓ :
       -- (a)
       IsPrimeTriangle ν Q.place (fun j : J ↦ (Q.frobData j).isPlaceOver.tameGenerator)
         (fun j : J ↦ (Q.frobData j).frob) g₁⁻¹ O.rankDiff exponent (D.halfGap * h)
-        (D.halfGap ^ 22 * h) ∧
+        (D.halfGap ^ 9 * h) ∧
       -- (b)
       (∀ j : J, Q.place j ∉ badPlaces D ℓ) ∧
       (∀ j : J, B.IsOffLevel (ℓ := ℓ) ![] (Q.place j)) ∧
@@ -490,7 +490,7 @@ lemma normalizingAvatar_tameGenerator {P : Parameters} {D : Data P} {ℓ : ℕ} 
 representations `N x`. Assume the following. The types `c` form a lift setting for `O` and the twist
 `ϑ`, whose ramification is at most `ram`. The places `w j`, with tame generators `tame j` and
 Frobenius elements `φ j`, form a triangle (`IsPrimeTriangle`) with bounds `D.halfGap * h` and
-`D.halfGap ^ 22 * h`, where `h` is at most the valuation of `D.chosenGroupOrder`, the product of the
+`D.halfGap ^ 9 * h`, where `h` is at most the valuation of `D.chosenGroupOrder`, the product of the
 orders of general linear groups over the chosen residue fields. Each `N x` has the weights `wt` and
 the type made from `c` and `O.rankDiff` eigenvalues `1` (`IsRepOfType`), and
 `(N x g - ϑ.invAvatar g) (N x g - 1) = 0` on inertia above `ϑ.Q` and its conjugate. Each system in
@@ -509,7 +509,7 @@ lemma exists_isCommonRibetElement_ellVal_le {P : Parameters} {D : Data P} {ℓ :
     {J : Type} [Fintype J] [LinearOrder J] {ν h : ℕ} {w : J → FinPlace D.E} {tame φ : J → AbsGal D}
     {exponent : J →o {e : Fin O.rankDiff // 0 < (e : ℕ)}} {g₀ : AbsGal D}
     (h_le : h ≤ padicValNat ℓ D.chosenGroupOrder)
-    (h_tri : IsPrimeTriangle ν w tame φ g₀ O.rankDiff exponent (D.halfGap * h) (D.halfGap ^ 22 * h))
+    (h_tri : IsPrimeTriangle ν w tame φ g₀ O.rankDiff exponent (D.halfGap * h) (D.halfGap ^ 9 * h))
     {Y : Type} [Fintype Y] {sys : Y → Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
     {wt : (D.E →+* ℂ) → Multiset ℤ}
     (h_isRepOfType : ∀ x : Y, IsRepOfType O O.rankDiff wt

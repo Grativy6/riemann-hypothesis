@@ -110,7 +110,7 @@ lemma normLength_addVal_pow {O : CoeffRing ℓ} (m : ℕ) :
   simp [normLength_addVal]
 
 /-- The valuation at the lift. Let `v` be the `ℓ`-adic valuation of `chosenGroupOrder` and put
-`sep = halfGap h`. Let `t' ≤ D.t`, `h ≤ v`, `(k + nTest) sep ≤ halfGap ^ 22 h` and
+`sep = halfGap h`. Let `t' ≤ D.t`, `h ≤ v`, `(k + nTest) sep ≤ halfGap ^ 9 h` and
 `nDetect ≤ 2 (k + nTest)`; in the application `k` counts the new places, `nTest` the test points
 together with `g₀`, and `nDetect` these elements together with two tame generators for each new
 place. Let the valuation of `d` in `O` be at most the sum of the losses `lossT` of the main summand
@@ -122,7 +122,7 @@ to at most `loc`, `selT ≤ sel` and `tame ≤ 2 ram + 8 D.f v`. Then `ellVal d 
 ram + loc + denominatorError D ℓ`. -/
 lemma ellVal_add_le_of_addVal_le {O : CoeffRing ℓ} {t' h k nTest nDetect : ℕ} (ht' : t' ≤ D.t)
     (h_le : h ≤ padicValNat ℓ D.chosenGroupOrder)
-    (h_points : (k + nTest) * (D.halfGap * h) ≤ D.halfGap ^ 22 * h)
+    (h_points : (k + nTest) * (D.halfGap * h) ≤ D.halfGap ^ 9 * h)
     (h_detect : nDetect ≤ 2 * (k + nTest))
     {lossT selT tame : ℕ∞} {lossχ odd : Fin t' → ℕ∞} {loc sel ram : ℝ≥0∞}
     (h_loc : O.normLength lossT + ∑ e : Fin t', O.normLength (lossχ e) ≤ loc)
@@ -280,7 +280,7 @@ polynomials `c i` over the residue fields at its chosen places above `p₀`, `p�
 for `ϑ` (`IsLiftSetting`), and let `ψ` be an auxiliary twist of modulus `Q` with ramification at
 most `ram` (`IsAuxTwist`). Write `v = ellVal`, `N = D.chosenGroupOrder` and `halfGap = D.r ^ 8`. Let
 the places `w j`, with tame generators `τ j`, elements `φ j` and exponents `0 < ty j < t'`, form a
-triangle of primes for `g₀` (`IsPrimeTriangle`) up to `ℓ ^ (halfGap h)` with bound `halfGap ^ 22 h`,
+triangle of primes for `g₀` (`IsPrimeTriangle`) up to `ℓ ^ (halfGap h)` with bound `halfGap ^ 9 h`,
 where `h ≤ v(N)`. Let `u x`, `x : Y`, be finitely many conjugate self-dual representations with
 Hodge–Tate jumps `J'` and level `Q`, the `w j` and their conjugates, on which inertia at the chosen
 places acts through the roots of the rescaled polynomials `scaledTypePoly V c i` and `1`
@@ -304,7 +304,7 @@ lemma ribet_columns {ν : ℕ} {w : K → FinPlace D.E} {τ φ : K → AbsGal D}
     -- the triangle of new places
     [Fintype K] [LinearOrder K] {ty : K →o {e : Fin V.rankDiff // 0 < e.val}} {g₀ : AbsGal D}
     {h : ℕ} (h_le : h ≤ padicValNat ℓ D.chosenGroupOrder)
-    (h_tri : IsPrimeTriangle ν w τ φ g₀ V.rankDiff ty (D.halfGap * h) (D.halfGap ^ 22 * h))
+    (h_tri : IsPrimeTriangle ν w τ φ g₀ V.rankDiff ty (D.halfGap * h) (D.halfGap ^ 9 * h))
     -- the representations of a type
     {u : Y → GalRep ℓ D.E n} {J' : (D.E →+* ℂ) → Multiset ℤ}
     (h_type : ∀ x : Y, IsRepOfType V V.rankDiff J'
@@ -373,7 +373,7 @@ lemma ribet_columns {ν : ℕ} {w : K → FinPlace D.E} {τ φ : K → AbsGal D}
   -- the tame places, and the test points `s`, which detect cocycles together with `g₀`
   obtain ⟨W, _, q, δ, o, hq, hq_cover, hδ, ho⟩ :=
     exists_tame_relations hc h_twist h_type h_quad hu' (h_tw π).twist_eq
-  obtain ⟨s, -, hs_card : (card K + (#s + 1)) * (D.halfGap * h) ≤ D.halfGap ^ 22 * h, hs, -⟩ :=
+  obtain ⟨s, -, hs_card : (card K + (#s + 1)) * (D.halfGap * h) ≤ D.halfGap ^ 9 * h, hs, -⟩ :=
     h_tri.exists_test_points
   have h_detect (e : ℕ) : IsDetectedBy (selmerModule (tateTwist ℓ D.E O e) (placesDividing D.E ℓ) ∅
       (QuotSpan (ℓ ^ ν : ↑O))) (insert g₀ s) :=

@@ -1000,6 +1000,30 @@ lemma OddPart.exists_detecting_points_hom [IsTotallyComplex K] (m : ℕ)
       simp [p, mulSingle, update]
     simpa [χ, h_zero] using h_ker f h_prod
 
+/-- For characters killed by the prime `l`, retain only the cyclic factors whose order is
+divisible by `l`. The number of detecting points costs one factor of `l` apiece. -/
+lemma OddPart.exists_detecting_points_prime [IsTotallyComplex K] (l : ℕ) (prime : l.Prime)
+    (h_finite : (idelesPowAt S l).index ≠ 0) :
+    ∃ (ι : Type) (_ : Fintype ι) (p : ι → Γ),
+      l ^ Fintype.card ι ∣ classNumber K * (idelesPowAt S l).index ∧
+      ∀ {B : Type*} [AddCommGroup B] {x : Γ → B}, IsUnramifiedTorsionHom S l x →
+        (∀ i, x (p i) = 0) → x = 0 := by
+  classical
+  obtain ⟨ι, _, p, n, -, orders, detect⟩ := exists_detecting_points_hom Γ S l h_finite
+  let J := Finset.univ.filter fun i ↦ l ∣ n i
+  refine ⟨J, inferInstance, fun i ↦ p i.val, ?_, ?_⟩
+  · have factors : (∏ _ ∈ J, l) ∣ ∏ i ∈ J, n i :=
+      Finset.prod_dvd_prod_of_dvd _ _ fun i hi ↦ (Finset.mem_filter.1 hi).2
+    have subproduct := Finset.prod_dvd_prod_of_subset _ _ n (Finset.subset_univ J)
+    simpa using factors.trans (subproduct.trans orders)
+  · intro B _ x hx van
+    apply (detect hx).2
+    intro i
+    by_cases good : l ∣ n i
+    · exact van ⟨i, by simpa [J] using good⟩
+    · exact (nsmul_eq_zero_iff_of_coprime (prime.coprime_iff_not_dvd.2 good)).1
+        ⟨hx.nsmul_eq_zero _, (detect hx).1 i⟩
+
 end ExistenceTheorem
 
 end New

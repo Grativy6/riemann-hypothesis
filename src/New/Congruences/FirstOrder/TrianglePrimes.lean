@@ -629,7 +629,7 @@ topologically modulo the kernel of `cyc`, let `cyc γ ^ a - 1` divide `ℓ ^ h` 
 that `W` contains most Frobenii near `δ ^ ℓ ^ ν * g`. Then there is a finite linear order `J` with a
 monotone map `ty` (the exponent) to the `e` with `0 < e < t` such that for each `ν > 0` some
 Taylor–Wiles places `Q` of level `ℓ ^ ν` indexed by `J` have their Frobenius data in `W` and satisfy
-`IsPrimeTriangle` for `γ⁻¹` with bounds `b = y * h` and `c = y ^ 22 * h`. This says, with `τ j` the
+`IsPrimeTriangle` for `γ⁻¹` with bounds `b = y * h` and `c = y ^ 9 * h`. This says, with `τ j` the
 chosen generator of tame inertia and `φ j` the Frobenius element at the `j`-th place:
 * the `φ j` fix `μ_{ℓ^ν}` and the places are not above `ℓ`;
 * there is a finite set `s` of test points of trivial `cyc` with `(#J + #s + 1) * b ≤ c`, such that
@@ -651,7 +651,7 @@ lemma New.Selmer.exists_isPrimeTriangle {ℓ : ℕ} {E : Type} [ThePrime ℓ] [F
     ∃ (J : Type) (_ : Fintype J) (_ : LinearOrder J) (ty : J →o {e : Fin t // 0 < e.val}),
       ∀ ν > (0 : ℕ), ∃ Q : TaylorWilesPlaces E J (ℓ ^ ν),
         IsPrimeTriangle ν Q.place (fun j : J ↦ (Q.frobData j).isPlaceOver.tameGenerator)
-          (fun j : J ↦ (Q.frobData j).frob) γ⁻¹ t ty (y * h) (y ^ 22 * h) ∧
+          (fun j : J ↦ (Q.frobData j).frob) γ⁻¹ t ty (y * h) (y ^ 9 * h) ∧
         ∀ j : J, Q.frobData j ∈ W := by
   -- `J` has one place for each exponent `0 < e < t` and each test point `i ∈ testPoints`. In the
   -- order of `J` choose a Kummer map and then a place, with `i` as test element. The test points
@@ -690,12 +690,16 @@ lemma New.Selmer.exists_isPrimeTriangle {ℓ : ℕ} {E : Type} [ThePrime ℓ] [F
         TriangleEntry.nsmul_tameGenerator_eq_zero_of_mayFollow hf hz (fun i hi ↦ (h_earlier i hi).1)
           fun i hi h_eq ↦ (h_earlier i hi).2 (Subtype.ext h_eq)
       four_mul_sq_dvd := fun O e ↦ ?_ }, fun j ↦ (hf j).mem⟩
-  · -- There are at most `(t + 2) * y ^ 20 ≤ y ^ 21` places and points, each of cost `y * h`.
+  · -- There are at most `(t + 2) * y ^ 7` places and points, each of cost `y * h`.
     obtain hℓy | rfl := hy
-    · have h_one : testPoints.card + 1 ≤ 2 * y ^ 20 := by
-        grind [h_card y (by omega) hℓy, Nat.one_le_pow 20 y (by omega)]
-      grw [h_one, card_lex, card_prod, card_subtype_le, card_coe, h_card y (by omega) hℓy,
-        Fintype.card_fin, ← add_mul, hty]
+    · have count : testPoints.card ≤ y ^ 7 := calc
+        testPoints.card ≤ 2 * y ^ 6 := h_card y (by omega) hℓy
+        _ ≤ y * y ^ 6 := Nat.mul_le_mul_right _ (by omega)
+        _ = y ^ 7 := by ring
+      have h_one : testPoints.card + 1 ≤ 2 * y ^ 7 := by
+        grind [Nat.one_le_pow 7 y (by omega)]
+      grw [h_one, card_lex, card_prod, card_subtype_le, card_coe, count, Fintype.card_fin,
+        ← add_mul, hty]
       exact le_of_eq (by ring)
     · simp
   · -- At the place of index `(e, i)` the even classes take twice their value at `i`.
