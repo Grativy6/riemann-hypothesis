@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three steps on a dial · Hearthline</title>
+<style>
+:root{color-scheme:light;--ink:#143237;--muted:#416165;--line:#b7c9bf;--paper:#f7f5ec;--green:#116747;--blue:#234bb1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Atkinson Hyperlegible Next","Segoe UI",sans-serif;line-height:1.48}
+main{max-width:880px;margin:auto;padding:clamp(20px,5vw,52px)}
+h1,h2,p{margin:0}h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(32px,6vw,58px);line-height:1.03;letter-spacing:-.045em}
+.lead{max-width:620px;margin:14px 0 23px;font-size:17px}
+.form{display:flex;gap:14px 24px;flex-wrap:wrap;border-block:1px solid var(--line);padding:14px 0}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}
+select{height:38px;padding:4px 32px 4px 10px;border:1px solid #82988c;border-radius:4px;background:#fffdf8;color:var(--ink);font:inherit}
+.layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(14px,3vw,32px);align-items:center;margin:18px 0}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--ink);font-family:inherit;text-anchor:middle;dominant-baseline:central}
+circle.ring{fill:none;stroke:var(--line);stroke-width:4}.tick{fill:var(--paper);stroke:#79918b;stroke-width:1.2}
+.dot{fill:var(--green);stroke:#073b31;stroke-width:1.8}.number{font-size:13px;font-weight:650}.chosen{fill:white}
+.center{font-size:39px;font-weight:650;letter-spacing:-1px}.sub{font-size:13px;fill:var(--muted)}
+.result{padding:18px 0;border-block:1px solid var(--line)}h2{font-family:Georgia,serif;font-weight:500;font-size:clamp(24px,4vw,35px);line-height:1.15}
+#equation{font-family:Georgia,serif;font-size:21px;margin:13px 0 7px}#detail{color:var(--muted)}
+.key{font-size:14px;margin:4px 0 18px}.key b{display:inline-block;border-radius:100%;width:11px;height:11px;background:var(--green);margin-right:5px}
+footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:13px}a{color:var(--blue)}
+@media(max-width:600px){.layout{grid-template-columns:1fr;gap:0;margin:8px 0}.ringPanel{max-width:315px;width:100%;margin:auto}.result{border-top:0;padding:4px 0 14px}.key{margin-top:10px}}
+</style>
+</head>
+<body><main>
+<h1>Three steps on a dial</h1>
+<p class="lead">You know where three steps land. Which single steps could have taken you there? Each position on the dial is a possible size for one step.</p>
+<div class="form">
+<label for="modulus">Target dial<select id="modulus"><option value="17">17 positions</option><option value="3">3 positions</option></select></label>
+<label for="reading">Where three steps land<select id="reading"></select></label>
+</div>
+<div class="layout">
+<div class="ringPanel"><svg id="dial" viewBox="0 0 320 320" role="img" aria-labelledby="dialTitle dialDesc"><title id="dialTitle">Possible single steps</title><desc id="dialDesc"></desc><circle class="ring" cx="160" cy="160" r="122"></circle><g id="ticks"></g><text id="center" x="160" y="148" class="center"></text><text x="160" y="181" class="sub">three steps land here</text></svg></div>
+<section class="result" aria-live="polite"><h2 id="headline"></h2><p id="equation"></p><p id="detail"></p></section>
+</div>
+<p class="key"><b></b>Filled positions are the single steps that work.</p>
+<footer>Christopher Daniel Pang and Hearthline · <a href="README.md">Five unit tests in a splitting field</a></footer>
+</main>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const ns = "http://www.w3.org/2000/svg";
+function svg(name, attrs, text) {
+  const node = document.createElementNS(ns,name);
+  Object.entries(attrs).forEach(([key,value]) => node.setAttribute(key,String(value)));
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function draw() {
+  const m = Number(get("modulus").value), b = Number(get("reading").value);
+  const solutions = [];
+  const group = get("ticks"); group.replaceChildren();
+  for (let a=0; a<m; a++) {
+    const works = (3*a)%m === b;
+    if (works) solutions.push(a);
+    const angle = 2*Math.PI*a/m-Math.PI/2;
+    const x = 160+122*Math.cos(angle), y = 160+122*Math.sin(angle);
+    group.append(svg("circle",{cx:x,cy:y,r:m===3?19:14,class:works?"dot":"tick"}));
+    group.append(svg("text",{x,y,class:works?"number chosen":"number"},String(a)));
+  }
+  get("center").textContent = b;
+  const count = solutions.length;
+  get("headline").textContent = count===0 ? "No single step works" : count===1 ? "One single step works" : "Three different steps work";
+  get("dialDesc").textContent = "Three steps land at "+b+" on a dial of size "+m+". Possible single steps: "+(solutions.join(", ")||"none")+".";
+  get("equation").textContent = "3 × a ≡ "+b+" (mod "+m+")";
+  get("detail").textContent = m===17 ? "Six is the inverse of three on this dial. Multiply "+b+" by 6 and take its remainder modulo 17 to get "+solutions[0]+"."
+    : count===0 ? "Three copies of any single step return to position 0. The selected landing point cannot be reached."
+    : "Three copies of 0, 1 or 2 all return to position 0. Knowing the landing point leaves all three possibilities open.";
+}
+function changeDial() {
+  const m = Number(get("modulus").value);
+  const old = get("reading").value;
+  get("reading").replaceChildren(...Array.from({length:m},(_,i) => new Option(String(i),String(i))));
+  get("reading").value = old === "" ? "1" : String(Number(old)%m);
+  draw();
+}
+get("modulus").addEventListener("change",changeDial);
+get("reading").addEventListener("change",draw);
+changeDial();
+</script></body></html>
