@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two readings at one place · Hearthline</title>
+<style>
+:root{color-scheme:light;--paper:#f7f4eb;--ink:#193731;--muted:#456257;--line:#bec9bb;--surface:#fffcf4;--dark:#173d35;--rust:#813b25}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible Next","Segoe UI",sans-serif}
+main{max-width:970px;margin:auto;padding:clamp(20px,5vw,54px)}h1,h2,p{margin:0}h1,h2,.number{font-family:Georgia,serif;font-weight:500;letter-spacing:-.035em}h1{font-size:clamp(38px,6vw,64px);line-height:1.04}h2{font-size:clamp(24px,3vw,34px);line-height:1.14}
+.intro{max-width:720px;margin:14px 0 22px}.controls{display:grid;grid-template-columns:1.05fr 1.25fr 1fr;gap:14px;border-block:1px solid var(--line);padding:14px 0 17px}
+label{font-size:14px;font-weight:620}select,input[type=number]{display:block;width:100%;margin-top:5px;padding:7px 8px;font:inherit;background:var(--surface);border:1px solid #85988b;border-radius:4px;color:var(--ink)}:focus-visible{outline:3px solid #37678d;outline-offset:2px}
+section{margin-top:22px}.small,footer{font-size:14px;color:var(--muted)}.readings{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-top:10px}
+.readings article{background:var(--surface);padding:12px 16px}.number{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;font-size:clamp(24px,3.6vw,38px)}.readings h3,.result h3{font-size:14px;margin:0;font-weight:650}.result{padding:15px 17px;background:var(--dark);color:#fff9e9;border-radius:5px;margin-top:10px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}.result p{font-size:14px;color:#d5e6dc}
+.root-info{margin:8px 0 4px}.flip{display:inline-flex;align-items:center;gap:6px;padding:3px 0}.flip input{accent-color:#196047}.status{padding-left:10px;border-left:3px solid #457965;margin-top:4px;font-size:15px}.status.bad{border-color:var(--rust);color:var(--rust)}footer{margin-top:22px;border-top:1px solid var(--line);padding-top:12px}a{color:#245c7e}
+@media(max-width:600px){main{padding:20px 14px 28px}.controls{grid-template-columns:1fr 1fr}.controls label:first-child{grid-column:1/-1}.readings article{padding:10px}.result{grid-template-columns:minmax(0,1fr) auto}.result p{max-width:220px}.number{font-size:25px}}
+</style></head><body><main>
+<h1>Two readings at one place</h1>
+<p class="intro">Above the prime 2,869,771, the local unit 2 reads the first coordinate. A Frobenius at that same place also hears the second. Try sending 17 where the unit reads zero.</p>
+<div class="controls"><label>Coordinates to send<select id="sample"><option value="0">x = 0, y = 17</option><option value="1">x = 0, y = 1</option><option value="2">x = 1, y = 0</option><option value="3">x = 1, y = 17</option><option value="4">x = 1 + T, y = 2 − T</option><option value="5">x = 17, y = 0</option><option value="6">x = 0, y = 0</option></select></label>
+<label>Root labels after one turn<select id="step"><option value="2">One slot backward</option><option value="1">One slot forward</option></select></label>
+<label>Frobenius lift offset, 0–288<input id="offset" type="number" min="0" max="288" step="1" value="0"></label></div>
+<section aria-labelledby="measure"><h2 id="measure">What the place reads</h2>
+<div class="readings"><article><h3>Inertia probe · local unit 2</h3><output class="number" id="unit"></output><p class="small">Modulo 17: <span id="unit17"></span></p></article>
+<article><h3>Arithmetic Frobenius</h3><output class="number" id="frob"></output><p class="small">Modulo 17: <span id="frob17"></span></p></article></div>
+<div class="result" aria-live="polite"><div><h3>Recovered second coordinate</h3><p id="explain"></p></div><output class="number" id="hidden"></output></div>
+<p class="small" id="shiftText" style="margin-top:7px"></p></section>
+<section aria-labelledby="turn"><h2 id="turn">Which way did the weight turn?</h2><p class="root-info" id="rootInfo"></p>
+<label class="flip"><input id="flip" type="checkbox">Reverse only the local weight</label>
+<p class="status" id="status" aria-live="polite"></p></section>
+<footer>Coefficients use the basis 1, T with T² + T + 1 = 0, reduced modulo 289. Chris Pang and Hearthline · <a href="one-place.md">Pencil calculation and Selmer result</a></footer>
+</main><script>
+"use strict";
+const get = id => document.getElementById(id);
+const mod = (n,m=289) => (n%m+m)%m;
+const add = (a,b) => [mod(a[0]+b[0]),mod(a[1]+b[1])];
+const scale = (n,a) => [mod(n*a[0]),mod(n*a[1])];
+const mul = (a,b) => [mod(a[0]*b[0]-a[1]*b[1]),mod(a[0]*b[1]+a[1]*b[0]-a[1]*b[1])];
+const T=[0,1],square=mul(T,T),zero=[0,0];
+const inputs=[[zero,[17,0]],[zero,[1,0]],[[1,0],zero],[[1,0],[17,0]],[[1,1],[2,288]],[[17,0],zero],[zero,zero]];
+function label(a){if(a[1]===0)return String(a[0]);let term=a[1]===1?"T":a[1]+"T";return a[0]===0?term:a[0]+" + "+term;}
+function show(id,a){const el=get(id);el.textContent=label(a);el.dataset.value=a.join(",");}
+function update(){
+ const [x,y]=inputs[Number(get("sample").value)],d=Number(get("step").value),flip=get("flip").checked;
+ let n=get("offset").valueAsNumber;
+ if(!Number.isInteger(n)||n<0||n>288){get("offset").setCustomValidity("Enter a whole number from 0 to 288.");return;}
+ get("offset").setCustomValidity("");
+ const lam=(d===2)!==flip?T:square;
+ const alpha=add([75,0],scale(15,lam)),beta=add([68,0],scale(247,lam)),inverse=add([117,0],scale(134,lam));
+ const matched=scale(-1,add(mul(alpha,x),mul(beta,y))),actual=add(matched,scale(n,x));
+ const restored=mul(inverse,add(add(scale(-1,actual),scale(n,x)),scale(-1,mul(alpha,x))));
+ show("unit",x);show("frob",actual);show("unit17",x.map(a=>mod(a,17)));show("frob17",actual.map(a=>mod(a,17)));show("hidden",restored);
+ get("explain").textContent="Undo the lift offset and negate the Frobenius reading. Subtract (75 + 15λ)x, then multiply by 117 + 134λ.";
+ get("shiftText").textContent=n===0?"The matched lift has offset zero.":"This lift adds "+n+" times the inertia reading to the matched Frobenius reading.";
+ get("rootInfo").textContent="The root labelled zero moves from 67,903 to "+(d===1?"387,238":"2,414,630")+". The selected scalar action sends its generator to T.";
+ const observed=d===1?mul(lam,lam):lam;
+ const positive=x.some(a=>a!==0),probe=positive?x:y,quiet=probe.every(a=>a===0);
+ const seen=mul(observed,probe),needed=mul(T,probe),el=get("status");
+ el.dataset.value=observed.join(",");el.dataset.seen=seen.join(",");el.dataset.needed=needed.join(",");
+ el.classList.toggle("bad",flip&&!quiet);
+ if(quiet){el.textContent="Both unit readings are zero. Multiplying zero by T or T² gives zero, so this input cannot distinguish the directions.";}
+ else {el.textContent="With λ = "+(lam===T?"T":"T²")+", the "+(positive?"positive":"negative")+" unit reading "+label(probe)+" moves to "+label(seen)+". The datum requires "+label(needed)+".";}
+}
+for(const id of ["sample","step","offset","flip"])get(id).addEventListener("input",update);
+get("offset").addEventListener("change",()=>{if(!get("offset").validity.valid)get("offset").reportValidity();});
+update();
+</script></body></html>
