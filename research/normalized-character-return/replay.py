@@ -11,7 +11,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 PARENTS = [HERE.parent / name for name in ['local-artin-readings', 'sextic-ray-descent', 'selmer-bounding-ideal', 'selmer-length-at-seventeen', 'two-prime-ray-characters', 'principal-uniformisers', 'individual-uniformisers']]
-MODULES = ["NormalizedReturn"]
+MODULES = ["NormalizedReturn","StrictSeventeen"]
 THEOREMS = """
 New.Selmer.NormalizedReturn.bracket_mul
 New.Selmer.NormalizedReturn.normalized_extension
@@ -22,6 +22,10 @@ New.Selmer.NormalizedReturn.conjugation_from_generator
 New.Selmer.NormalizedReturn.extend_locallyConstant
 New.Selmer.NormalizedReturn.sextic_iff
 New.Selmer.NormalizedReturn.locallyConstant_of_matches
+New.Selmer.ClassTransfer.Sextic.Ray.Principal.strict_kernel_at_seventeen
+New.Selmer.ClassTransfer.Sextic.Ray.Principal.strict_at_seventeen
+New.Selmer.ClassTransfer.Sextic.Ray.Principal.unramified_kernel_off_pair
+New.Selmer.ClassTransfer.Sextic.Ray.Principal.unramified_off_three_primes
 """.split()
 
 
