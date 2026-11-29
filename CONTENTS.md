@@ -388,6 +388,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 - `New/Congruences/Selmer/AuxiliaryPrimes` (307): Auxiliary primes, anticyclotomic characters, slopes and ties
 - `New/Congruences/Selmer/SelmerData` (421): Selmer data, tied Selmer groups and classes as functions
+- `New/Congruences/Selmer/Tilting` (161): Tilting at consecutive Selmer levels
 - `New/Congruences/Selmer/Count` (382): The dual of a tied Selmer group and the count
 - `New/Congruences/Selmer/TiedClasses` (99): The tied Selmer group as a group of cohomology classes
 - `New/Congruences/Selmer/Mirror` (497): Reciprocity at conjugate primes
@@ -859,6 +860,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/Algebra/IntegralPowerSeries` (169): Integral power series over ℂ_p: jets, the chain rule and the exponential
 - `Lib/General/Algebra/PerfectAlgebras` (350): Perfect algebras, étale algebras over perfect rings, and constant Laurent polynomials
 - `Lib/General/Algebra/FittingIdealsAndLengths` (424): Relations, relative lengths and Fitting ideals for Selmer group estimates
+- `Lib/General/Algebra/PairedTilting` (173): Tilting two nested modules
 - `Lib/General/Algebra/BlockFittingBound` (115): A matrix of relations with small block determinant valuation
 - `Lib/General/Algebra/SeriesBounds` (271): Integrality of exponentials, logarithms and roots of power series
 - `Lib/General/Algebra/SharpMinors` (181): Maximal minors and lengths

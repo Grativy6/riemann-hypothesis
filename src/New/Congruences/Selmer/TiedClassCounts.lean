@@ -49,7 +49,8 @@ and local terms. -/
 theorem exists_isTiedPrimes_length_classes_le [Fintype ι] {M N : ℕ} {V : ι → Gal(Ω/E) → Prop}
     {W : Set Gal(Ω/E)} {P₀ : FinPlace E} {J : Finset (FinPlace E)}
     {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)} {ϖ : O} (hϖ : Irreducible ϖ) {e : ℕ}
-    (h_room : ∀ i : ι, 2 * Fintype.card (n i) * e + 1 < Nat.card (IsLocalRing.ResidueField O))
+    (h_room : ∀ i : ι,
+      2 * Fintype.card (n i) * (e ⌈/⌉ 2) + 1 < Nat.card (IsLocalRing.ResidueField O))
     (hV : ∀ (i : ι) (g : Gal(Ω/E)), V i g ↔ reduceModPow ℓ M (T i).ρ g = 1) (hN : M < N)
     (he : ϖ ^ e ∣ ℓ ^ M) (hJ : IsTiedPrimes ℓ S₀ V W N P₀ J x) :
     ∃ (J' : Finset (FinPlace E)) (x' : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)),
@@ -71,7 +72,8 @@ which, for every datum `T i`, the module of tied Selmer classes in `H¹(Gal(Ω/E
 no longer than the global term plus the local terms of `T i`. -/
 theorem exists_isTiedPrimes_card_le_and_length_classes_le [Finite ι]
     (hg₀ : g₀ ∈ inertiaAbove (S₀ \ placesDividing E ℓ)) (M : ℕ)
-    (h_room : ∀ i : ι, 2 * Fintype.card (n i) * IsDiscreteValuationRing.addVal O (ℓ ^ M) + 1 <
+    (h_room : ∀ i : ι,
+      2 * Fintype.card (n i) * ((IsDiscreteValuationRing.addVal O (ℓ ^ M)).toNat ⌈/⌉ 2) + 1 <
       Nat.card (IsLocalRing.ResidueField O))
     {W : Set Gal(Ω/E)} (hW : W ∈ nhds g₀) :
     ∃ s : ℕ, ∀ N > M, ∃ (P₀ : FinPlace E) (J : Finset (FinPlace E))

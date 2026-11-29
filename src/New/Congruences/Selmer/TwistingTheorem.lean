@@ -300,7 +300,7 @@ tame inertia at `w`. It is unramified outside `ℓ p₀ p₁` and its local cond
 ones. Its error term `(T i).β`, a sum of a global term and of local terms among which is the
 valuation of `det((T i).ρ g₀ - 1)`, is at most `c` when `O / ℓ` is given length `1`. Finally
 `IsTorsionLevel T (c + 2)` holds: `c + 2` exceeds each such `β` by more than `1`, and the residue
-field of `O` has more than `2 rank(T i) len(O / ℓ ^ (c + 2)) + 1` elements. -/
+field of `O` has more than `2 rank(T i) ⌈len(O / ℓ ^ (c + 2)) / 2⌉ + 1` elements. -/
 lemma exists_selmerData_isTorsionLevel {ℓ : ℕ} [ThePrime ℓ] {P : Parameters} {D : Data P}
     [PadicIso ℓ] {I : Type} [Finite I] {r : I → Type}
     [∀ i : I, Fintype (r i)] [∀ i : I, DecidableEq (r i)] {R : ∀ i : I, GalRep ℓ D.E (r i)}
@@ -326,7 +326,7 @@ lemma exists_selmerData_isTorsionLevel {ℓ : ℕ} [ThePrime ℓ] {P : Parameter
           (4 * D.f + 3) * Fintype.card (r i) * padicValNat ℓ D.chosenGroupOrder :=
     eventually_all.2 fun i ↦ (h_main i).eventually_exists_selmerDatum hw hwℓ
   obtain ⟨O, h_card, h_data⟩ :=
-    ((frequently_lt_card_residueField ℓ (2 * D.r * (c + 2))).and_eventually h_large).exists
+    ((frequently_lt_card_residueField ℓ (2 * D.r * ((c + 2) ⌈/⌉ 2))).and_eventually h_large).exists
   choose T h_lattice h_places h_crys hβ using h_data
   have hβ_le (i : I) : O.normLength (T i).β ≤ c := by
     grw [hβ i, h_rank i]
@@ -334,12 +334,23 @@ lemma exists_selmerData_isTorsionLevel {ℓ : ℕ} [ThePrime ℓ] {P : Parameter
   have hβ_lt (i : I) : O.normLength (T i).β + 1 < (c + 2 : ℕ) := by
     grw [hβ_le i]
     exact_mod_cast (c + 1).lt_succ_self
-  have h_room (i : I) : 2 * Fintype.card (r i) * addVal O (ℓ ^ (c + 2)) + 1 ≤
-      (2 * D.r * (c + 2) : ℕ) * addVal O ℓ + 1 := by
-    rw [addVal_pow, nsmul_eq_mul, ← mul_assoc]
-    gcongr
-    exact_mod_cast Nat.mul_le_mul_right (c + 2) (Nat.mul_le_mul_left 2 (h_rank i))
-  exact ⟨O, T, h_lattice, h_places, h_crys, hβ_le, hβ_lt, fun i ↦ (h_room i).trans_lt h_card⟩
+  obtain ⟨v, hv⟩ : ∃ v : ℕ, (v : ℕ∞) = addVal O (ℓ : ↑O) := ENat.ne_top_iff_exists.1
+    (fun eq ↦ (NeZero.ne (ℓ : ↑O)) (addVal_eq_top_iff.1 eq))
+  rw [← hv] at h_card
+  have card : 2 * D.r * ((c + 2) ⌈/⌉ 2) * v + 1 < Nat.card (IsLocalRing.ResidueField O) := by
+    exact_mod_cast h_card
+  have pairs : ((c + 2) * v) ⌈/⌉ 2 ≤ ((c + 2) ⌈/⌉ 2) * v := by
+    apply (ceilDiv_le_iff_le_mul (by decide : 0 < (2 : ℕ))).2
+    have h : c + 2 ≤ 2 * ((c + 2) ⌈/⌉ 2) :=
+      (ceilDiv_le_iff_le_mul (by decide : 0 < (2 : ℕ))).1 le_rfl
+    simpa only [mul_assoc] using Nat.mul_le_mul_right v h
+  refine ⟨O, T, h_lattice, h_places, h_crys, hβ_le, hβ_lt, fun i ↦ ?_⟩
+  rw [addVal_pow, nsmul_eq_mul, ← hv]
+  change 2 * Fintype.card (r i) * (((c + 2) * v) ⌈/⌉ 2) + 1 < _
+  apply lt_of_le_of_lt _ card
+  rw [mul_assoc (2 * D.r)]
+  exact Nat.add_le_add_right (Nat.mul_le_mul (Nat.mul_le_mul_left 2 (h_rank i)) pairs) 1
+
 
 end Lemmas
 

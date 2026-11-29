@@ -383,7 +383,7 @@ ring of integers of a finite Galois extension of `ℚ_ℓ`; lengths are scaled s
   `Θ_∅` plus a multiple of `v(ϑ g₀ - 1)`.
 
 The ring `O` is large enough: `IsTorsionLevel T M` says that `M > β_T + 1` for each datum and that
-the residue field of `O` has more than `2 rank(T i) a + 1` elements, where `a` is the unscaled
+the residue field of `O` has more than `2 rank(T i) ⌈a / 2⌉ + 1` elements, where `a` is the unscaled
 length of `O / ℓ ^ M` (`frequently_lt_card_residueField` gives such rings). Let `m ≥ 1` and `ε > 0`.
 Then there are an auxiliary set `Q` (primes of prime norm such that neither they nor their
 conjugates lie in `S₀` and their conjugates lie outside `Q`) and a character `ψ` of `Gal(Ω/E)` such
