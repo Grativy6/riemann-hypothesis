@@ -15,6 +15,8 @@ A single list of exceptional slopes works at two neighbouring uniformizer levels
 
 Run `python3 paired_checks.py` from this directory for the finite arithmetic. It imports the earlier principal-uniformizer calculation from its sibling directory. Run `python3 replay.py /path/to/community-checkout` to rebuild the personal proofs into a fresh object directory. A second argument can supply the three hash-pinned cubic predecessor files offline. The replay identifies the original and paired versions of the coefficient-field condition. For the paired version, it copies two pinned predecessor files and adapts just their final numerical proof using a checked implication. [Replay driver](replay.py) · [Compatibility implication](LegacyRoomCheck.lean)
 
+The companion calculation moves the mark to **every** closure place over either prime. Each individual reading leaves one free coordinate. For two given zero-slope auxiliary records, adjusting the later Frobenius fills exactly one row in the table of character readings. [Moving the mark and the lift](marks-and-lifts.md)
+
 ## Unresolved
 
-The arithmetic module uses two specified closure places, their canonical tame generators and independent arithmetic Frobenius lifts. Classifying the numerical generator choices, cross-prime characters and prescribed neighbourhoods of a complete auxiliary tuple is a further problem. The abstract sharpness examples concern compatible finite modules.
+The two-prime exclusion for arbitrary finite slopes uses the two specified closure places. The zero-slope result now allows every closure place above either prime. The cross-prime value for the project’s canonically normalized character and neighbourhood compatibility at nonzero slopes remain open. The extremal towers concern compatible finite modules.

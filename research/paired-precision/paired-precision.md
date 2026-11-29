@@ -58,6 +58,10 @@ For a general ambient $C$, write $K=C\cap\ker T$. The old side of the comparison
 
 Christopher Daniel Pang’s PAL question about carrying a distinction led us to keep the two precision levels and the two coordinate frames explicit. PECAN and PEA kept the passage from particular local witnesses to the full module a separate obligation. For APCI’s fixed-statement question we tracked both evaluations and the realized tame-image condition through the same coefficient injection. The finite board gives a reader a SEED-style way to change an input and teach what happens. The community supplied the original Selmer construction and single-level tilting argument. The explicit prime and unit data come from the preceding chapters of this research branch.
 
+## Changing the two choices
+
+A follow-up gives full tame coordinates at every marked place on either side. For two fixed local auxiliary records with zero slopes it also identifies the exact character test that adjusting the later Frobenius can satisfy. [Pencil proof and its scope](marks-and-lifts.md) · [Paired bound on the refreshed community base](https://github.com/Grativy6/riemann-hypothesis/commit/b8e5439d129aeeaebb5fd9381e248a3941066432) · [Combination with exact zero-slope identities](https://github.com/Grativy6/riemann-hypothesis/commit/a4c4b2e03313201d3afd2492bf555f39967f99fe)
+
 ## Unresolved
 
-The arithmetic theorem uses the two specified marked closure places and independent arithmetic Frobenius lifts. A complete chosen auxiliary tuple also has cross-prime character and neighbourhood conditions. The sharp finite towers describe what compatibility of module levels alone permits. A different arithmetic construction may have fewer exceptions.
+The two-prime exclusion for arbitrary finite slopes uses the two specified closure places. The zero-slope result now allows every closure place above either prime. The cross-prime value for the project’s canonically normalized character and neighbourhood compatibility at nonzero slopes remain open. The extremal towers concern compatible finite modules.

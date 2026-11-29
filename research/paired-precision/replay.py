@@ -25,6 +25,8 @@ FullReadout
 ActualExceptions
 ActualTwoPrime
 LegacyRoomCheck
+FrobeniusReadings
+AnyMark
 """.split()
 THEOREMS = """
 Hearthline.PairedTilting.Witness.from_orders
@@ -82,6 +84,18 @@ New.Selmer.ClassTransfer.Sextic.Ray.Selection.Complete.actual_two_ties_zero
 New.Selmer.ClassTransfer.Sextic.Ray.Selection.Complete.no_exception_after_second
 New.Selmer.ClassTransfer.Sextic.Ray.Selection.Complete.named_complete
 Hearthline.PairedTilting.earlier_room
+Hearthline.SelmerReadings.attainable_pair
+Hearthline.SelmerReadings.at_later_prime
+Hearthline.SelmerReadings.twoRecords
+Hearthline.SelmerReadings.exists_tied_pair_iff
+New.Selmer.ClassTransfer.Sextic.Ray.Selection.Complete.markedRead
+New.Selmer.ClassTransfer.Sextic.Ray.Selection.Complete.zero_on_support_of_pair
+New.Selmer.ClassTransfer.Sextic.Ray.Selection.Complete.marked_bijective
+New.Selmer.ClassTransfer.Sextic.Ray.Selection.Complete.sideRead
+New.Selmer.ClassTransfer.Sextic.Ray.Selection.Complete.otherSideEquiv
+New.Selmer.ClassTransfer.Sextic.Ray.Selection.Complete.zero_tie_on_module
+New.Selmer.ClassTransfer.Sextic.Ray.Selection.Complete.distinguished_zero
+New.Selmer.ClassTransfer.Sextic.Ray.Selection.Complete.norm_depth_iff
 """.split()
 
 
