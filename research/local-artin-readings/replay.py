@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 SIBLING = HERE.parent / "selmer-bounding-ideal"
 MODULES = """
 FiniteCharacters CyclicNorm LocalInjectivity LocalChoice OddDescent FiveUnits CubicSource NamedDatum
-GlobalBoundary FiniteDials
+GlobalBoundary FiniteDials CubicClassBase CubicClassGroup NormTransfers RelativeNormClass
 """.split()
 THEOREMS = """
 New.QZ.eq_one_of_finite_characters New.IsLocalArtin.exists_norm_of_map_eq_one
@@ -27,6 +27,11 @@ New.Selmer.CriticalDepth.Seven.named_datum New.Selmer.CriticalDepth.Seven.named_
 New.Selmer.CriticalDepth.Seven.global_symbol_loses_two New.Selmer.ArtinReadings.product_digit
 New.Selmer.ArtinReadings.finite_controls New.Selmer.ArtinReadings.next_digit
 New.Selmer.ArtinReadings.odd_even_boundary New.Selmer.ArtinReadings.no_even_descent
+New.Selmer.ClassTransfer.degree_three New.Selmer.ClassTransfer.root_integral New.Selmer.ClassTransfer.discr_bound
+New.Selmer.ClassTransfer.norm_ideal_three New.Selmer.ClassTransfer.minkowski_lt_four New.Selmer.ClassTransfer.no_norm_two
+New.Selmer.ClassTransfer.norm_three_principal New.Selmer.ClassTransfer.class_number_cubic
+New.Selmer.ClassTransfer.conjugate_product_principal New.Selmer.ClassTransfer.cube_of_class_table
+New.Selmer.ClassTransfer.cube_of_three_norms New.Selmer.ClassTransfer.no_seventeen_class
 """.split()
 
 
