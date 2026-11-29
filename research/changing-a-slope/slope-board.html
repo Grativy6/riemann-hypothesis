@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What survives a change of slope? · Hearthline</title>
+<style>
+:root{color-scheme:light;--ink:#163d34;--quiet:#49665b;--paper:#f7f4ea;--card:#fffcf4;--line:#b6c5b7;--green:#0d614a;--rust:#9b451c}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.5 "Atkinson Hyperlegible Next","Segoe UI",sans-serif}
+main{max-width:1010px;margin:auto;padding:clamp(16px,5vw,54px)}header{max-width:830px}h1,h2,p{margin:0}
+h1,h2,.number{font-family:"STIX Two Text",Georgia,serif;font-weight:500;letter-spacing:-.035em}
+h1{font-size:clamp(34px,5.7vw,59px);line-height:1.05}h2{font-size:clamp(23px,3vw,34px);line-height:1.15}
+header p,.explain{margin-top:10px;max-width:72ch}.tabs{display:flex;flex-wrap:wrap;gap:8px;padding:19px 0 12px;border-bottom:1px solid var(--line)}
+button,select,input{font:inherit;color:inherit}button,select,input[type=number]{background:var(--card);border:1px solid #879e90;border-radius:5px}
+button{cursor:pointer;padding:7px 13px}button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
+button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible,a:focus-visible{outline:3px solid #df853b;outline-offset:2px}
+section{padding-top:20px}[hidden]{display:none!important}label{font-size:.89rem;font-weight:650;display:grid;gap:4px}
+select,input[type=number]{width:100%;min-width:0;padding:7px 9px;font-weight:500}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(12px,3vw,34px);align-items:start;margin-top:15px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wide{grid-column:1/-1}.side{display:grid;gap:13px}
+.canvas-wrap{padding:7px;background:var(--card);border:1px solid var(--line);border-radius:6px}
+canvas{width:100%;height:auto;display:block;cursor:crosshair}.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:.8rem}
+.dot{color:var(--green)}.ring{color:var(--rust)}.stat{padding:12px 14px;border:1px solid var(--line);border-radius:5px;background:var(--card)}
+.number{font-size:clamp(24px,3.5vw,34px);line-height:1.2;overflow-wrap:anywhere}.small,footer{font-size:.86rem;color:var(--quiet)}
+.result{padding:10px 14px;background:#e4ecde;border-left:3px solid var(--green)}.miss{background:#f4e5d9;border-color:var(--rust)}
+.worksheet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.digit-controls{margin-top:15px;max-width:710px}
+footer{border-top:1px solid var(--line);padding-top:16px;margin-top:24px}a{color:#175c76;text-underline-offset:2px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.canvas-wrap{max-width:420px;margin:auto;width:100%}.worksheet .stat{padding:9px}.fields{gap:9px}.number{font-size:23px}}
+</style></head><body><main>
+<header><h1>What survives a change of slope?</h1><p>Give a class two readings, <i>x</i> and <i>y</i>. A slope <i>s</i> accepts that class when <i>x = s y</i>. Try changing the rule and measuring what gets through.</p></header>
+<nav class="tabs" aria-label="Experiments"><button id="planeButton" type="button" aria-controls="plane" aria-pressed="true">Replace or keep both</button><button id="digitButton" type="button" aria-controls="digit" aria-pressed="false">Carry one base-17 digit</button></nav>
+<section id="plane"><h2>One position on a 17-by-17 board</h2>
+<p class="explain">Each dot is a possible pair. Both coordinates wrap at 17. Click a dot or enter its coordinates to test it.</p>
+<div class="grid"><div class="canvas-wrap"><canvas width="430" height="420" id="points" aria-label="Plane of residue pairs with the old and new lines, selectable using the coordinate fields"></canvas>
+<div class="legend"><span class="ring">○ Old only</span><span id="newKey" class="dot">● New only</span><span>■ Both</span></div></div>
+<div class="side"><div class="fields"><label>Old slope<input id="old" type="number" min="0" max="16" step="1" value="0"></label><label>New slope<input id="next" type="number" min="0" max="16" step="1" value="1"></label>
+<label class="wide">Operation<select id="operation"><option value="replace">Replace the old rule at this position</option><option value="both">Keep the old rule and require the new one</option></select></label>
+<label>Reading x<input id="px" type="number" min="0" max="16" step="1" value="1"></label><label>Reading y<input id="py" type="number" min="0" max="16" step="1" value="1"></label></div>
+<div class="stat"><div class="small">Classes admitted</div><div class="number" id="planeCount"></div></div><p class="result" id="pointResult" aria-live="polite"></p>
+<p class="small">A replacement removes the old test at this position. Keeping both asks for the intersection of the two lines.</p></div></div></section>
+<section id="digit" hidden><h2>One class at the prime 2,869,771</h2>
+<p class="explain">Try the paired equations with two coefficients, <i>a + bT</i>. Each wraps at 289 and <i>T² = −T − 1</i>. Here the generator digit is 1 and the lift offset is 0.</p>
+<div class="fields digit-controls"><label>Direction of the class<select id="axis"><option value="0">First eigenvector</option><option value="1">Conjugate eigenvector</option></select></label>
+<label>Scale the class by<select id="factor"><option value="1">1</option><option value="17" selected>17</option><option value="289">289</option></select></label>
+<label class="wide">Slope to try<select id="trial"><option value="same">Its exact slope</option><option value="near" selected>Add 17 to the constant coefficient</option><option value="nearT">Add 17 to the T coefficient</option><option value="other">The other eigenvector’s slope</option><option value="custom">Enter both coefficients</option></select></label>
+<label class="custom" hidden>Constant coefficient<input id="a" type="number" min="0" max="288" step="1" value="41"></label><label class="custom" hidden>T coefficient<input id="b" type="number" min="0" max="288" step="1" value="42"></label></div>
+<div class="worksheet"><div class="stat"><div class="small">Slope on the board</div><div class="number" id="trialValue"></div></div><div class="stat"><div class="small">Slopes this class admits</div><div class="number" id="digitCount"></div></div>
+<div class="stat"><div class="small">Two tame readings</div><strong id="lhs"></strong></div><div class="stat"><div class="small">Slope times the two Frobenius readings</div><strong id="rhs"></strong></div></div>
+<p class="result" id="pairResult" aria-live="polite"></p><p class="small explain">The second row is shown after dividing out its common reflection factor. The finite counts use this displayed ring. The paper proves the slope congruence in the named global datum while keeping its own generator and lift.</p></section>
+<footer>Chris Pang and Hearthline · <a href="slope-changes.md">Pencil proof and the scope of the two-prime example</a></footer>
+</main><script>
+"use strict";
+const el=id=>document.getElementById(id);
+const mod=(n,m)=>(n%m+m)%m;
+const okInput=id=>el(id).value!=="" && el(id).validity.valid;
+function show(which){
+  for(const name of ["plane","digit"]){
+    el(name).hidden=name!==which;
+    el(name+"Button").setAttribute("aria-pressed",String(name===which));
+  }
+}
+el("planeButton").addEventListener("click",()=>show("plane"));
+el("digitButton").addEventListener("click",()=>show("digit"));
+function plot(old,next,x,y,both){
+  const canvas=el("points"),ctx=canvas.getContext("2d"),start=42,bottom=372,step=21;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="#52675c";ctx.font="14px sans-serif";
+  ctx.textAlign="center";for(const i of [0,4,8,12,16])ctx.fillText(i,start+i*step,bottom+23);
+  ctx.fillText("tame reading x",start+8*step,bottom+41);
+  ctx.textAlign="right";for(const j of [0,4,8,12,16])ctx.fillText(j,start-12,bottom-j*step+4);
+  ctx.save();ctx.translate(12,bottom-8*step);ctx.rotate(-Math.PI/2);ctx.textAlign="center";ctx.fillText("y",0,0);ctx.restore();
+  for(let i=0;i<17;i++)for(let j=0;j<17;j++){
+    const oldPass=mod(old*j,17)===i,newPass=mod(next*j,17)===i;
+    const xx=start+i*step,yy=bottom-j*step;
+    if(oldPass&&newPass){ctx.fillStyle="#163d34";ctx.fillRect(xx-4,yy-4,8,8);}
+    else{
+      ctx.beginPath();ctx.arc(xx,yy,newPass||oldPass?4.3:1.7,0,2*Math.PI);
+      if(oldPass){ctx.strokeStyle="#9b451c";ctx.lineWidth=1.7;ctx.stroke();}
+      else if(both&&newPass){ctx.strokeStyle="#5c9282";ctx.lineWidth=1.4;ctx.stroke();}
+      else{ctx.fillStyle=newPass?"#0d614a":"#abbbb0";ctx.fill();}
+    }
+    if(i===x&&j===y){ctx.strokeStyle="#172e51";ctx.lineWidth=1.8;ctx.strokeRect(xx-8,yy-8,16,16);}
+  }
+}
+function plane(){
+  if(!["old","next","px","py"].every(okInput)){el("pointResult").textContent="Enter whole numbers from 0 to 16.";el("planeCount").textContent="—";delete el("planeCount").dataset.count;delete el("pointResult").dataset.passes;const cv=el("points");cv.getContext("2d").clearRect(0,0,cv.width,cv.height);return;}
+  const old=Number(el("old").value),next=Number(el("next").value),x=Number(el("px").value),y=Number(el("py").value);
+  const oldPass=mod(old*y,17)===x,newPass=mod(next*y,17)===x,both=el("operation").value==="both";
+  const allowed=both&&old!==next?1:17,passes=newPass&&(!both||oldPass);
+  el("planeCount").textContent=allowed+" of 289";el("planeCount").dataset.count=allowed;
+  const output=el("pointResult");output.dataset.passes=passes;output.classList.toggle("miss",!passes);
+  output.textContent="("+x+", "+y+") "+(passes?"passes":"fails")+" this operation. The old rule "+(oldPass?"accepts":"rejects")+" it. The new rule "+(newPass?"accepts":"rejects")+" it.";
+  el("newKey").textContent=both?"○ New only":"● New only";
+  plot(old,next,x,y,both);
+}
+el("points").addEventListener("click",event=>{
+  const rect=el("points").getBoundingClientRect();
+  const x=Math.round(((event.clientX-rect.left)*430/rect.width-42)/21);
+  const y=Math.round((372-(event.clientY-rect.top)*420/rect.height)/21);
+  if(x>=0&&x<=16&&y>=0&&y<=16){el("px").value=x;el("py").value=y;plane();}
+});
+const cut=(x,y)=>[mod(x,289),mod(y,289)];
+const add=(x,y)=>cut(x[0]+y[0],x[1]+y[1]);
+const sub=(x,y)=>cut(x[0]-y[0],x[1]-y[1]);
+const mul=(x,y)=>cut(x[0]*y[0]-x[1]*y[1],x[0]*y[1]+x[1]*y[0]-x[1]*y[1]);
+const scale=(n,x)=>cut(n*x[0],n*x[1]);
+const equal=(x,y)=>x[0]===y[0]&&x[1]===y[1];
+const fmt=x=>x[1]===0?String(x[0]):(x[0]?x[0]+" + ":"")+(x[1]===1?"":x[1])+"T";
+const coeff=[[75,15],[68,247],[110,42],[60,274]],values=[[105,75],[30,214]],slopes=[[41,42],[288,247]];
+function digit(){
+  const axis=Number(el("axis").value),n=Number(el("factor").value),trial=el("trial").value;
+  document.querySelectorAll(".custom").forEach(item=>item.hidden=trial!=="custom");
+  if(trial==="custom"&&!["a","b"].every(okInput)){el("pairResult").textContent="Enter whole coefficients from 0 to 288.";el("rhs").textContent="—";el("trialValue").textContent="—";el("lhs").textContent="—";el("digitCount").textContent="—";delete el("pairResult").dataset.passes;return;}
+  let slope=slopes[axis];
+  if(trial==="near")slope=add(slope,[17,0]);
+  if(trial==="nearT")slope=add(slope,[0,17]);
+  if(trial==="other")slope=slopes[1-axis];
+  if(trial==="custom")slope=[Number(el("a").value),Number(el("b").value)];
+  const v=[coeff[1],sub(values[axis],coeff[0])],tame=v.map(x=>scale(n,x));
+  const frob=[scale(-n,add(mul(coeff[0],v[0]),mul(coeff[1],v[1]))),scale(-n,add(mul(coeff[2],v[0]),mul(coeff[3],v[1])))];
+  const right=frob.map(x=>mul(slope,x)),pass=tame.every((x,i)=>equal(x,right[i]));
+  const count=n===1?1:n===17?289:83521;
+  for(const [id,arr] of [["lhs",tame],["rhs",right]]){el(id).textContent="("+arr.map(fmt).join(", ")+")";el(id).dataset.values=JSON.stringify(arr);}
+  el("trialValue").textContent=fmt(slope);el("trialValue").dataset.slope=slope.join(",");
+  el("digitCount").textContent=count.toLocaleString("en-US")+" of 83,521";el("digitCount").dataset.count=count;
+  el("pairResult").dataset.passes=pass;el("pairResult").classList.toggle("miss",!pass);
+  const rule=n===1?"The unit reading determines both slope coefficients modulo 289.":n===17?"The reading is still nonzero. Both slope coefficients must agree modulo 17.":"Every reading is zero after multiplication by 289.";
+  el("pairResult").textContent=(pass?"Both equations pass. ":"The two sides differ. ")+rule;
+}
+for(const id of ["old","next","px","py","operation"])el(id).addEventListener("input",plane);
+for(const id of ["axis","factor","trial","a","b"])el(id).addEventListener("input",digit);
+plane();digit();
+</script></body></html>
