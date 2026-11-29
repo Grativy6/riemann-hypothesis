@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three readings at seventeen</title>
+<style>
+:root{color-scheme:light;--paper:#f5f0e4;--ink:#24382f;--quiet:#4d6358;--rule:#bdc4b4;--green:#245942;--rust:#943d29;--pale:#e4eadd;font:17px/1.45 "DM Sans",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}main{max-width:1020px;margin:auto;padding:32px clamp(16px,5vw,54px) 48px}h1,h2{font-family:"Baskervville",Georgia,serif;font-weight:500;line-height:1.08}h1{font-size:clamp(38px,6.5vw,72px);letter-spacing:-.045em;margin:0 0 12px}h2{font-size:clamp(25px,3.3vw,38px);margin:0 0 10px}p{margin:6px 0 14px;max-width:68ch}
+section{margin-top:24px;border-top:1px solid var(--rule);padding-top:20px}.settings,.examples,.three,.coords,.equation{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.settings{justify-content:space-between}.settings p{margin:0}.coeffs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px 12px;margin:15px 0}.coeffs label{display:grid;gap:4px}.coeffs input,select{width:100%;padding:7px;border:1px solid #929f90;border-radius:4px;background:#fffdf6;color:var(--ink);font:inherit}.coeffs input{text-align:right;font-family:"IBM Plex Mono",Consolas,monospace}.precision{display:inline-flex;align-items:center;gap:8px}.precision select{width:auto}.examples button{cursor:pointer;color:var(--green);background:transparent;border:1px solid var(--green);border-radius:18px;padding:5px 11px;font:inherit;font-size:.88rem}.examples button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a66b09;outline-offset:2px}.three,.coords{align-items:stretch}.three article{flex:1 1 170px;min-width:0;border:1px solid var(--rule);border-top:4px solid var(--quiet);padding:12px 13px;border-radius:4px;background:#fffdf6}.three article[data-pass="yes"]{border-top-color:var(--green)}.three article[data-pass="no"]{border-top-color:var(--rust)}.three article span,.three article strong,.coords span{display:block}.three strong{font:600 clamp(17px,2.3vw,26px)/1.4 "IBM Plex Mono",Consolas,monospace;overflow-wrap:anywhere}.result,.coords strong{color:var(--green)}.result[data-pass="no"]{color:var(--rust)}.result{font-weight:650}.coords>div{flex:1 1 110px;min-width:0;background:var(--pale);border-radius:4px;padding:8px 12px}.coords strong{overflow-wrap:anywhere}.math{font-family:"Baskervville",Georgia,serif;font-size:1.2em}.summary{background:#e8e2d4;padding:10px 14px;border-radius:4px;margin:15px 0 0}.footer{font-size:.91rem;color:var(--quiet)}a{color:var(--green)}.error{color:var(--rust)}[hidden]{display:none!important}@media(max-width:620px){main{padding-top:20px}.coeffs{grid-template-columns:repeat(3,minmax(0,1fr))}.three article{flex:1 1 100%}.coords>div{flex:1 1 25%}}
+</style>
+<main><header><h1>Three readings at seventeen</h1>
+<p>One polynomial, three places to measure it. Change a coefficient and see which measurement catches it.</p></header>
+<section><div class="settings"><h2>Your polynomial</h2><label class="precision">Precision <select id="m"><option value="0">M = 0</option><option value="1">M = 1</option><option value="2" selected>M = 2</option><option value="3">M ≥ 3</option></select></label></div>
+<p class="math">P(X,Y) = c + aX + dY + hX² + jXY + kY²</p>
+<div class="coeffs">
+<label>c<input id="c" value="0" inputmode="text"></label><label>a<input id="a" value="0" inputmode="text"></label><label>d<input id="d" value="1" inputmode="text"></label>
+<label>h<input id="h" value="0" inputmode="text"></label><label>j<input id="j" value="0" inputmode="text"></label><label>k<input id="k" value="0" inputmode="text"></label></div>
+<div class="examples"><button type="button" data-example="y">Try Y alone</button><button type="button" data-example="line">Line through the two axis points</button>
+<button type="button" data-example="earned">Make both slopes pass</button><button type="button" data-example="quadratic">Earlier root polynomial</button></div>
+<p id="error" class="error" role="status" hidden>Enter a whole number in each box.</p></section>
+<section><h2>Three ordinary points</h2><p id="threshold"></p>
+<div class="three">
+<article id="a0"><span>P(0, 0)</span><strong id="v0"></strong><span id="p0" class="result"></span></article>
+<article id="a1"><span id="x-label"></span><strong id="v1"></strong><span id="p1" class="result"></span></article>
+<article id="a2"><span id="y-label"></span><strong id="v2"></strong><span id="p2" class="result"></span></article>
+</div><p class="summary" id="verdict" aria-live="polite"></p></section>
+<section><h2>One point with three coordinates</h2>
+<p>Now measure at <span class="math">(bt, bt²)</span>, in a ring where <span class="math">t³ + 2t + 2 = 0</span>. Working modulo b² leaves three independent coordinates. All three must be zero.</p>
+<div class="coords"><div><span>Along 1</span><strong id="r0"></strong></div><div><span>Along t</span><strong id="r1"></strong></div><div><span>Along t²</span><strong id="r2"></strong></div></div>
+<p class="footer">The coordinates are the remainders of c, ba and bd. Every quadratic term already contains b² here. Higher powers have the same property. The controls use integer coefficients. The proof allows coefficients in the quadratic 17-adic ring. <a href="bounding-polynomials.md">Read the pencil proof</a>.</p>
+</section></main>
+<script>
+const ids = ["c","a","d","h","j","k"];
+const el = id => document.getElementById(id);
+const write = (id, text) => { el(id).textContent = String(text); };
+function scale() { return 17n ** BigInt(Math.min(Number(el("m").value), 2)); }
+function remainder(x, modulus) { return ((x % modulus) + modulus) % modulus; }
+function render() {
+  const b = scale(), square = b*b;
+  write("x-label", "P("+b+", 0)"); write("y-label", "P(0, "+b+")");
+  write("threshold", "Here b = "+b+". Divide each reading by b² = "+square+" and look for a remainder.");
+  const text = ids.map(id => el(id).value.trim());
+  const valid = text.every(s => /^[+-]?\d+$/.test(s));
+  el("error").hidden = valid;
+  const [c,a,d,h,,k] = valid ? text.map(s => BigInt(s)) : Array(6).fill(0n);
+  const values = [c, c+b*a+square*h, c+b*d+square*k];
+  const coordinates = [c, b*a, b*d];
+  let all = true;
+  for (let n=0; n<3; n++) {
+    const rem = remainder(values[n], square), pass = rem === 0n;
+    const state = valid ? (pass ? "yes" : "no") : "";
+    el("a"+n).dataset.pass = state; el("p"+n).dataset.pass = state;
+    write("v"+n, valid ? values[n] : "—");
+    write("p"+n, valid ? (pass ? "Divides exactly" : "Remainder "+rem) : "—");
+    write("r"+n, valid ? remainder(coordinates[n], square) : "—");
+    all = all && pass;
+  }
+  write("verdict", !valid ? "Waiting for six whole numbers." :
+    all ? "This polynomial supplies a bound at every point of this two-prime example." :
+    "This polynomial misses the bound at one or more of the three points above.");
+}
+for (const id of ids) el(id).addEventListener("input",render);
+el("m").addEventListener("change",render);
+for (const button of document.querySelectorAll("[data-example]")) {
+  button.addEventListener("click", () => {
+    const b = scale();
+    const cases = {y:[0,0,1,0,0,0],line:[-b,1,1,0,0,0],
+      earned:[b*b,b,-b,8,11,9],quadratic:[83521,0,0,8,11,9]};
+    cases[button.dataset.example].forEach((v,i) => { el(ids[i]).value = String(v); }); render();
+  });
+}
+render();
+</script></html>
