@@ -123,6 +123,38 @@ def full_slopes(matrix,values):
     return 4*M*M
 
 
+def distinguished_prime(old,rot):
+    """Check the two inertia readings in the original first-site coordinate frame."""
+    rows=old.TRANSFER
+    determinant=rows[0][0]*rows[1][1]-rows[0][1]*rows[1][0]
+    assert determinant%M==32 and (-9*determinant)%M==1
+    cases=0
+    for root in (T,multiply(T,T)):
+        for site,sign,j,axis in product(range(2),(1,-1),range(3),range(3)):
+            direct=rot.tri(root,sign*j)
+            reflected=scale(-1,multiply(rot.tri(multiply(root,root),sign*j),rot.tri(root,-axis)))
+            def read(x,y):
+                if site==1:
+                    z,w=rot.coordinates(x,y,root)
+                    x,y=rot.unmix(rot.ring_linear(rows[0],z,w),rot.ring_linear(rows[1],z,w),root)
+                a,b=(x,y) if sign==1 else (y,x)
+                return multiply(direct,a),multiply(reflected,b)
+            (a,c),(b,e)=read(ONE,ZERO),read(ZERO,ONE)
+            det=add(multiply(a,e),scale(-1,multiply(b,c)))
+            for digit in range(1,M):
+                if gcd(digit,M)!=1:
+                    continue
+                inv=ring_inverse(scale(digit*digit,det))
+                x,y=(17,0),(3,28)
+                u,v=(scale(digit,h) for h in read(x,y))
+                recovered_x=multiply(inv,scale(digit,add(multiply(e,u),scale(-1,multiply(b,v)))))
+                recovered_y=multiply(inv,scale(digit,add(multiply(a,v),scale(-1,multiply(c,u)))))
+                assert (recovered_x,recovered_y)==(x,y)
+                cases+=1
+    assert cases==19584
+    return cases
+
+
 def selector_and_boundary():
     for value in range(M):
         zeros=[n for n in range(M) if (value+n)%M==0]
@@ -151,6 +183,7 @@ def main(research_root=None):
     print("Reflected local probe checks:",count,"matched matrix:",matrix,"eigenvalues:",values)
     print("Prime-subring triples accounted for:",prime_slopes())
     print("Full coefficient ring slopes checked:",full_slopes(matrix,values))
+    print("Distinguished-prime matrices inverted and tested:",distinguished_prime(old,rot))
     selector_and_boundary()
 
 

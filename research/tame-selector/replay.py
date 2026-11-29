@@ -21,6 +21,7 @@ ComplexReflection
 ReflectedCharacter
 PairedEquations
 PairSpectrum
+FirstTie
 SlopeScope
 AtTwistedPoints
 PrecisionBoundary
@@ -67,6 +68,9 @@ New.Selmer.ClassTransfer.Sextic.Ray.Selection.modes_bijective
 New.Selmer.ClassTransfer.Sextic.Ray.Selection.diagonal_iff
 New.Selmer.ClassTransfer.Sextic.Ray.Selection.prime_determinant
 New.Selmer.ClassTransfer.Sextic.Ray.Selection.offset_units
+New.Selmer.ClassTransfer.Sextic.Ray.Selection.zero_of_site
+New.Selmer.ClassTransfer.Sextic.Ray.Selection.first_tie_kills
+New.Selmer.ClassTransfer.Sextic.Ray.Selection.erase_first_tie_off_support
 New.Selmer.ClassTransfer.Sextic.Ray.Selection.row_determinant
 New.Selmer.ClassTransfer.Sextic.Ray.Selection.integral_pair_iff
 New.Selmer.ClassTransfer.Sextic.Ray.Selection.integral_ties_kill_family

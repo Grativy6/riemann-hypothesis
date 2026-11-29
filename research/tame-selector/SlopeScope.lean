@@ -1,4 +1,5 @@
 import PairSpectrum
+import FirstTie
 
 noncomputable section
 namespace New.Selmer.ClassTransfer.Sextic.Ray.Selection
@@ -48,24 +49,15 @@ theorem integral_pair_iff (k : ZMod 289 →+* A) (ξ : A) (cubic : ξ^2+ξ+1=0)
   · rintro ⟨x,y⟩
     simp [x,y]
 
-private theorem origin (k : ZMod 289 →+* A) (r : SourceRing →+* A) (γ : Gal(Ω/E)) :
-    Realizes k r γ 0 0 (0 : Gal(Ω/E) → A) := by
-  refine ⟨fun _ _ ↦ 0,1,by simp [Z],by simp [W],?_,?_⟩
-  · intro u h _
-    apply Multiplicative.toAdd.injective
-    simp [product_local,pairReading,site_value]
-  · exact ⟨by simp, rfl,fun h ↦ rfl⟩
-
 theorem integral_ties_kill_family (k : ZMod 289 →+* A) (r : SourceRing →+* A) (γ : Gal(Ω/E))
     (mark : character γ=xi) {f : Gal(Ω/E)} (hf : IsFrob P₀ v₀.q f) (s : ZMod 289)
     {a b : A} {z : Gal(Ω/E) → A} (rep : Realizes k r γ a b z)
     (ties : ∀ side, z (idOrConjInv side (lies marked).tameGenerator)=k s*z (idOrConjInv side f)) : z=0 := by
   obtain ⟨t,μ,ha,hb,m,hz⟩ := rep
   obtain ⟨x,y⟩ := (integral_pair_iff k _ (aligned_weight r γ mark).1 t μ m z hz.2.2 hf s).1 ties
-  have a0 : Z t .first=0 := by simp [Z,x,y]
-  have b0 : W (aligned r γ) t .first=0 := by simp [W,x,y]
-  obtain ⟨c,_,uniq⟩ := realizes_unique k r γ mark 0 0
-  exact (uniq z ⟨t,μ,a0,b0,m,hz⟩).trans (uniq 0 (origin k r γ)).symm
+  apply zero_of_site k r γ mark t μ m z hz .first
+  intro side
+  cases side <;> assumption
 
 /-- The conclusion uses the generator and the Frobenius stored by
 IsAuxPrimeDataAt itself at the named closure place. -/
