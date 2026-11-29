@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The offset between two orbits · Hearthline</title>
+<style>
+:root{color-scheme:light;--ink:#163630;--paper:#f7f4ec;--muted:#476258;--line:#bdc9bc;--green:#195c49;--red:#873d26}*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible Next","Segoe UI",sans-serif}
+main{margin:auto;max-width:950px;padding:clamp(20px,5vw,54px)}h1,h2,p{margin:0}h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.06;letter-spacing:-.035em}
+h1{font-size:clamp(36px,6vw,61px)}h2{font-size:clamp(22px,3vw,29px)}.intro{max-width:660px;margin:15px 0 24px}
+.controls{display:grid;grid-template-columns:1.1fr 1fr 1.2fr;gap:14px;border-block:1px solid var(--line);padding:13px 0 17px}label{display:block;font-weight:650;font-size:14px}
+select,input{display:block;margin-top:5px;background:#fffcf5;color:var(--ink);border:1px solid #80998a;border-radius:5px;font:inherit;padding:8px 7px;width:100%}
+:focus-visible{outline:3px solid #1765a0;outline-offset:1px}
+section{margin-top:25px}.note,footer{font-size:14px;color:var(--muted)}.note{margin:6px 0 12px}table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:center;padding:11px 4px;border:1px solid var(--line)}th{background:#e8eee4;font-weight:600}tbody th,thead th{font-size:14px}th span{display:block;color:var(--muted);font-weight:400}
+td{font-family:Georgia,serif;font-size:clamp(15px,2.5vw,22px);background:#fffcf5}td[data-diagonal="true"]{background:#eef4e9}
+.meter{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:15px 18px;border-left:4px solid var(--green);background:#e6eee4;margin-top:16px}.meter.bad{background:#f5e8de;border-color:var(--red)}
+#currentSum{font:clamp(26px,4vw,38px) Georgia,serif}#verdict{display:block;font-size:14px;color:var(--muted)}footer{border-top:1px solid var(--line);padding-top:14px;margin-top:22px}a{color:#245d7b}.formula{white-space:nowrap}
+@media(max-width:580px){.controls{grid-template-columns:1fr 1fr}.controls label:last-child{grid-column:1/-1}
+th,td{padding:9px 1px}th span{font-size:12px}main{padding:20px 13px 28px}.meter{padding:11px}.intro{margin-bottom:16px}}
+</style></head><body><main><h1>The offset between two orbits</h1>
+<p class="intro">Add one to each row label and subtract one from each column label. Every sum inside the table stays put. An element of the quadratic field gives us a second measurement that catches the move.</p>
+<div class="controls"><label>Rational prime<select id="site"><option value="0">2,869,771</option><option value="1">12,622,943</option></select></label>
+<label>Character input<select id="basis"><option value="0">Z = 1, W = 0</option><option value="1">Z = 0, W = 1</option></select></label>
+<label>Offset to add to each row<select id="offset"><option value="0">0 (original readings)</option><option value="1">+1</option><option value="-1">−1</option><option value="17">+17</option><option value="193">+193 (one third)</option></select></label></div>
+<section aria-labelledby="tableHeading"><h2 id="tableHeading">Nine pair sums</h2>
+<p class="note">Each cell adds its row and column readings. All coefficients wrap at 289. The symbol ξ satisfies ξ² + ξ + 1 = 0.</p>
+<table aria-label="A positive place in each row and a negative place in each column"><thead><tr><th scope="col">Row + column</th>
+<th scope="col">M₀<span id="m0"></span></th><th scope="col">M₁<span id="m1"></span></th><th scope="col">M₂<span id="m2"></span></th></tr></thead>
+<tbody id="rows"></tbody></table></section>
+<section aria-labelledby="sumHeading"><h2 id="sumHeading">The three positive places together</h2>
+<p class="note">The quadratic element singles out all three row places. Their required sum is zero. Moving each by the same amount changes the total by three times the offset.</p>
+<div id="meter" class="meter" aria-live="polite"><div><strong>P₀ + P₁ + P₂</strong><span id="verdict"></span></div><output id="currentSum"></output></div></section>
+<footer>Chris Pang and Hearthline · <a href="individual-readings.md">Pencil proof, coefficient table and arithmetic Frobenius sign</a></footer>
+</main><script>
+"use strict";
+const get=id=>document.getElementById(id);
+const mod=n=>((n%289)+289)%289;
+const add=(x,y)=>[mod(x[0]+y[0]),mod(x[1]+y[1])];
+const scale=(n,x)=>[mod(n*x[0]),mod(n*x[1])];
+const timesXi=x=>[mod(-x[1]),mod(x[0]-x[1])];
+const rotate=(x,turns)=>turns===0?x:turns===1?timesXi(x):timesXi(timesXi(x));
+const rowsByPrime=[[[185,57],[206,239],[187,282]],[[173,53],[81,105],[35,131]]];
+const subs=["₀","₁","₂"];
+function label(x){
+  if(x[1]===0)return String(x[0]);
+  const term=x[1]===1?"ξ":x[1]+"ξ";
+  return x[0]===0?term:x[0]+" + "+term;
+}
+function show(id,x){const el=get(id);el.textContent=label(x);el.dataset.value=x.join(",");}
+for(let i=0;i<3;i++){
+  const tr=document.createElement("tr"),th=document.createElement("th");
+  th.scope="row";th.textContent="P"+subs[i];const span=document.createElement("span");span.id="p"+i;th.append(span);tr.append(th);
+  for(let j=0;j<3;j++){const td=document.createElement("td");td.id="s"+i+j;td.dataset.diagonal=String(i===j);tr.append(td);}
+  get("rows").append(tr);
+}
+function draw(){
+  const site=Number(get("site").value),basis=Number(get("basis").value),offset=Number(get("offset").value);
+  const table=Array.from({length:3},()=>Array(3));
+  const diagonal=rowsByPrime[site].map(row=>[row[basis],0]);
+  for(let h=0;h<3;h++)for(let l=0;l<3;l++)table[(h-l+3)%3][(h+l)%3]=rotate(diagonal[h],(3-l)%3);
+  const originalM=[0,1,2].map(j=>scale(193,table.reduce((sum,row)=>add(sum,row[j]),[0,0])));
+  const originalP=table.map(row=>add(row[0],scale(-1,originalM[0])));
+  const p=originalP.map(x=>add(x,[offset,0])),m=originalM.map(x=>add(x,[-offset,0]));
+  for(let i=0;i<3;i++){show("p"+i,p[i]);show("m"+i,m[i]);for(let j=0;j<3;j++)show("s"+i+j,add(p[i],m[j]));}
+  const sum=p.reduce(add,[0,0]);show("currentSum",sum);
+  const fits=sum.every(x=>x===0);
+  get("meter").classList.toggle("bad",!fits);
+  get("verdict").textContent=fits?"These readings also satisfy the quadratic measurement.":"All nine pairs still fit. The quadratic measurement detects this shift.";
+}
+for(const id of ["site","basis","offset"])get(id).addEventListener("change",draw);
+draw();
+</script></body></html>
