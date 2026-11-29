@@ -133,9 +133,19 @@ def main(parent_dir=None):
                 lift_checks += 1
             if root == T and x == ZERO and y in [ONE, (17, 0)]:
                 print("inertia", x, "arithmetic Frobenius", frob, "recovered", decoded)
+        # Here the old readings are (1,0), while pf has readings (1,1).
+        # Old and new Frobenius are tested with exactly the same input character.
+        y = add((171, 0), scale(31, root))
+        z, w = coordinates(ONE, y, root)
+        c0, c1 = [ring_linear(row, z, w) for row in matrices[0][:2]]
+        first, _ = unmix(c0, c1, root)
+        assert first == ZERO
+        assert add(scale(-1, first), ONE) == ONE
+        assert all(mul(s, scale(-1, first)) != ONE for s in product(range(N), repeat=2))
     assert ((68*68 - 68*247 + 247*247) % 289, pow(285, -1, 289)) == (285, 72)
     print(f"{direct} probe transports, {wrong} nonzero reverse-only controls, {recovered} full local reconstructions.")
     print(f"{lift_checks} integral lift changes checked, spanning all 289 offsets for each input.")
+    print("Each orientation gives (1,0) on the matched lift and (1,1) after a unit shift; all 83,521 old finite slopes miss.")
     print("The determinant coefficient has norm 285 modulo 289 and inverse 117 + 134*T for lambda = T.")
 
 

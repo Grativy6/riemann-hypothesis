@@ -36,7 +36,7 @@ The distinction between 17 and zero is genuine in this coefficient module. If $1
 
 ## The pencil calculation at one place
 
-The earlier individual-place computation gives the positive-order uniformiser value at this place:
+At this place the positive-order uniformiser reads
 $$
  (282+90\lambda)Z+(132+207\lambda)W.
 $$
@@ -50,7 +50,7 @@ The norm of $a+b\lambda$ is $a^2-ab+b^2$. With $a=68$, $b=247$ this is 285 modul
 $$
  y=(117+134\lambda)\big(-z(f)-(75+15\lambda)z(p)\big).
 $$
-At $x=0,y=1$, the two readings are $0$ and $221+42\lambda$. At $x=0,y=17$ they are $0$ and $136\lambda$. Multiplication by the inverse in the second example returns $(0,136)\mapsto(17,0)$ in the basis $1,\lambda$, with the minus sign shown above. [Independent integer and residue-log calculation](rotation_readings.py)
+At $x=0,y=1$, the two readings are $0$ and $221+42\lambda$. At $x=0,y=17$ they are $0$ and $136\lambda$. Multiplication by the inverse in the second example returns $(0,136)\mapsto(17,0)$ in the calculation ring $(\mathbb Z/289)[\lambda]/(\lambda^2+\lambda+1)$, with the minus sign shown above. The displayed coefficient pairs are coordinates in that ring. The formulas also hold after mapping into the project coefficient ring $O/(17^2)$. There, $(-36\lambda^2)(136\lambda)=17$ and $17\ne0$, so the reading really is nonzero. [Actual nonzero witness](HiddenSeventeen.lean). [Independent integer and residue-log calculation](rotation_readings.py)
 
 ## What changes with the Frobenius lift?
 
@@ -58,8 +58,12 @@ A different arithmetic Frobenius at the same place differs from the matched one 
 
 For the whole untied module, the two local evaluations have an $O$-linear right inverse at **every** arithmetic Frobenius at this place. To see it, pick one class with unit reading 1. Pick another with unit reading 0 and Frobenius reading 1 using the inverse just computed. The second class keeps that Frobenius reading on every lift. For any requested pair, first use the first class to set the unit reading, then use the second to correct the Frobenius reading. Coefficients in $A$ multiply these classes because every such coefficient lifts to $O$. This gives a direct summand carrying two complete $O/(17^2)$ coordinates. The exact formula above uses the matched lift. [Linear section](TwoProbeSplit.lean) · [Arbitrary arithmetic lifts](LiftChoice.lean)
 
+## A finite-slope equation can change its answer
+
+Take the same inertia element $p$ and matched Frobenius $f$. Prescribe $z(p)=1$ and $z(f)=0$. The inverse gives the concrete hidden input $y=171+31\lambda$ when $x=1$. Now choose $f'=pf$. Multiplying by an inertia element preserves the Frobenius property, and the cocycle law gives $z(f')=1$. Thus **the same normalized class** satisfies the slope-one equation $z(p)=z(f')$. With the earlier lift, $z(p)=s z(f)$ would say $1=s\cdot0$ for every proposed finite slope $s$. This is an explicit boundary on changing representatives while describing a constraint by a single finite slope. The community definition specifies both its local data and the second conjugate equation; locating those particular choices is a further obligation. [Witness inside the named module](SlopeChange.lean)
+
 ## Provenance and unresolved work
 
 Chris Pang asked to run every directional idea both ways and to identify what survives at the next step. The PAL ledger tracked the local readings, the global action, the normalization and the actual datum as separate claims. The two-prime calculation and individual principal-element rows come from the earlier Pang–Hearthline chapters. The community development supplies the arithmetic and Selmer definitions, and the proof uses its reciprocity law. Our shared field-isomorphism step also simplifies two callers in the maintained project. [Community contribution](https://github.com/leanprover-community/riemann-hypothesis/pull/11007) · [Research archive and corpus](https://github.com/Grativy6/rh_proof_redteam)
 
-The kernel of the two local evaluations on the whole module remains to be determined. The datum's auxiliary ties impose additional equations, and twisting changes the coefficient action. A single tie of the form $z(p)=s\,z(f)$ already has a visible effect on this summand: its possible reading pairs are exactly $(s v,v)$. Identifying the simultaneous ties with the project's specific choices of generators and Frobenius is the next comparison.
+The kernel of the two local evaluations on the whole module remains to be determined. The datum's auxiliary ties impose additional equations, and twisting changes the coefficient action. A single tie of the form $z(p)=s\,z(f)$ restricts this summand to the reading pairs $(s v,v)$. Identifying the simultaneous ties with the project's specific choices of generators and Frobenius is the next comparison.

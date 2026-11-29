@@ -5,8 +5,9 @@ namespace New.Selmer.ClassTransfer.Sextic.Ray.Action
 
 open NumberField Module
 
-/-- Transport an Artin symbol through a field isomorphism. The map on the algebraic
-closure extends the inverse isomorphism and intertwines the indicated group elements. -/
+/-- Let `e : L ≃+* K`. Suppose `j` extends `e.symm` and `j (g • z) = h • j z` for every `z`.
+If the Artin symbol of `x` over `L` is the class of `h`, then the Artin symbol over `K` of
+`x.map (adeleMap e.toRingHom).toMonoidHom` is the class of `g`. -/
 theorem transport_class {Γ Δ K L : Type} [Group Γ] [TopologicalSpace Γ]
     [Group Δ] [TopologicalSpace Δ] [Field K] [Field L] [EmbeddedNumberField K]
     [EmbeddedNumberField L] [MulSemiringAction Γ Ω] [IsProGalois Γ K Ω]

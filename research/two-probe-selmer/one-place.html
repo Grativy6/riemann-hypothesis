@@ -14,7 +14,7 @@ section{margin-top:22px}.small,footer{font-size:14px;color:var(--muted)}.reading
 </style></head><body><main>
 <h1>Two readings at one place</h1>
 <p class="intro">Above the prime 2,869,771, the local unit 2 reads the first coordinate. A Frobenius at that same place also hears the second. Try sending 17 where the unit reads zero.</p>
-<div class="controls"><label>Coordinates to send<select id="sample"><option value="0">x = 0, y = 17</option><option value="1">x = 0, y = 1</option><option value="2">x = 1, y = 0</option><option value="3">x = 1, y = 17</option><option value="4">x = 1 + T, y = 2 − T</option><option value="5">x = 17, y = 0</option><option value="6">x = 0, y = 0</option></select></label>
+<div class="controls"><label>Coordinates to send<select id="sample"><option value="0">x = 0, y = 17</option><option value="1">x = 0, y = 1</option><option value="2">x = 1, y = 0</option><option value="3">x = 1, y = 17</option><option value="4">x = 1 + T, y = 2 − T</option><option value="5">x = 17, y = 0</option><option value="6">x = 0, y = 0</option><option value="7">x = 1, matched Frobenius = 0</option></select></label>
 <label>Root labels after one turn<select id="step"><option value="2">One slot backward</option><option value="1">One slot forward</option></select></label>
 <label>Frobenius lift offset, 0–288<input id="offset" type="number" min="0" max="288" step="1" value="0"></label></div>
 <section aria-labelledby="measure"><h2 id="measure">What the place reads</h2>
@@ -25,7 +25,7 @@ section{margin-top:22px}.small,footer{font-size:14px;color:var(--muted)}.reading
 <section aria-labelledby="turn"><h2 id="turn">Which way did the weight turn?</h2><p class="root-info" id="rootInfo"></p>
 <label class="flip"><input id="flip" type="checkbox">Reverse only the local weight</label>
 <p class="status" id="status" aria-live="polite"></p></section>
-<footer>Coefficients use the basis 1, T with T² + T + 1 = 0, reduced modulo 289. Chris Pang and Hearthline · <a href="one-place.md">Pencil calculation and Selmer result</a></footer>
+<footer>The board uses (ℤ/289)[T]/(T² + T + 1), with basis 1, T. Chris Pang and Hearthline · <a href="one-place.md">Pencil calculation and Selmer result</a></footer>
 </main><script>
 "use strict";
 const get = id => document.getElementById(id);
@@ -38,11 +38,12 @@ const inputs=[[zero,[17,0]],[zero,[1,0]],[[1,0],zero],[[1,0],[17,0]],[[1,1],[2,2
 function label(a){if(a[1]===0)return String(a[0]);let term=a[1]===1?"T":a[1]+"T";return a[0]===0?term:a[0]+" + "+term;}
 function show(id,a){const el=get(id);el.textContent=label(a);el.dataset.value=a.join(",");}
 function update(){
- const [x,y]=inputs[Number(get("sample").value)],d=Number(get("step").value),flip=get("flip").checked;
+ const sample=Number(get("sample").value),d=Number(get("step").value),flip=get("flip").checked;
  let n=get("offset").valueAsNumber;
  if(!Number.isInteger(n)||n<0||n>288){get("offset").setCustomValidity("Enter a whole number from 0 to 288.");return;}
  get("offset").setCustomValidity("");
  const lam=(d===2)!==flip?T:square;
+ const [x,y]=sample===7?[[1,0],add([171,0],scale(31,lam))]:inputs[sample];
  const alpha=add([75,0],scale(15,lam)),beta=add([68,0],scale(247,lam)),inverse=add([117,0],scale(134,lam));
  const matched=scale(-1,add(mul(alpha,x),mul(beta,y))),actual=add(matched,scale(n,x));
  const restored=mul(inverse,add(add(scale(-1,actual),scale(n,x)),scale(-1,mul(alpha,x))));
@@ -50,6 +51,8 @@ function update(){
  get("explain").textContent="Undo the lift offset and negate the Frobenius reading. Subtract (75 + 15λ)x, then multiply by 117 + 134λ.";
  get("shiftText").textContent=n===0?"The matched lift has offset zero.":"This lift adds "+n+" times the inertia reading to the matched Frobenius reading.";
  get("rootInfo").textContent="The root labelled zero moves from 67,903 to "+(d===1?"387,238":"2,414,630")+". The selected scalar action sends its generator to T.";
+ if(sample===7&&n===0)get("shiftText").textContent="The readings are (1, 0). No finite slope times zero gives one. Try offset 1.";
+ if(sample===7&&n===1)get("shiftText").textContent="The same input now reads (1, 1). It satisfies the slope-one equation on this lift.";
  const observed=d===1?mul(lam,lam):lam;
  const positive=x.some(a=>a!==0),probe=positive?x:y,quiet=probe.every(a=>a===0);
  const seen=mul(observed,probe),needed=mul(T,probe),el=get("status");

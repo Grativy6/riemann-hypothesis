@@ -23,6 +23,8 @@ NamedSelmer
 TwoProbeSplit
 OnePlace
 LiftChoice
+HiddenSeventeen
+SlopeChange
 """.split()
 THEOREMS = """
 New.Selmer.ClassTransfer.Sextic.Ray.Action.transport_class
@@ -68,6 +70,10 @@ New.Selmer.ClassTransfer.Sextic.Ray.Action.shift_realized
 New.Selmer.ClassTransfer.Sextic.Ray.Action.quiet_inertia
 New.Selmer.ClassTransfer.Sextic.Ray.Action.silent_frobenius
 New.Selmer.ClassTransfer.Sextic.Ray.Action.every_frobenius
+New.Selmer.ClassTransfer.Sextic.Ray.Action.first_scratch_value
+New.Selmer.ClassTransfer.Sextic.Ray.Action.scratch_recovery
+New.Selmer.ClassTransfer.Sextic.Ray.Action.named_scratch
+New.Selmer.ClassTransfer.Sextic.Ray.Action.named_slope_boundary
 """.split()
 
 
