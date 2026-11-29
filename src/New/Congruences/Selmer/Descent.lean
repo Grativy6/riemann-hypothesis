@@ -230,120 +230,115 @@ variable {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {P₀ : FinPlace E}
   {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)} {i j : ι}
 
 open scoped Classical in
-/-- Let `J` satisfy `IsTiedPrimes ℓ S₀ V W N P₀ J x`: its primes lie outside `S₀ ∪ S̄₀` and come
-with a place, a Frobenius element, the tame generator `γ_v = (x v).1.tameGenerator`, a character to
-`ℤ / ℓ ^ N` and slopes. Let `a ∣ ℓ ^ M`, let `R` be any finite set of places and `K` any set of
-linear relations between the values of a function on `Gal(Ω/E)`. If a locally constant cocycle with
-values in `(O / a) ^ n` satisfies the relations `K`, is unramified outside `T.places ∪ J ∪ J̄` and
-vanishes at `γ_v` and `γ_v^{-c} = (conjGal γ_v)⁻¹` for all `v ∈ J \ R`, then it is unramified
-outside `T.places ∪ R ∪ R̄`. -/
-lemma selmerModule_inf_ker_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) (ha : a ∣ ℓ ^ M)
-    (R : Finset (FinPlace E)) (K : Set (Gal(Ω/E) →₀ Matrix n n O)) :
+/-- A cocycle unramified outside `T.places ∪ J ∪ J̄` is unramified outside
+`T.places ∪ R ∪ R̄` if its two tame readings vanish at every place of `J ∖ R`.
+The removed places need tame generators away from `ℓ`. The relations `K` are arbitrary. -/
+lemma selmerModule_inf_ker_le {q : ℕ} (R : Finset (FinPlace E)) (l : FinPlace E → AuxPrimeData E q)
+    (haux : ∀ w ∈ J \ R, w ∉ placesDividing E ℓ ∧ (l w).HasChosenTameGeneratorAt w)
+    (ha : a ∣ ℓ ^ M) (K : Set (Gal(Ω/E) →₀ Matrix n n O)) :
     selmerModule T.ρ (unionWithConj T.places J) K (QuotSpan a) ⊓
-        ker (pi fun v : ↥(J \ R) ↦ evalConjPair (x v).1.tameGenerator) ≤
+        ker (pi fun v : ↥(J \ R) ↦ evalConjPair (l v).tameGenerator) ≤
       selmerModule T.ρ (unionWithConj T.places R) K (QuotSpan a) := by
   rintro c ⟨hc, hc_zero⟩
   refine mem_selmerModule_of_eq_zero_on_inertiaAbove hc .rfl fun v hv ↦ ?_
   obtain ⟨hvS, w, hw, hvw⟩ : v ∉ T.places ∧ ∃ w ∈ J \ R, v = w ∨ v = star w := by
     grind only [unionWithConj, = mem_union, = mem_image, = mem_sdiff, = Set.mem_sdiff, = mem_coe]
-  have h_anti := hp.isAuxPrimeDataAt w (sdiff_subset hw)
-  obtain ⟨-, -, hγ : h_anti.isPlaceOver.tameGenerator = (x w).1.tameGenerator⟩ := h_anti.tame_gen
-  have h_unr : ∀ g ∈ inertiaAbove {v}, T.ρ g = 1 := by
-    rintro g ⟨u, rfl, hu⟩
-    exact T.unramified g ⟨u, hvS, hu⟩
-  have h_zero (b : Bool) : c (idOrConjInv b (x w).1.tameGenerator) = 0 :=
-    funext fun k ↦ congrFun₂ hc_zero ⟨w, hw⟩ (b, k)
-  -- A cocycle that vanishes at the tame generator on the side of `v` is unramified at `v`.
-  obtain ⟨b, _, -, h_side⟩ := exists_conj_side_detects (nsmul_quot_eq_zero ha)
-    h_anti.isPlaceOver h_anti.notMem h_unr hvw
-  rw [hγ] at h_side
-  obtain ⟨h_inertia, -⟩ := h_side c hc (h_zero b)
-  exact h_inertia
+  exact T.eq_zero_on_inertiaAbove_of_tame_pair (haux w hw) ha hvS hvw hc
+    fun b ↦ funext fun k ↦ congrFun₂ hc_zero ⟨w, hw⟩ (b, k)
 
-/-- Slope `0` means unramified. Let `T` be a Selmer datum: a lattice `O ^ n` with Galois action
-`T.ρ`, unramified outside `T.places`. The relations `T.classRelations` are its local conditions
-above `ℓ` and vanishing at `T.γ`, a fixed inertia element acting by a scalar, which picks one
-cocycle in each class. Let `IsTiedPrimes ℓ S₀ V W N P₀ J x` hold: `J` is a set of auxiliary primes
-outside `S₀` with first prime `P₀`. For each `v ∈ J`, `x v` gives a tame generator `γ_v`, a
-Frobenius element `φ_v`, a character to `ℤ / ℓ ^ N` and slopes `(x v).2 i`. Let `a ∣ ℓ ^ M`. The
-group `T.tiedSelmer J J x i a` consists of the cocycles `z` modulo `a` that obey `T.classRelations`,
-are unramified outside `T.places ∪ J ∪ J̄` (first `J`) and satisfy the ties
-`z(γ_v) = slope • z(φ_v)` at the primes `v ∈ J` and their conjugates (second `J`). If the slopes
-`(x v).2 i` of datum `i` are all `0`, so that the ties read `z(γ_v) = 0`, then these cocycles are
-unramified outside `T.places`: they lie in `selmerModule T.ρ T.places T.classRelations (QuotSpan
-a)`, the Selmer group without auxiliary primes. -/
-lemma tiedSelmer_le_of_slope_eq_zero (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) (ha : a ∣ ℓ ^ M)
+/-- When all slopes of datum `i` are zero, the tied Selmer module is exactly the original
+Selmer module. Vanishing at the two tame generators removes the extra permitted ramification.
+Conversely, an original cocycle is already unramified at every auxiliary prime and its conjugate. -/
+lemma tiedSelmer_eq_of_slope_eq_zero
+    (haux : ∀ v ∈ J, v ∉ placesDividing E ℓ ∧ (x v).1.HasChosenTameGeneratorAt v)
+    (hfresh : ∀ v ∈ J, v ∉ T.places ∧ star v ∉ T.places) (ha : a ∣ ℓ ^ M)
     (h_slope : ∀ v ∈ J, (x v).2 i = 0) :
-    T.tiedSelmer J J x i a ≤ selmerModule T.ρ T.places T.classRelations (QuotSpan a) := by
+    T.tiedSelmer J J x i a = selmerModule T.ρ T.places T.classRelations (QuotSpan a) := by
   classical
-  intro c hc
-  obtain ⟨-, -, h_ties : c ∈ obeying (tieRelations J x i) (QuotSpan a), -⟩ :=
-    mem_selmerModule_iff.1 (mem_selmerModule_of_subset hc Set.subset_union_right .rfl)
-  -- The ties at `v` and at its conjugate have slope `0`.
-  have h_zero (v : FinPlace E) (hv : v ∈ J) (b : Bool) :
-      c (idOrConjInv b (x v).1.tameGenerator) = 0 := by
-    rw [mem_obeying_tieRelations_iff.1 h_ties v hv b, h_slope v hv, zero_smul]
-  have h_ker : c ∈ ker (pi fun v : ↥(J \ ∅) ↦ evalConjPair (O := O) (x v).1.tameGenerator) := by
-    ext ⟨v, hv⟩ ⟨b, k⟩
-    exact congrFun (h_zero v (sdiff_subset hv) b) k
-  exact mem_selmerModule_of_subset (T.selmerModule_inf_ker_le hp ha ∅ _ ⟨hc, h_ker⟩)
-    Set.subset_union_left (by simp [unionWithConj])
+  apply le_antisymm
+  · intro c hc
+    obtain ⟨hmem, hties⟩ := T.mem_tiedSelmer_iff_ties.1 hc
+    have hker : c ∈ ker (pi fun v : ↥(J \ ∅) ↦ evalConjPair (O := O) (x v).1.tameGenerator) := by
+      ext ⟨v, hv⟩ ⟨b, k⟩
+      have hvJ := sdiff_subset hv
+      simpa [evalConjPair_apply, h_slope v hvJ] using congrFun (hties v hvJ b) k
+    simpa [unionWithConj] using T.selmerModule_inf_ker_le ∅ (fun v ↦ (x v).1)
+      (fun w hw ↦ haux w (sdiff_subset hw)) ha T.classRelations ⟨hmem, hker⟩
+  · intro c hc
+    refine T.mem_tiedSelmer_iff_ties.2 ⟨mem_selmerModule_of_subset hc .rfl
+      (fun _ h ↦ Finset.mem_union_left _ h), ?_⟩
+    intro v hv b
+    obtain ⟨_, hA, hτ⟩ := haux v hv
+    rw [h_slope v hv, zero_smul]
+    exact (mem_selmerModule_iff.1 hc).2.1 _ (idOrConjInv_mem_inertiaAbove hA
+      (hτ ▸ hA.tameGenerator.property) (hfresh v hv) b)
 
 open scoped Classical in
-/-- Let `IsTiedPrimes ℓ S₀ V W N P₀ J x` hold: `J` is a set of primes outside `S₀` with data and
-slopes `x` to level `ℓ ^ N`, first prime `P₀` of slope `0` with Frobenius element in `W`, and `V j`
-true at Frobenius elements where the slope for `j` is not zero. Let `P` with data `l` be a new
-auxiliary prime for a datum `i`: it may be added to `J` with any slope for `i`. Let `a ∣ ℓ ^ M` and
-`γ = l.tameGenerator`. Consider a cocycle modulo `a` with the local conditions of `T` and the ties
-`z(γ_v) = slope • z(φ_v)` of datum `j` at `v ∈ J` and `v̄`, unramified outside
-`T.places ∪ J ∪ J̄ ∪ {P, P̄}`. If it vanishes at `γ` and at `γ^{-c} = (conjGal γ)⁻¹`, then it is
-unramified at `P` and `P̄`, hence lies in the tied Selmer group of `J`. -/
-lemma tiedSelmer_insert_inf_ker_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) {P : FinPlace E}
-    {l : AuxPrimeData E (ℓ ^ N)} (hl : IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l) (ha : a ∣ ℓ ^ M) :
-    T.tiedSelmer (insert P J) J x j a ⊓ ker (evalConjPair l.tameGenerator) ≤
+/-- Allowing a fresh auxiliary prime `P` to ramify and imposing zero at its two tame generators
+recovers the previous tied Selmer module. The old ties are kept throughout. -/
+lemma tiedSelmer_insert_inf_ker_eq {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)}
+    (hl : P ∉ placesDividing E ℓ ∧ l.HasChosenTameGeneratorAt P)
+    (hfresh : P ∉ unionWithConj T.places J ∧ star P ∉ unionWithConj T.places J) (ha : a ∣ ℓ ^ M) :
+    T.tiedSelmer (insert P J) J x j a ⊓ ker (evalConjPair l.tameGenerator) =
       T.tiedSelmer J J x j a := by
-  -- Add `P` with slope `0` to the set of tied primes; it is the only member of `insert P J \ J`.
-  have h_ker : ker (pi fun v : ↥(insert P J \ J) ↦
-        evalConjPair (update x P (l, Pi.single i 0) v).1.tameGenerator) =
-      (ker (evalConjPair l.tameGenerator) : Submodule O (Gal(Ω/E) → n → QuotSpan a)) := by
-    simp [hl.notMem, ker_pi, iInf_subtype]
-  rw [tiedSelmer, tiedSelmer, ← h_ker]
-  exact T.selmerModule_inf_ker_le (hp.insert_of_isNewAuxiliaryPrime hl 0) ha J
-    (T.classRelations ∪ tieRelations J x j)
+  have hP : P ∉ J := fun h ↦ hfresh.1 (mem_union_right _ (mem_union_left _ h))
+  apply le_antisymm
+  · have atNew (w : FinPlace E) (hw : w ∈ insert P J \ J) :
+        w ∉ placesDividing E ℓ ∧ l.HasChosenTameGeneratorAt w := by
+      obtain rfl := (mem_insert.1 (mem_sdiff.1 hw).1).resolve_right (mem_sdiff.1 hw).2
+      exact hl
+    simpa [tiedSelmer, hP, ker_pi, iInf_subtype] using
+      T.selmerModule_inf_ker_le J (fun _ ↦ l) atNew ha (T.classRelations ∪ tieRelations J x j)
+  · intro c hc
+    obtain ⟨hA, hτ⟩ := hl.2
+    refine ⟨mem_selmerModule_of_subset hc .rfl (by grind [unionWithConj]), ?_⟩
+    ext ⟨b, k⟩
+    exact congrFun ((mem_selmerModule_iff.1 hc).2.1 _ (idOrConjInv_mem_inertiaAbove
+      hA (hτ ▸ hA.tameGenerator.property) hfresh b)) k
 
 open scoped Classical in
-/-- Add a prime `𝔮 = P` outside `J`, with Frobenius element `l.frob`, tame generator
-`l.tameGenerator` and slopes `s`. The tied Selmer group `Sel(J)` of the Selmer datum `T` modulo
-`a` for the index `j` consists of the cocycles with the local conditions of `T`, unramified outside
-`T.places ∪ J ∪ J̄`, with `z(γ_v) = slope • z(φ_v)` at `v ∈ J` and `v̄`. A member `z` of the new
-group `Sel(J ∪ {𝔮})` lies in `Sel^𝔮(J)` (ties only at `J`, ramification allowed also at `𝔮` and
-`𝔮̄`) and satisfies the tie `ev_γ z = s j • ev_φ z`, where `ev_g = evalConjPair g` evaluates at `g`
-and at `g^{-c} = (conjGal g)⁻¹`, the inverse of its complex conjugate. -/
-lemma tiedSelmer_update_le {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)} (hP : P ∉ J) (s : ι → O) :
-    T.tiedSelmer (insert P J) (insert P J) (update x P (l, s)) j a ≤
-      T.tiedSelmer (insert P J) J x j a ⊓
+/-- Updating the tie at `P` retains the ties on `J.erase P` and imposes the new pair of equations
+`ev_γ - s j • ev_φ`. The allowed ramification `R` is fixed, and `P` may already belong to `J`. -/
+lemma tiedSelmer_update_eq {q : ℕ} {x : FinPlace E → AuxPrimeData E q × (ι → O)}
+    {R : Finset (FinPlace E)} (P : FinPlace E) (l : AuxPrimeData E q) (s : ι → O) :
+    T.tiedSelmer R (insert P J) (update x P (l, s)) j a =
+      T.tiedSelmer R (J.erase P) x j a ⊓
         ker (evalConjPair l.tameGenerator - s j • evalConjPair l.frob) := by
-  intro c hc
-  have h_old : tieRelations (n := n) J x j ⊆ tieRelations (insert P J) (update x P (l, s)) j := by
-    rintro r ⟨⟨⟨v, hv⟩, b⟩, rfl⟩
-    exact ⟨(⟨v, mem_insert_of_mem hv⟩, b), by simp [ne_of_mem_of_not_mem hv hP]⟩
-  have h_new (b : Bool) : c (idOrConjInv b l.tameGenerator) = s j • c (idOrConjInv b l.frob) := by
-    have h_rel : Finsupp.single (idOrConjInv b l.tameGenerator) 1 -
-        Finsupp.single (idOrConjInv b l.frob) (s j • 1) ∈
-          tieRelations (n := n) (insert P J) (update x P (l, s)) j :=
-      ⟨(⟨P, mem_insert_self P J⟩, b), by simp⟩
-    obtain ⟨-, -, h_obey, -⟩ := mem_selmerModule_iff.1 hc
-    simpa [sub_eq_zero, funext_iff, Matrix.one_apply] using mem_obeying.1 h_obey _ (.inr h_rel)
-  refine ⟨mem_selmerModule_of_subset hc (Set.union_subset_union_right _ h_old) .rfl, ?_⟩
-  ext ⟨b, k⟩
-  simp [evalConjPair_apply, h_new b]
+  ext c
+  rw [Submodule.mem_inf, T.mem_tiedSelmer_iff_ties, T.mem_tiedSelmer_iff_ties]
+  have atP : c ∈ ker (evalConjPair (O := O) l.tameGenerator - s j • evalConjPair l.frob) ↔
+      ∀ b, c (idOrConjInv b l.tameGenerator) = s j • c (idOrConjInv b l.frob) := by
+    simp [LinearMap.mem_ker, sub_eq_zero, funext_iff, Prod.forall, evalConjPair_apply]
+  rw [atP]
+  constructor
+  · rintro ⟨hc, h⟩
+    refine ⟨⟨hc, fun v hv b ↦ ?_⟩, by simpa using h P (mem_insert_self P J)⟩
+    obtain ⟨hne, hvJ⟩ := mem_erase.1 hv
+    simpa [hne] using h v (mem_insert_of_mem hvJ) b
+  · rintro ⟨⟨hc, h⟩, hnew⟩
+    refine ⟨hc, fun v hv b ↦ ?_⟩
+    by_cases hP : v = P
+    · subst v
+      simpa using hnew b
+    · simpa [hP] using h v (mem_erase.2 ⟨hP, (mem_insert.1 hv).resolve_left hP⟩) b
 
 open scoped Classical in
-/-- Pass from the inequality for the two evaluation maps to the new tied Selmer group. -/
+/-- Inserting an auxiliary prime with slope zero for datum `j` leaves its module unchanged. -/
+lemma tiedSelmer_update_eq_of_slope_eq_zero {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)}
+    (hl : P ∉ placesDividing E ℓ ∧ l.HasChosenTameGeneratorAt P)
+    (hfresh : P ∉ unionWithConj T.places J ∧ star P ∉ unionWithConj T.places J)
+    (ha : a ∣ ℓ ^ M) (s : ι → O) (hs : s j = 0) :
+    T.tiedSelmer (insert P J) (insert P J) (update x P (l, s)) j a = T.tiedSelmer J J x j a := by
+  have hP : P ∉ J := fun h ↦ hfresh.1 (mem_union_right _ (mem_union_left _ h))
+  rw [T.tiedSelmer_update_eq, erase_eq_of_notMem hP, hs, zero_smul, sub_zero,
+    T.tiedSelmer_insert_inf_ker_eq hl hfresh ha]
+
+open scoped Classical in
+/-- Pass from the evaluation inequality to the new tied group. -/
 private lemma length_tiedSelmer_insert_le_of_tilting [DecidableEq ι]
-    (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
     {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)}
-    (hl : IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l) (ha : a ∣ ℓ ^ M) (u : Oˣ)
+    (hl : P ∉ placesDividing E ℓ ∧ l.HasChosenTameGeneratorAt P)
+    (hfresh : P ∉ unionWithConj T.places J ∧ star P ∉ unionWithConj T.places J) (ha : a ∣ ℓ ^ M) (u : Oˣ)
     (good : let C := T.tiedSelmer (insert P J) J x i a
       let Tγ := evalConjPair (O := O) (n := n) (B := QuotSpan a) l.tameGenerator
       let F := evalConjPair (O := O) (n := n) (B := QuotSpan a) l.frob
@@ -352,27 +347,27 @@ private lemma length_tiedSelmer_insert_le_of_tilting [DecidableEq ι]
     length O (T.tiedSelmer (insert P J) (insert P J) (update x P (l, Pi.single i ↑u⁻¹)) i a) ≤
       length O ↥(T.tiedSelmer J J x i a ⊓ T.frobInTameImage J x i a P l) := by
   let C : Submodule O (Gal(Ω/E) → n → QuotSpan a) := T.tiedSelmer (insert P J) J x i a
+  have hP : P ∉ J := fun h ↦ hfresh.1 (mem_union_right _ (mem_union_left _ h))
   -- The tie with slope `u⁻¹` says that `u • ev_γ = ev_φ`.
   calc
     _ ≤ length O ↥(C ⊓ ker ((u : O) • evalConjPair l.tameGenerator - evalConjPair l.frob)) := by
-      refine length_mono ((T.tiedSelmer_update_le hl.notMem _).trans (inf_le_inf_left C ?_))
+      rw [T.tiedSelmer_update_eq, erase_eq_of_notMem hP]
+      refine length_mono (inf_le_inf_left C ?_)
       simp +contextual [smul_smul, IsConcreteLE.le_iff, sub_eq_zero]
     _ ≤ length O ↥(C ⊓ ker (evalConjPair l.tameGenerator) ⊓ T.frobInTameImage J x i a P l) :=
       good
-    _ ≤ length O ↥(T.tiedSelmer J J x i a ⊓ T.frobInTameImage J x i a P l) :=
-      length_mono (inf_le_inf_right _ (T.tiedSelmer_insert_inf_ker_le hp hl ha))
+    _ = length O ↥(T.tiedSelmer J J x i a ⊓ T.frobInTameImage J x i a P l) := by
+      rw [T.tiedSelmer_insert_inf_ker_eq hl hfresh ha]
 
 open scoped Classical in
-/-- Let `IsTiedPrimes ℓ S₀ V W N P₀ J x` hold. Let `𝔮 = P` with data `l` be a new auxiliary prime
-for datum `i`: it can be added to `J` with any slope for `i`. Let `φ = l.frob`,
-`γ = l.tameGenerator`, `g^{-c}` the inverse of the complex conjugate of `g`, and `a ∣ ℓ ^ M`. For
-units `u` outside at most `2 · rank T` (`= 2 · card n`) residue classes, adding `𝔮` with slope `u⁻¹`
-gives a tied Selmer group no longer than the part of the old group `Sel(J)` in `T.frobInTameImage`:
-the `z` whose values at `φ, φ^{-c}` are the values at `γ, γ^{-c}` of a class with the ties of `J`
-that may ramify also at `𝔮` and `𝔮̄`. -/
-lemma exists_length_tiedSelmer_insert_le [DecidableEq ι] (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
+/-- Let `P` and its conjugate lie outside the old allowed ramification. At `P` away from `ℓ`,
+use the recorded tame generator and take `a ∣ ℓ ^ M`. For units `u` outside at most `2 · card n`
+residue classes, inserting `P` with slope `u⁻¹` for datum `i` gives a module no longer than the part
+of the old module in `T.frobInTameImage`. -/
+lemma exists_length_tiedSelmer_insert_le [DecidableEq ι]
     {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)}
-    (hl : IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l) (ha : a ∣ ℓ ^ M) :
+    (hl : P ∉ placesDividing E ℓ ∧ l.HasChosenTameGeneratorAt P)
+    (hfresh : P ∉ unionWithConj T.places J ∧ star P ∉ unionWithConj T.places J) (ha : a ∣ ℓ ^ M) :
     ∃ bad : Finset (ResidueField O), #bad ≤ 2 * Fintype.card n ∧
       ∀ u : Oˣ, residue O u ∉ bad →
         length O (T.tiedSelmer (insert P J) (insert P J) (update x P (l, Pi.single i ↑u⁻¹)) i a) ≤
@@ -382,7 +377,7 @@ lemma exists_length_tiedSelmer_insert_le [DecidableEq ι] (hp : IsTiedPrimes ℓ
   obtain ⟨bad, h_card, h_bad⟩ := tilting (m := Bool × n) (I := Ideal.span {a})
     (evalConjPair l.tameGenerator) (evalConjPair l.frob) C
   refine ⟨bad.toFinset, bad.toFinset_card_le.trans (by simpa using h_card), fun u hu ↦ ?_⟩
-  exact T.length_tiedSelmer_insert_le_of_tilting hp hl ha u (h_bad u (mt List.mem_toFinset.2 hu))
+  exact T.length_tiedSelmer_insert_le_of_tilting hl hfresh ha u (h_bad u (mt List.mem_toFinset.2 hu))
 
 /-! ### The end of the descent -/
 
@@ -460,22 +455,21 @@ variable {M N : ℕ} {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {P₀ :
   {J : Finset (FinPlace E)} {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
 
 open scoped Classical in
-/-- Let `IsTiedPrimes ℓ S₀ V W N P₀ J x` hold: primes outside `S₀`, the first one `P₀` with
-Frobenius element in `W`, with slopes and with data in `AuxPrimeData E (ℓ ^ N)`. Let `P` with data
-`l` be a new auxiliary prime for `i`: one that can be added to `J` with any slope for `i`, so
-`P, P̄ ∉ S₀ ∪ J` and `V i` holds at `l.frob`. Let `ϖ ^ e ∣ ℓ ^ M` and let the residue field be
-finite with more than `2 · card (n i) · e + 1` elements, or more than
-`2 · card (n i) · ⌈e / 2⌉ + 1` when `ϖ` is a uniformizer. Suppose that, for some `1 ≤ k ≤ e`, some
-member of the tied Selmer group of `T i` modulo `ϖ ^ k` does not lie in `frobInTameImage`: its
-values at `φ, φ^{-c}` (`φ = l.frob`) are not the values at `γ, γ^{-c}` (`γ = l.tameGenerator`) of a
+/-- Suppose `P` is away from `ℓ`, the recorded inertia element is its chosen tame generator, and
+both conjugate places are outside each datum's old allowed ramification. Let `ϖ ^ e ∣ ℓ ^ M`.
+Suppose the residue field is finite with more than `2 · card (n i) · e + 1` elements and, for some
+`1 ≤ k ≤ e`, a tied class for `T i` modulo `ϖ ^ k` lies outside `frobInTameImage`.
+Its values at `φ, φ^{-c}` (`φ = l.frob`) differ from the tame pair at `γ = l.tameGenerator` of every
 class with the ties of `J` that may ramify also at `P` and `P̄`. Then `P` can be added, with a unit
 slope for datum `i` and slope `0` for the others, so that `totalTiedLength`, the sum over all data
 and all levels `ϖ ^ m`, `1 ≤ m ≤ e`, of the lengths of the tied Selmer groups, drops. -/
 lemma exists_slope_totalTiedLength_lt [Fintype ι] [DecidableEq ι] {ϖ : O} {e k : ℕ} {i : ι}
     (h_room : 2 * Fintype.card (n i) * e + 1 < Nat.card (ResidueField O) ∨
       Irreducible ϖ ∧ 2 * Fintype.card (n i) * (e ⌈/⌉ 2) + 1 < Nat.card (ResidueField O))
-    (hJ : IsTiedPrimes ℓ S₀ V W N P₀ J x) {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)}
-    (hl : IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l) (he : ϖ ^ e ∣ ℓ ^ M) (hk : k ∈ Icc 1 e)
+    {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)}
+    (hl : P ∉ placesDividing E ℓ ∧ l.HasChosenTameGeneratorAt P)
+    (hfresh : ∀ j, P ∉ unionWithConj (T j).places J ∧ star P ∉ unionWithConj (T j).places J)
+    (he : ϖ ^ e ∣ ℓ ^ M) (hk : k ∈ Icc 1 e)
     (h_fail : ¬(T i).tiedSelmer J J x i (ϖ ^ k) ≤ (T i).frobInTameImage J x i (ϖ ^ k) P l) :
     ∃ s : Oˣ, totalTiedLength T ϖ e (insert P J) (update x P (l, Pi.single i ↑s)) <
       totalTiedLength T ϖ e J x := by
@@ -489,7 +483,7 @@ lemma exists_slope_totalTiedLength_lt [Fintype ι] [DecidableEq ι] {ϖ : O} {e 
     rcases h_room with separate | ⟨hϖ, paired⟩
     · -- The levels may be powers of an arbitrary element.
       choose! bad count good using fun m (hm : m ∈ Icc 1 e) ↦
-        (T i).exists_length_tiedSelmer_insert_le hJ hl (h_dvd m hm)
+        (T i).exists_length_tiedSelmer_insert_le (i := i) (x := x) hl (hfresh i) (h_dvd m hm)
       have card : #((Icc 1 e).biUnion bad) ≤ 2 * Fintype.card (n i) * e := by
         simpa [mul_comm] using card_biUnion_le_card_mul (Icc 1 e) bad _ count
       obtain ⟨u, hu⟩ := exists_unit_residue_notMem ((Nat.add_le_add_right card 1).trans_lt separate)
@@ -499,16 +493,17 @@ lemma exists_slope_totalTiedLength_lt [Fintype ι] [DecidableEq ι] {ϖ : O} {e 
         (unionWithConj (T i).places (insert P J)) ((T i).classRelations ∪ tieRelations J x i)
         hϖ l.tameGenerator l.frob e
       obtain ⟨u, hu⟩ := exists_unit_residue_notMem ((Nat.add_le_add_right hcard 1).trans_lt paired)
-      exact ⟨u, fun m hm ↦ (T i).length_tiedSelmer_insert_le_of_tilting hJ hl (h_dvd m hm) u
+      exact ⟨u, fun m hm ↦ (T i).length_tiedSelmer_insert_le_of_tilting hl (hfresh i) (h_dvd m hm) u
         (good m hm u hu)⟩
-  -- No group grows: for the other data the slope is `0`, so the new group lies in the old one.
+  -- At every other datum the slope is zero, so its Selmer group stays the same.
   have h_le (j : ι) (m : ℕ) (hm : m ∈ Icc 1 e) :
       length O ((T j).tiedSelmer (insert P J) (insert P J) (x' u) j (ϖ ^ m)) ≤
         length O ((T j).tiedSelmer J J x j (ϖ ^ m)) := by
     obtain rfl | hj := eq_or_ne j i
     · exact (h_row m hm).trans (length_mono inf_le_left)
-    · refine length_mono (((T j).tiedSelmer_update_le hl.notMem _).trans ?_)
-      simpa [hj] using (T j).tiedSelmer_insert_inf_ker_le hJ hl (h_dvd m hm)
+    · dsimp only [x']
+      rw [(T j).tiedSelmer_update_eq_of_slope_eq_zero (j := j) hl (hfresh j) (h_dvd m hm) _
+        (by simp [hj])]
   have h_fin (j : ι) (m : ℕ) (hm : m ∈ Icc 1 e) :
       length O ((T j).tiedSelmer J J x j (ϖ ^ m)) ≠ ⊤ :=
     have := (T j).finite_tiedSelmer (h_dvd m hm) J J x j
@@ -527,7 +522,7 @@ lemma exists_slope_totalTiedLength_lt [Fintype ι] [DecidableEq ι] {ϖ : O} {e 
 `ℓ ^ N`, the first one `P₀` with slope `0` and Frobenius element in `W`, and `V i` at Frobenius
 elements with nonzero slope for `i`; here `V i g` says that `g` acts trivially on `T i / ℓ ^ M`. Let
 `M < N`, let `ϖ` be a uniformizer with `ϖ ^ e ∣ ℓ ^ M`, and let the residue field be finite with
-more than `2 · card (n i) · ⌈e / 2⌉ + 1` elements for all `i`. Then there are tied primes `J'` with
+more than `2 · card (n i) · ⌈e / 2⌉ + 1` elements for all `i`. Then there are tied primes `J'` with data
 `x'` and the same `P₀` whose number is at most `#J + totalTiedLength`, the latter summing the
 lengths of the tied Selmer groups for `J` over all data and all levels `ϖ ^ k`, `1 ≤ k ≤ e`, and
 whose tied Selmer groups modulo `ϖ ^ e` have length at most `globalTerm` plus `placesTerm`. -/
@@ -553,7 +548,14 @@ lemma exists_isTiedPrimes_length_tiedSelmer_le [Fintype ι] {ϖ : O} (hϖ : Irre
     (T i).length_tiedSelmer_pow_le hϖ hJ' (hV i) hN he fun k hk P l hl ↦ ?_⟩
   -- If an inclusion failed, a further step would be possible.
   by_contra h_fail
-  obtain ⟨s, h_lt⟩ := exists_slope_totalTiedLength_lt T (Or.inr ⟨hϖ, h_room i⟩) hJ' hl he hk h_fail
+  have hfresh (j : ι) :
+      P ∉ unionWithConj (T j).places J' ∧ star P ∉ unionWithConj (T j).places J' := by
+    have h₁ : P ∉ (T j).places := fun h ↦ hl.notMem_bad ((T j).subset h)
+    have h₂ : star P ∉ (T j).places := fun h ↦ hl.star_notMem_bad ((T j).subset h)
+    grind [unionWithConj, hl.notMem, hl.star_notMem, star_star]
+  have aux := hl.anticyclotomic (placesDividing E ℓ) Set.subset_union_right
+  obtain ⟨s, h_lt⟩ := exists_slope_totalTiedLength_lt T (Or.inr ⟨hϖ, h_room i⟩)
+    ⟨aux.notMem, aux.hasChosenTameGeneratorAt⟩ hfresh he hk h_fail
   let x'' : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O) := update x' P (l, Pi.single i ↑s)
   -- One more prime is paid for by the drop of the sum.
   have h_total' : #(insert P J') + totalTiedLength T ϖ e (insert P J') x'' ≤
@@ -572,13 +574,12 @@ for `v = P₀` and `V i` at `φ_v` where the slope for `i` is not zero. A tied S
 the cocycles with the local conditions of its datum, unramified outside its places, `J` and `J̄`,
 with `z(γ_v) = slope • z(φ_v)` at `v ∈ J` and `v̄`. If all slopes are `0`, the sum
 `totalTiedLength` of the lengths of these groups for all data `T i` modulo `ϖ ^ k`, `1 ≤ k ≤ e`,
-has a finite bound `b` that depends neither on `N` nor on `P₀`, `J` and `x`. The proof takes the
-sum of the lengths of the groups `Sel(∅)` without auxiliary primes. -/
-lemma exists_totalTiedLength_le [Fintype ι] (V : ι → Gal(Ω/E) → Prop) (W : Set Gal(Ω/E)) {ϖ : O}
+equals the sum for the groups without auxiliary primes, independent of `N`, `P₀`, `J` and `x`. -/
+lemma exists_totalTiedLength_eq [Fintype ι] (V : ι → Gal(Ω/E) → Prop) (W : Set Gal(Ω/E)) {ϖ : O}
     {e M : ℕ} (he : ϖ ^ e ∣ ℓ ^ M) :
     ∃ b : ℕ, ∀ {N : ℕ} {P₀ : FinPlace E} {J : Finset (FinPlace E)}
       {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)},
-      IsTiedPrimes ℓ S₀ V W N P₀ J x → (∀ v ∈ J, (x v).2 = 0) → totalTiedLength T ϖ e J x ≤ b := by
+      IsTiedPrimes ℓ S₀ V W N P₀ J x → (∀ v ∈ J, (x v).2 = 0) → totalTiedLength T ϖ e J x = b := by
   have h_dvd (k : ℕ) (hk : k ∈ Icc 1 e) : ϖ ^ k ∣ ℓ ^ M :=
     (pow_dvd_pow ϖ (mem_Icc.1 hk).2).trans he
   -- The groups `Sel(∅)` are finite.
@@ -595,8 +596,15 @@ lemma exists_totalTiedLength_le [Fintype ι] (V : ι → Gal(Ω/E) → Prop) (W 
       (ENat.sum_ne_top.2 fun (i, k) h_mem ↦ h_fin i k (mem_product.1 h_mem).2)
   refine ⟨b, fun hJ h_slope ↦ ?_⟩
   rw [totalTiedLength, hb]
-  exact sum_le_sum fun (i, k) h_mem ↦ length_mono <| (T i).tiedSelmer_le_of_slope_eq_zero hJ
-    (h_dvd k (mem_product.1 h_mem).2) fun v hv ↦ congrFun (h_slope v hv) i
+  apply sum_congr rfl
+  rintro ⟨i, k⟩ h_mem
+  have hfresh := hJ.auxiliary
+  rw [(T i).tiedSelmer_eq_of_slope_eq_zero
+    (fun v hv ↦ ⟨(hJ.isAuxPrimeDataAt v hv).notMem,
+      (hJ.isAuxPrimeDataAt v hv).hasChosenTameGeneratorAt⟩)
+    (fun v hv ↦ ⟨fun h ↦ (hfresh v hv).1 ((T i).subset h),
+      fun h ↦ (hfresh v hv).2.2.2 ((T i).subset h)⟩)
+    (h_dvd k (mem_product.1 h_mem).2) (fun v hv ↦ congrFun (h_slope v hv) i)]
 
 open IsDiscreteValuationRing in
 /-- Descent. Let `E` be a CM field, `Gal(Ω/E)` the Galois group of the algebraic closure `Ω` of
@@ -605,7 +613,7 @@ many Selmer data: Galois lattices `O ^ (n i)` of rank `card (n i)` with local co
 outside the finite set `S₀` of places, on which `det(g - 1) ≠ 0` for `g = g₀, g₀^{-c}`, where
 `g^{-c}` is the inverse of the complex conjugate of `g`. Let `g₀` be inertial at a place of `S₀`
 prime to `ℓ`, let `W` be a neighbourhood of `g₀`, and let the residue field have more than
-`2 · card (n i) · ⌈v(ℓ ^ M) / 2⌉ + 1` elements for all `i`. There is an `s` such that for all
+`2 · card (n i) · ⌈v(ℓ ^ M) / 2⌉ + 1` elements for all `i`. There is an integer `s` such that for every
 `N > M` there is a set `J` of at most `s` primes that satisfies `IsTiedPrimes` and whose tied
 Selmer groups modulo `ℓ ^ M` have length at most `globalTerm + placesTerm`.
 
@@ -640,14 +648,14 @@ theorem exists_isTiedPrimes_card_le_and_length_le [Finite ι]
     associated_pow_irreducible (NeZero.ne _) hϖ
   rw [(addVal_eq_iff_associated _ _).2 he, hϖ.addVal_pow] at h_room
   let V (i : ι) (g : Gal(Ω/E)) : Prop := reduceModPow ℓ M (T i).ρ g = 1
-  obtain ⟨b, hb⟩ := exists_totalTiedLength_le T V W he.symm.dvd
+  obtain ⟨b, hb⟩ := exists_totalTiedLength_eq T V W he.symm.dvd
   refine ⟨1 + b, fun N hN ↦ ?_⟩
   -- Start from the first prime alone, with slopes `0`, and descend.
   obtain ⟨P₀, l, hJ⟩ := exists_isTiedPrimes_singleton (O := O) hg₀ hW V N
   obtain ⟨J, x, hJ', h_card, h_short⟩ := exists_isTiedPrimes_length_tiedSelmer_le T hϖ
     (fun i ↦ mod_cast h_room i) (fun _ _ ↦ Iff.rfl) hN he.symm.dvd hJ
   refine ⟨P₀, J, x, hJ', ?_, fun i ↦ ?_⟩
-  · exact_mod_cast h_card.trans (add_le_add_right (hb hJ fun _ _ ↦ rfl) _)
+  · exact_mod_cast h_card.trans (add_le_add_right (hb hJ fun _ _ ↦ rfl).le _)
   · -- The ideals `(ℓ ^ M)` and `(ϖ ^ e)` are equal.
     refine le_of_eq_of_le ?_ (h_short i)
     unfold SelmerDatum.tiedSelmer QuotSpan

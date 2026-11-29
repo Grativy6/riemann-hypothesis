@@ -73,6 +73,11 @@ structure Selmer.AuxPrimeData (E : Type*) [Field E]
   /-- The character to `ℤ / q` attached to the prime. -/
   character : Gal(Ω/E) →* Multiplicative (ZMod q)
 
+/-- The recorded inertia element is the chosen tame generator at the recorded place above `P`. -/
+def Selmer.AuxPrimeData.HasChosenTameGeneratorAt {E : Type} [Field E] [EmbeddedNumberField E]
+    [NumberField.IsCMField E] {q : ℕ} (l : Selmer.AuxPrimeData E q) (P : FinPlace E) : Prop :=
+  ∃ h : IsPlaceOver l.place P, (h.tameGenerator : Gal(Ω/E)) = l.tameGenerator
+
 /-- For auxiliary prime data `l`: `P ≠ P̄` has norm `≡ 1 mod q` and lies outside `T`, `l.frob` is a
 Frobenius and `l.tameGenerator` the chosen tame generator at the place `l.place` over `P`, and the
 character `l.character` to `ℤ/q` comes from an idele class character of level `P` (`New.IsFromU1`
@@ -98,6 +103,12 @@ structure IsAuxPrimeDataAt {E : Type} [Field E]
       l.tameGenerator ∈ inertiaGroup Gal(Ω/E) l.place ∧
       l.character l.tameGenerator = Multiplicative.ofAdd 1 ∧
       isPlaceOver.tameGenerator = l.tameGenerator
+
+/-- Auxiliary data supply the chosen generator used by the two tame readings. -/
+lemma IsAuxPrimeDataAt.hasChosenTameGeneratorAt {E : Type} [Field E] [EmbeddedNumberField E]
+    [NumberField.IsCMField E] {S : Set (FinPlace E)} {P : FinPlace E} {q : ℕ}
+    {l : Selmer.AuxPrimeData E q} (hl : IsAuxPrimeDataAt S P l) : l.HasChosenTameGeneratorAt P :=
+  ⟨hl.isPlaceOver, hl.tame_gen.2.2⟩
 
 /-- A finite set `I` of places is auxiliary for `S` if every place of `I` has prime norm, neither it
 nor its conjugate lies in `S`, and its conjugate lies outside `I`. -/

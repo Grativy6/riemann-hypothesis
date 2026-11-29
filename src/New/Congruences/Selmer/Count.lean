@@ -124,6 +124,35 @@ lemma mem_obeying_tieRelations_iff {q : ℕ} {x : FinPlace E → AuxPrimeData E 
   rw [mem_obeying, tieRelations, Set.forall_mem_range]
   simp [sub_eq_zero]
 
+/-- Membership in the tied module amounts to membership with the same allowed ramification and
+class relations, together with the two slope equations at each place of `J`. -/
+lemma mem_tiedSelmer_iff_ties {q : ℕ} {x : FinPlace E → AuxPrimeData E q × (ι → O)}
+    {R : Finset (FinPlace E)} {c : Gal(Ω/E) → n → QuotSpan a} :
+    c ∈ T.tiedSelmer R J x i a ↔
+      c ∈ selmerModule T.ρ (unionWithConj T.places R) T.classRelations (QuotSpan a) ∧
+      ∀ v ∈ J, ∀ b : Bool, c (idOrConjInv b (x v).1.tameGenerator) =
+        (x v).2 i • c (idOrConjInv b (x v).1.frob) := by
+  rw [← mem_obeying_tieRelations_iff]
+  simp only [tiedSelmer, mem_selmerModule_iff, mem_obeying, Set.forall_mem_union]
+  tauto
+
+/-- If both tame readings vanish at an auxiliary place `w`, the cocycle vanishes on all inertia
+above `v = w` or `v = star w` whenever the datum is unramified at `v`. -/
+lemma eq_zero_on_inertiaAbove_of_tame_pair {q : ℕ} {w v : FinPlace E} {l : AuxPrimeData E q}
+    {S : Set (FinPlace E)} {K : Set (Gal(Ω/E) →₀ Matrix n n O)} {c : Gal(Ω/E) → n → QuotSpan a}
+    (hlocal : w ∉ placesDividing E ℓ ∧ l.HasChosenTameGeneratorAt w) (ha : a ∣ ℓ ^ M)
+    (hv : v ∉ T.places) (hw : v = w ∨ v = star w) (hc : c ∈ selmerModule T.ρ S K (QuotSpan a))
+    (hzero : ∀ side, c (idOrConjInv side l.tameGenerator) = 0) :
+    ∀ g ∈ inertiaAbove {v}, c g = 0 := by
+  obtain ⟨hℓ, hA, hτ⟩ := hlocal
+  have unram : ∀ g ∈ inertiaAbove {v}, T.ρ g = 1 := by
+    rintro g ⟨u, rfl, hu⟩
+    exact T.unramified g ⟨u, hv, hu⟩
+  obtain ⟨side, _, _, detect⟩ := exists_conj_side_detects (nsmul_quot_eq_zero ha)
+    hA hℓ unram hw
+  rw [hτ] at detect
+  exact (detect c hc (hzero side)).1
+
 /-- Let `J` be a set of tied primes, where each `g` with `V i g` acts trivially on `T / ℓ ^ M`, and
 let `a ∣ ℓ ^ M`. Then the coboundary of `b ∈ T / a` obeys the ties on `J`: the tame generators `γ_v`
 fix `T / a`, and so do the Frobenius elements `φ_v` at the primes whose slope `s_v` is not zero. -/
@@ -184,16 +213,9 @@ lemma mem_selmerModule_erase (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) (ha : a
   refine mem_selmerModule_of_eq_zero_on_inertiaAbove hz .rfl fun v hv ↦ ?_
   obtain ⟨hvS, hv₀⟩ : v ∉ T.places ∧ (v = P₀ ∨ v = star P₀) := by
     grind only [unionWithConj, = mem_union, = mem_image, = mem_erase, = Set.mem_sdiff, = mem_coe]
-  have h_aux : IsAuxPrimeDataAt (placesDividing E ℓ) P₀ (x P₀).1 :=
-    hp.isAuxPrimeDataAt P₀ hp.first_mem
-  have h_unr : ∀ g ∈ inertiaAbove {v}, T.ρ g = 1 :=
-    fun g ⟨u, hu, h_inertia⟩ ↦ T.unramified g ⟨u, by simp_all, h_inertia⟩
-  obtain ⟨-, -, h_tame : h_aux.isPlaceOver.tameGenerator = (x P₀).1.tameGenerator⟩ :=
-    h_aux.tame_gen
-  obtain ⟨side, B, -, h_side⟩ := exists_conj_side_detects (nsmul_quot_eq_zero ha)
-    h_aux.isPlaceOver h_aux.notMem h_unr hv₀
-  rw [h_tame] at h_side
-  exact (h_side z hz (T.apply_first_tameGenerator_eq_zero_of_mem_tiedSelmer hp hz side)).1
+  have aux := hp.isAuxPrimeDataAt P₀ hp.first_mem
+  exact T.eq_zero_on_inertiaAbove_of_tame_pair ⟨aux.notMem, aux.hasChosenTameGeneratorAt⟩ ha hvS hv₀
+    hz (T.apply_first_tameGenerator_eq_zero_of_mem_tiedSelmer hp hz)
 
 open scoped Classical in
 /-- The setting of global duality for the tied Selmer group modulo `a`: the module `T / a`, the
