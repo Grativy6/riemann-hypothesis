@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What fixes the Frobenius lift? · Hearthline</title><style>
+:root{color-scheme:light;--ink:#1b3833;--muted:#4e665c;--paper:#f6f3e9;--panel:#fffdf7;--line:#b4c4b9;--green:#175846;--orange:#7c3720}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible Next","Segoe UI",sans-serif}
+main{max-width:980px;margin:auto;padding:clamp(18px,5vw,50px)}h1,h2,h3,p{margin:0}h1,h2,.value{font-family:Georgia,serif;font-weight:500;letter-spacing:-.035em}h1{font-size:clamp(35px,6vw,62px);line-height:1.06}h2{font-size:clamp(24px,3.8vw,34px);line-height:1.12}.intro{max-width:720px;margin:12px 0 18px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:21px;border-bottom:1px solid var(--line);padding-bottom:10px}button,select,input{font:inherit;color:var(--ink)}button{border:1px solid var(--line);border-radius:5px;padding:7px 13px;background:var(--panel);cursor:pointer}button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}
+.chosen{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin:15px 0}.chosen.three{grid-template-columns:.7fr .8fr 1.4fr}.chosen.smallset{grid-template-columns:1fr 1fr}.chosen[hidden],section[hidden]{display:none}
+label{font-weight:650;font-size:14px}select,input{display:block;width:100%;padding:7px 8px;margin-top:4px;border-radius:5px;border:1px solid #7e9588;background:var(--panel)}:focus-visible{outline:3px solid #3773a3;outline-offset:2px}
+.plate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);background:var(--line);gap:1px;border-radius:6px;overflow:hidden}.plate.two{grid-template-columns:1fr 1fr}.plate article{padding:12px 15px;background:var(--panel)}h3{font-size:14px;letter-spacing:normal;font-weight:650}.value{display:block;font-size:clamp(25px,3.6vw,39px);line-height:1.26;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.label{display:block;color:var(--muted);font-size:13px}
+.result{border-left:4px solid var(--green);background:#e4eee4;padding:10px 15px;margin:14px 0 7px}.result.warn{background:#f5e7da;border-color:var(--orange)}.note,footer{color:var(--muted);font-size:14px}.note{margin-top:8px;max-width:740px}footer{border-top:1px solid var(--line);margin-top:24px;padding-top:12px}a{color:#265d80}
+@media(max-width:610px){main{padding:20px 14px 30px}.chosen.three{grid-template-columns:1fr 1fr}.chosen.three label:last-child{grid-column:1/-1}.chosen{gap:8px}.plate article{padding:10px 6px}.value{font-size:25px}h3{font-size:13px}.label{font-size:12px}nav button{padding:7px 9px}}
+</style></head><body><main><h1>What fixes the Frobenius lift?</h1>
+<p class="intro">A change of lift can alter a slope equation. The auxiliary character supplies a second reading that tells the proof which lifts it may use.</p>
+<nav aria-label="Choose a calculation"><button id="showLift" aria-pressed="true" aria-controls="lift">Change the lift</button><button id="showPair" aria-pressed="false" aria-controls="pair">Try both conjugate ties</button></nav>
+<section id="lift"><h2>Follow the same class</h2>
+<div class="chosen"><label>Rule at this prime<select id="rule"><option value="later">Later tied prime · modulus 289</option><option value="first">Distinguished prime · slope zero</option><option value="deep">Higher-precision finite model · modulus 4,913</option></select></label>
+<label>Shift by powers of the generator<input id="shift" type="number" min="0" max="4912" step="1" value="1"></label></div>
+<div class="plate" aria-live="polite"><article><h3>Inertia</h3><output class="value" id="inertia">1</output><span class="label">Fixed for this class</span></article><article><h3>Frobenius</h3><output class="value" id="frob"></output><span class="label" id="frobBefore"></span></article><article><h3>Selector</h3><output class="value" id="selector"></output><span class="label">Modulo 289</span></article></div>
+<p class="result" id="verdict" aria-live="polite"></p><p class="note" id="context"></p></section>
+<section id="pair" hidden><h2>Test both conjugate equations</h2>
+<p class="note">At the marked place over 2,869,771, the two equations separate into independent coordinates. Each box below shows the multiplier on one coordinate.</p>
+<div class="chosen three"><label>Tame digit d<select id="digit"><option>1</option><option>2</option><option>54</option><option>181</option></select></label>
+<label>Lift offset n<input id="offset" type="number" min="0" max="288" value="0"></label>
+<label>Slope s<select id="slope"><option value="1">Integer 1</option><option value="0">Integer 0</option><option value="17">Integer 17</option><option value="plus">First eigenline</option><option value="minus">Second eigenline</option><option value="near">First eigenline slope + 17</option><option value="custom">Enter a + bT</option></select></label></div>
+<div id="custom" class="chosen smallset" hidden><label>Constant coefficient a<input id="ca" type="number" min="0" max="288" value="41"></label><label>Coefficient b of T<input id="cb" type="number" min="0" max="288" value="42"></label></div>
+<p class="note" style="margin-bottom:9px">Selected slope <strong id="givenSlope"></strong></p>
+<div class="plate two" aria-live="polite"><article><h3>Mode with eigenvalue 105 + 75T</h3><output id="m0" class="value"></output><span id="k0" class="label"></span></article><article><h3>Conjugate mode</h3><output id="m1" class="value"></output><span id="k1" class="label"></span></article></div>
+<p id="pairVerdict" class="result" aria-live="polite"></p><p class="note">This panel uses (ℤ/289)[T]/(T² + T + 1). The generator digit and lift offset are adjustable examples. The named-field proof keeps their actual values in the equations.</p></section>
+<footer>Chris Pang and Hearthline · <a href="selector.md">Pencil proof, precision boundary and remaining question</a></footer></main>
+<script>
+"use strict";
+const get=id=>document.getElementById(id);
+function tab(pair){get("lift").hidden=pair;get("pair").hidden=!pair;get("showPair").setAttribute("aria-pressed",String(pair));get("showLift").setAttribute("aria-pressed",String(!pair));}
+get("showLift").onclick=()=>tab(false);get("showPair").onclick=()=>tab(true);
+const mod=(v,m=289)=>(v%m+m)%m;
+function integer(id,upper){const e=get(id),n=e.valueAsNumber;const ok=Number.isInteger(n)&&n>=0&&n<=upper;e.setCustomValidity(ok?"":"Enter an integer between 0 and "+upper+".");return ok?n:null;}
+function lift(){
+ const n=integer("shift",4912);if(n===null)return;
+ const rule=get("rule").value,deep=rule==="deep",first=rule==="first",before=deep?1:0;
+ const v=mod(before+n,deep?4913:289),tag=mod(n),slope=first?0:1,passes=mod(slope*v,deep?4913:289)===1;
+ get("frob").textContent=v;get("selector").textContent=tag;get("frobBefore").textContent="Original reading "+before;
+ const el=get("verdict");el.dataset.test=String(passes);el.dataset.eligible=String(first||tag===0);el.classList.toggle("warn",!first&&tag!==0);
+ if(first){el.textContent="The slope is zero. With inertia reading 1, the tie fails on every lift.";get("context").textContent="The first tied prime has a separate neighbourhood condition. Its slope equation ignores this Frobenius reading.";}
+ else if(deep){el.textContent=(tag===0?"The selector admits this lift. ":"The selector rejects this lift. ")+(passes?"Slope one still holds.":"Slope one fails, although it held before the shift.");get("context").textContent="Try shift 289. This finite affine model has inertia exponent 4,913 and uses the q-power relation for q = 2,869,771.";}
+ else{el.textContent=(passes?"The raw slope-one equation passes. ":"The raw slope-one equation fails. ")+(tag===0?"The selector agrees with the original lift.":"The selector rejects this lift.");get("context").textContent="At matched precision, shifts by a multiple of 289 preserve both the selector and the class. Try 1, then 289.";}
+}
+const add=(x,y)=>[mod(x[0]+y[0]),mod(x[1]+y[1])],scale=(n,x)=>[mod(n*x[0]),mod(n*x[1])];
+const mul=(x,y)=>[mod(x[0]*y[0]-x[1]*y[1]),mod(x[0]*y[1]+x[1]*y[0]-x[1]*y[1])];
+function inverse(x){const norm=mod(x[0]*x[0]-x[0]*x[1]+x[1]*x[1]);let inv=1;while(inv<289&&mod(inv*norm)!==1)inv++;if(inv===289)throw Error("The eigenvalue offset must be a unit.");return scale(inv,[x[0]-x[1],-x[1]]);}
+function fmt(x){if(!x[1])return String(x[0]);const t=x[1]===1?"T":x[1]+"T";return x[0]?x[0]+" + "+t:t;}
+function show(id,x){get(id).textContent=fmt(x);get(id).dataset.value=x.join(",");}
+function kernel(x){if(!x[0]&&!x[1])return 2;if(x.every(n=>n%17===0))return 1;return 0;}
+function pair(){
+ const d=Number(get("digit").value),n=integer("offset",288),choice=get("slope").value;get("custom").hidden=choice!=="custom";if(n===null)return;
+ const roots=[[105,75],[30,214]].map(z=>add(z,[-n,0]));
+ let s;if(choice==="custom"){const a=integer("ca",288),b=integer("cb",288);if(a===null||b===null)return;s=[a,b];}
+ else if(choice==="plus"||choice==="near"||choice==="minus"){s=scale(-d,inverse(roots[choice==="minus"?1:0]));if(choice==="near")s=add(s,[17,0]);}
+ else{s=[Number(choice),0];}
+ show("givenSlope",s);const descriptions=["Only zero survives.","Multiples of 17 survive.","Every coordinate survives."],modes=roots.map(z=>add([d,0],mul(s,z)));
+ modes.forEach((z,i)=>{show("m"+i,z);get("k"+i).textContent=descriptions[kernel(z)];});
+ const types=modes.map(kernel);get("pairVerdict").dataset.kinds=types.join(",");
+ get("pairVerdict").textContent=types.includes(2)?"One whole eigenline satisfies both local equations.":types.includes(1)?"A nonzero multiple of 17 can satisfy both equations in one mode.":"Together the two equations force both coordinates to zero.";
+}
+for(const id of ["shift","rule"])get(id).addEventListener("input",lift);
+for(const id of ["digit","offset","slope","ca","cb"])get(id).addEventListener("input",pair);
+lift();pair();
+</script></body></html>
