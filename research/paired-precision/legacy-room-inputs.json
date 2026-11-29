@@ -1,0 +1,16 @@
+{
+  "CubicExistence": {
+    "folder": "older-cubic",
+    "name": "hcard",
+    "original_sha256": "5ba4fe31049029e8d4d0a574497f4822fa875197a511dae44a7be228c37cc178",
+    "old_line": "    simpa [addVal_pow, nsmul_eq_mul, \u2190 mul_assoc, show (2 : \u2115\u221e)*2 = 4 by norm_num] using hcard",
+    "new_line": "    exact Hearthline.PairedTilting.earlier_room O hcard"
+  },
+  "NamedDatum": {
+    "folder": "local-artin-readings",
+    "name": "card",
+    "original_sha256": "928207746ce7ce75e39b9aee4f15cc2b70e28f240a973d0ace0b7f3af461aa03",
+    "old_line": "    simpa [addVal_pow,nsmul_eq_mul,\u2190mul_assoc, show (2 : \u2115\u221e)*2=4 by norm_num] using card",
+    "new_line": "    exact Hearthline.PairedTilting.earlier_room O card"
+  }
+}

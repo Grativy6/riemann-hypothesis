@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which slopes can we keep? · Hearthline</title>
+<style>
+:root{color-scheme:light;--ink:#173e35;--muted:#4c655b;--green:#135b46;--paper:#f7f4e9;--panel:#fffdf6;--line:#b5c5b8;--rust:#91441d;--fade:#e2eadf;--warm:#f5e5d5}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.52 "Atkinson Hyperlegible Next","Segoe UI",sans-serif}
+main{max-width:1000px;margin:auto;padding:clamp(16px,5vw,52px)}h1,h2,h3,p{margin:0}h1,h2,.big{font-family:"STIX Two Text",Georgia,serif;font-weight:500;letter-spacing:-.035em}h1{font-size:clamp(35px,6vw,61px);line-height:1.07}
+h2{font-size:clamp(24px,4vw,35px);line-height:1.17}.intro,.hint{margin-top:9px;max-width:73ch}.muted,.hint,footer{color:var(--muted);font-size:.9rem}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;border-bottom:1px solid var(--line);padding-bottom:11px}button,select,input{font:inherit;color:inherit;border:1px solid #86998b;background:var(--panel);border-radius:4px}
+button{padding:8px 13px;cursor:pointer}button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #d98138;outline-offset:2px}section{padding-top:20px}[hidden]{display:none!important}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.controls label{display:grid;gap:4px;font-size:.88rem;font-weight:650}select,input{min-width:0;width:100%;padding:7px 9px;font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.card{padding:11px 13px;border:1px solid var(--line);background:var(--panel);border-radius:5px}.big{font-size:clamp(24px,3.5vw,35px);line-height:1.2;overflow-wrap:anywhere;margin-top:3px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:14px 0 7px;table-layout:fixed}th,td{text-align:center;border:1px solid var(--line);padding:4px 1px}th:first-child{width:56px}thead th{font-size:.84rem;color:var(--muted);font-weight:600}tbody th{background:var(--panel)}tbody tr.pairEnd{border-bottom:3px solid #9cae9f}
+td{background:var(--fade);color:#395c48}td.blocked{background:var(--warm);color:var(--rust);font-weight:bold}td.zero{background:#eeede4;color:#65716a}.smallbtn{width:100%;padding:3px 0;border:0;background:transparent;color:inherit}.chosen{box-shadow:inset 0 0 0 2px var(--green)}
+.result{border-left:3px solid var(--green);background:var(--fade);padding:9px 13px;margin-top:11px}.result.warn{border-color:var(--rust);background:var(--warm)}
+.readings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:13px 0}.readings strong{display:block;margin-top:6px}.wide{grid-column:1/-1}a{color:#185e76;text-underline-offset:2px}
+footer{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}@media(max-width:580px){.controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stats{gap:5px}.card{padding:8px}.stats .muted{font-size:.8rem}table{font-size:.85rem}th:first-child{width:40px}td{padding:3px 0}}
+</style></head><body><main>
+<header><h1>Which slopes can we keep?</h1><p class="intro">A slope must work at every precision. Try the smaller counting allowance, then compare the two primes that motivated the test.</p></header>
+<nav aria-label="Experiments"><button type="button" id="levelBtn" aria-controls="levels" aria-pressed="true">Pair the precision levels</button><button type="button" id="primeBtn" aria-controls="primes" aria-pressed="false">Compare the two primes</button></nav>
+<section id="levels"><h2>Two adjacent levels can share one list</h2><p class="hint">These finite modules attain the bound. A cross rules out a residue at that level. Select a column to trace the same slope through the whole tower.</p>
+<div class="controls"><label>Precision levels<select id="depth"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option></select></label><label>Readings per level<select id="rank"><option>1</option><option selected>2</option></select></label><label>Residue field size<select id="field"><option selected>7</option><option>11</option></select></label></div>
+<div class="stats"><div class="card"><div class="muted">Separate allowance</div><div class="big" id="separate"></div></div><div class="card"><div class="muted">Paired allowance</div><div class="big" id="paired"></div></div><div class="card"><div class="muted">Usable unit residues</div><div class="big" id="usable"></div></div></div>
+<table aria-label="Residues ruled out at each precision" id="grid"></table>
+<div class="muted">A dot marks an available residue. Zero is outside the unit choices. Thicker borders separate pairs of levels.</div>
+<p class="result" id="levelResult" aria-live="polite"></p></section>
+<section id="primes" hidden><h2>Carry the same direction to each prime</h2>
+<p class="hint">The two readings use the same coordinates modulo 17. A direction is a line through the origin. A matrix preserves that line when its output stays on the line, including at zero.</p>
+<div class="controls"><label class="wide">Input direction<select id="direction"><option value="second">Second prime’s only invariant line</option><option value="first0">First prime’s first invariant line</option><option value="first1">First prime’s other invariant line</option><option value="vertical">Vertical line</option><option value="custom">Enter y for the vector (1, y)</option></select></label>
+<label class="custom" hidden>Constant part of y<input id="a" type="number" min="0" max="16" step="1" value="1"></label><label class="custom" hidden>T part of y<input id="b" type="number" min="0" max="16" step="1" value="0"></label>
+<label>First diagonal offset<input id="n" type="number" min="0" max="16" step="1" value="0"></label><label>Second diagonal offset<input id="m" type="number" min="0" max="16" step="1" value="0"></label></div>
+<p>Input vector <strong id="vector"></strong></p>
+<div class="readings"><div class="card"><div class="muted">At 2,869,771</div><div class="big" id="firstValue"></div><strong id="firstFlag"></strong></div><div class="card"><div class="muted">At 12,622,943</div><div class="big" id="secondValue"></div><strong id="secondFlag"></strong></div></div>
+<p class="result" id="primeResult" aria-live="polite"></p><p class="hint">The symbol T satisfies T² + T + 1 = 0. There are 290 lines over this residue field. At precision 289, the difference between the two orders of multiplication has determinant 50, with inverse 237. Changing the diagonal offsets preserves that calculation.</p>
+</section>
+<footer>Chris Pang and Hearthline · <a href="paired-precision.md">Pencil proof, full-module result and finite models</a></footer>
+</main><script>
+"use strict";
+const el=id=>document.getElementById(id);
+const mod=(x,p)=>(x%p+p)%p;
+let picked=1;
+function show(which){for(const [panel,btn] of [["levels","levelBtn"],["primes","primeBtn"]]){el(panel).hidden=which!==panel;el(btn).setAttribute("aria-pressed",String(which===panel));}}
+el("levelBtn").addEventListener("click",()=>show("levels"));el("primeBtn").addEventListener("click",()=>show("primes"));
+function badAt(depth,r,m){
+  const groups=Math.ceil(depth/2),heights=Array.from({length:groups},(_,i)=>Math.max(0,Math.min(i+1,m-i)));
+  const peak=Math.max(...heights),positions=heights.map((height,i)=>height===peak?i:-1).filter(i=>i>=0);
+  return positions.length===1&&peak>0?Array.from({length:r},(_,i)=>positions[0]*r+i+1):[];
+}
+function cell(tag,txt){const c=document.createElement(tag);c.textContent=txt;return c;}
+function levels(){
+  const e=Number(el("depth").value),r=Number(el("rank").value),p=Number(el("field").value);
+  if(picked>=p)picked=1;
+  const bad=Array.from({length:e},(_,i)=>badAt(e,r,i+1)),all=new Set(bad.flat());
+  const available=Array.from({length:p-1},(_,i)=>i+1).filter(x=>!all.has(x));
+  el("separate").textContent=r*e;el("paired").textContent=r*Math.ceil(e/2);
+  el("usable").textContent=available.length+" of "+(p-1);el("usable").dataset.units=available.join(",");
+  const grid=el("grid");grid.textContent="";const header=grid.createTHead().insertRow();header.append(cell("th","Level"));
+  for(let x=0;x<p;x++){
+    const th=cell("th",""),button=cell("button",String(x));button.type="button";button.className="smallbtn";
+    button.setAttribute("aria-label","Trace residue "+x);button.setAttribute("aria-pressed",String(x===picked));
+    button.addEventListener("click",()=>{picked=x;levels();el("grid").tHead.rows[0].cells[x+1].firstChild.focus();});th.append(button);header.append(th);
+  }
+  const body=grid.createTBody();
+  for(let j=0;j<e;j++){
+    const tr=body.insertRow();if((j+1)%2===0)tr.className="pairEnd";tr.append(cell("th",String(j+1)));
+    tr.dataset.bad=bad[j].join(",");
+    for(let x=0;x<p;x++){const excluded=bad[j].includes(x),td=cell("td",excluded?"×":x===0?"—":"·");
+      td.className=(excluded?"blocked ":x===0?"zero ":"")+(x===picked?"chosen":"");tr.append(td);}
+  }
+  const blocked=bad.map((row,i)=>row.includes(picked)?i+1:0).filter(Boolean);
+  const msg=el("levelResult");msg.dataset.blocked=blocked.join(",");msg.classList.toggle("warn",picked===0||blocked.length>0);
+  msg.textContent=picked===0?"Residue 0 cannot supply the unit used for the descent.":blocked.length?
+    "Residue "+picked+" is excluded at "+(blocked.length===1?"level ":"levels ")+blocked.join(", ")+".":"Residue "+picked+" works at every displayed level.";
+  if(available.length===0)msg.textContent+=" Every unit is excluded somewhere.";
+}
+for(const id of ["depth","rank","field"])el(id).addEventListener("input",levels);
+const pair=(x,y)=>[mod(x,17),mod(y,17)];
+const plus=(x,y)=>pair(x[0]+y[0],x[1]+y[1]),minus=(x,y)=>pair(x[0]-y[0],x[1]-y[1]);
+const times=(x,y)=>pair(x[0]*y[0]-x[1]*y[1],x[0]*y[1]+x[1]*y[0]-x[1]*y[1]);
+const scale=(a,x)=>pair(a*x[0],a*x[1]);const zero=x=>x[0]===0&&x[1]===0;
+const print=x=>x[1]===0?String(x[0]):(x[0]?x[0]+" + ":"")+(x[1]===1?"":x[1])+"T";
+const display=v=>"("+v.map(print).join(", ")+")",valid=id=>el(id).value!==""&&el(id).validity.valid;
+function primes(){
+  const choice=el("direction").value;document.querySelectorAll(".custom").forEach(x=>x.hidden=choice!=="custom");
+  if(!["n","m",...(choice==="custom"?["a","b"]:[])].every(valid)){
+    for(const id of ["vector","firstValue","secondValue","firstFlag","secondFlag"])el(id).textContent="—";
+    el("primeResult").textContent="Enter whole numbers from 0 through 16.";return;
+  }
+  const ys={second:[7,0],first0:[15,4],first1:[11,13],custom:[Number(el("a").value),Number(el("b").value)]};
+  const v=choice==="vertical"?[[0,0],[1,0]]:[[1,0],ys[choice]];el("vector").textContent=display(v);
+  const matrices=[[[185,57],[206,239]],[[61,154],[155,126]]];
+  let stays=[];
+  for(let i=0;i<2;i++){
+    const tag=i===0?"first":"second",offset=Number(el(i===0?"n":"m").value);
+    const out=matrices[i].map(([a,b],j)=>minus(plus(scale(a,v[0]),scale(b,v[1])),scale(offset,v[j])));
+    const wedge=minus(times(v[0],out[1]),times(v[1],out[0]));stays.push(zero(wedge));
+    const node=el(tag+"Value");node.textContent=display(out);node.dataset.vector=JSON.stringify(out);
+    el(tag+"Flag").textContent=zero(wedge)?(out.every(zero)?"Maps this line to zero":"Preserves this line"):"Leaves this line";
+  }
+  const output=el("primeResult");output.dataset.flags=stays.map(Number).join(",");
+  if(choice==="second"&&Number(el("n").value)===0){
+    output.textContent="The first prime gives (6, 9). On the line (1, 7), the second coordinate would have to be 7 × 6 = 8 modulo 17. It misses by 1.";
+  }else{
+    output.textContent=stays[0]?"The second prime rejects both invariant directions of the first.":stays[1]?"The first prime rejects the second prime’s invariant direction.":"Neither matrix preserves the selected direction.";
+  }
+}
+for(const id of ["direction","a","b","n","m"])el(id).addEventListener("input",primes);
+levels();primes();
+</script></body></html>
