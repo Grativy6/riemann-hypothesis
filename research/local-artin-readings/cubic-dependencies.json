@@ -1,0 +1,10 @@
+{
+  "repository": "Grativy6/riemann-hypothesis",
+  "commit": "eb3fbbe4cb2873f84561126f7dc7810238089d73",
+  "directory": "research/cubic-selmer-residue",
+  "files": {
+    "CubicDatum.lean": "3f0406070d7447e345596e9fedd95c61750dbb586b3b0ede5fd357f325bcb3e9",
+    "CubicExistence.lean": "5ba4fe31049029e8d4d0a574497f4822fa875197a511dae44a7be228c37cc178",
+    "RankOneLocal.lean": "8c1e6e2b14b8f7b0ca0adc100def7d3fbc69fa804c4268c57219ea2f8048c82c"
+  }
+}

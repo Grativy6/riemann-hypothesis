@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>What can you read at 17?</title>
+<style>
+:root{color-scheme:light;--paper:#f5f0e4;--ink:#24382f;--quiet:#4c6155;--rule:#bcc3b1;--green:#225a43;--rust:#93402b;font:17px/1.48 "DM Sans",system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper)}main{max-width:1000px;margin:auto;padding:32px clamp(15px,5vw,54px) 48px}
+h1,h2{font-family:"Baskervville",Georgia,serif;font-weight:500;line-height:1.1}h1{font-size:clamp(40px,6.4vw,72px);letter-spacing:-.045em;margin:0 0 12px}h2{font-size:clamp(26px,3.3vw,37px);margin:0 0 12px}p{max-width:65ch;margin:6px 0 14px}section{border-top:1px solid var(--rule);padding-top:19px;margin-top:22px}.presets,.dials,.probes{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{cursor:pointer;background:transparent;border:1px solid var(--green);color:var(--green);border-radius:20px;font:inherit;font-size:.88rem;padding:5px 12px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ae760c;outline-offset:2px}
+.dials{align-items:stretch;margin:13px 0}.dials fieldset{display:flex;gap:14px;flex:1 1 290px;margin:0;min-width:0;background:#fffdf6;border:1px solid var(--rule);border-radius:5px;padding:8px 14px 13px}legend{padding:0 5px;font-size:1.2rem;font-family:"Baskervville",Georgia,serif}.dials label{flex:1;min-width:0}label{display:grid;gap:3px;font-size:.9rem}.probes{margin-bottom:13px}.probes label{display:flex;align-items:center;gap:8px}input,select{font:inherit;background:#fffdf6;color:var(--ink);border:1px solid #8b9c8e;border-radius:4px;padding:6px 8px;min-width:0}input{width:100%;font-family:"IBM Plex Mono",Consolas,monospace}.probes input{width:78px}.probes select{width:65px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}th,td{text-align:left;overflow-wrap:anywhere;padding:7px 8px;border-bottom:1px solid var(--rule)}th:first-child{width:38%}thead th{font-weight:500;color:var(--quiet)}tbody td:nth-child(2),tbody td:nth-child(3){font-family:"IBM Plex Mono",Consolas,monospace}tbody th{font-weight:550}td[data-agree="no"]{color:var(--rust);font-weight:650}td[data-agree="yes"]{color:var(--green)}#result{max-width:none;border-left:4px solid var(--green);background:#e3eadd;padding:10px 14px;margin:15px 0}#error{color:var(--rust)}.small{font-size:.9rem;color:var(--quiet)}a{color:var(--green)}[hidden]{display:none!important}
+@media(max-width:560px){main{padding-top:20px}.dials fieldset{flex-basis:100%}table{font-size:.84rem}td,th{padding:7px 3px}th:first-child{width:39%}.presets{gap:6px}.probes{gap:12px}}
+</style></head>
+<body><main><header><h1>What can you read at 17?</h1>
+<p>A nonzero 17-adic number has an order and a unit part. Enter two numbers as a power of 17 times an integer unit. See which measurements can tell them apart.</p></header>
+<section><h2>Choose two numbers</h2>
+<div class="presets"><button data-case="order">Hide six steps</button><button data-case="tame">Flip the sign</button><button data-case="wild">Try 1 and 18</button><button data-case="deep">Try 1 and 290</button></div>
+<div class="dials"><fieldset><legend>x = 17<sup>a</sup> × u</legend><label>Order a<input id="a" value="0"></label><label>Unit u<input id="u" value="1"></label></fieldset>
+<fieldset><legend>y = 17<sup>b</sup> × v</legend><label>Order b<input id="b" value="0"></label><label>Unit v<input id="v" value="18"></label></fieldset></div>
+<p class="small">Orders may be negative. A unit is any integer on this board that is indivisible by 17.</p></section>
+<section><h2>Read them</h2><div class="probes"><label>Character modulus n<input id="n" value="3"></label><label>Unit digits r<select id="r"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label></div>
+<p id="error" role="status" hidden>Use whole numbers, a positive character modulus and unit parts indivisible by 17.</p>
+<table><thead><tr><th>Measurement</th><th>x</th><th>y</th><th>Readings</th></tr></thead><tbody>
+<tr><th>Signed order mod n</th><td id="x0"></td><td id="y0"></td><td id="eq0"></td></tr>
+<tr><th>Unit mod 17</th><td id="x1"></td><td id="y1"></td><td id="eq1"></td></tr>
+<tr><th>First wild digit</th><td id="x2"></td><td id="y2"></td><td id="eq2"></td></tr>
+<tr><th id="digits-label">Unit mod 289</th><td id="x3"></td><td id="y3"></td><td id="eq3"></td></tr>
+</tbody></table>
+<p id="result" aria-live="polite"></p><p class="small">The order reading is −a mod n. The minus comes from sending a uniformizer to geometric Frobenius. For a unit u, the first wild digit is the remainder of (u¹⁶ − 1) / 17 modulo 17.</p></section>
+<section><h2>The full local symbol</h2><p>The characteristic-zero local Artin map distinguishes every pair of different local numbers. Any fixed number of unit digits can agree. Try 1 and 290, then add a third digit.</p><p class="small"><a href="README.md">Read the proof and its use in the community project</a>.</p></section>
+</main><script>
+const ids=["a","u","b","v","n"];
+const get=id=>document.getElementById(id);
+function mod(x,m){return (x%m+m)%m}
+function rows(d,u,n,power){
+  const unit=mod(u,289n);
+  return [mod(-d,n),mod(u,17n),(mod(unit**16n,289n)-1n)/17n,mod(u,power)];
+}
+function render(){
+  const inputs=ids.map(id=>get(id).value.trim());
+  let ok=inputs.every(s=>/^[+-]?\d+$/.test(s));
+  const [a,u,b,v,n]=ok?inputs.map(BigInt):Array(5).fill(0n);
+  ok=ok&&n>0n&&u%17n!==0n&&v%17n!==0n;
+  const power=17n**BigInt(get("r").value);get("digits-label").textContent="Unit mod "+power;
+  get("error").hidden=ok;
+  const left=ok?rows(a,u,n,power):[];const right=ok?rows(b,v,n,power):[];
+  let different=0;
+  for(let i=0;i<4;i++){
+    get("x"+i).textContent=ok?String(left[i]):"—";get("y"+i).textContent=ok?String(right[i]):"—";
+    const same=left[i]===right[i];
+    get("eq"+i).textContent=ok?(same?"Agree":"Differ"):"—";
+    get("eq"+i).dataset.agree=ok?(same?"yes":"no"):"";
+    if(!same)different++;
+  }
+  get("result").textContent=!ok?"Waiting for valid inputs.":(a===b&&u===v)?
+    "Both inputs are the same local number. Their full local symbols agree.":different===0?
+    "All four readings agree. The two inputs are different, so their full local symbols still differ.":
+    "These two local numbers differ. At least one displayed measurement already distinguishes them.";
+}
+for(const id of ids)get(id).addEventListener("input",render);
+get("r").addEventListener("change",render);
+const presets={order:[0,1,6,1],tame:[0,1,0,-1],wild:[0,1,0,18],deep:[0,1,0,290]};
+for(const btn of document.querySelectorAll("[data-case]")){
+ btn.addEventListener("click",()=>{presets[btn.dataset.case].forEach((v,i)=>get(ids[i]).value=String(v));get("n").value="3";get("r").value="2";render()});
+}
+render();
+</script></body></html>
