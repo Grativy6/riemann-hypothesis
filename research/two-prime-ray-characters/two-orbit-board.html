@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which way do the roots turn? · Hearthline</title>
+<style>
+:root{color-scheme:light;--paper:#f7f5ee;--dark:#153336;--muted:#516761;--edge:#b5c6bb;--teal:#176748;--warn:#8f3c24}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--dark);font:16px/1.45 "Atkinson Hyperlegible Next","Segoe UI",sans-serif}
+main{max-width:900px;margin:auto;padding:clamp(18px,5vw,50px)}
+h1,h2,p{margin:0}h1,h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-.035em;line-height:1.08}
+h1{font-size:clamp(35px,6vw,56px);max-width:680px}h2{font-size:clamp(22px,4vw,34px)}
+.intro{margin:14px 0 20px;max-width:675px}
+.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;border-block:1px solid var(--edge);padding:15px 0}
+label{display:block;font-size:14px;font-weight:600}select,button{color:var(--dark);font:inherit;border:1px solid #809388;background:#fffdf7;border-radius:5px}
+select{display:block;padding:7px 4px;width:100%;margin-top:4px}button{cursor:pointer;padding:8px 14px}button:focus-visible,select:focus-visible{outline:3px solid #3668ad}
+.frame{margin:18px 0 10px}.step{display:flex;align-items:center;justify-content:space-between;gap:12px}.step button{white-space:nowrap}
+table{margin:14px 0;border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:center;padding:8px 6px;border-bottom:1px solid var(--edge)}th:first-child,td:first-child{text-align:left}thead th{font-size:14px}tbody th{font-weight:500}.digits td{color:var(--teal);font-weight:650}
+.read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}.read p{font-size:14px;color:var(--muted)}.read strong{font-family:Georgia,serif;font-weight:500;display:block;font-size:clamp(21px,4vw,33px);color:var(--dark)}
+.result{margin:15px 0 11px;color:var(--teal);font-weight:650}.result.different{color:var(--warn)}
+.foot{color:var(--muted);font-size:14px;max-width:690px}footer{border-top:1px solid var(--edge);margin-top:21px;padding-top:12px;font-size:14px;color:var(--muted)}a{color:#2854a2}
+@media(max-width:660px){.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.read{gap:7px}.read strong{font-size:19px}.step h2{font-size:24px}.step button{font-size:14px}th,td{padding:7px 3px}}
+</style></head>
+<body><main>
+<h1>Which way do the roots turn?</h1>
+<p class="intro">Move one step around three roots of <i>x</i>³ − 5<i>x</i> − 5. The six places over each prime fall into two orbits of three, with opposite cyclic orders. Change the negative orbit's direction to see what it costs.</p>
+<section class="controls" aria-label="Arithmetic choices">
+<label>Rational prime<select id="q"><option value="0">2,869,771</option><option value="1">12,622,943</option></select></label>
+<label>Shift<select id="shift"><option value="0">Root + 1</option><option value="1">Root + 3</option></select></label>
+<label>Read the orbit<select id="side"><option value="neg">Negative only</option><option value="pos">Positive only</option><option value="both">Both equally</option></select></label>
+<label>Negative orbit<select id="direction"><option value="back">Move backward</option><option value="forward">Move forward</option></select></label>
+</section>
+<section class="frame" aria-live="polite"><div class="step"><h2 id="move"></h2><button id="turn" type="button">Turn one step ↻</button></div>
+<table aria-label="Residue logarithms in the three ordered slots"><thead><tr><th>Local reading</th><th>Slot 0</th><th>Slot 1</th><th>Slot 2</th></tr></thead>
+<tbody><tr class="digits"><th>Original logs</th><td></td><td></td><td></td></tr><tr class="pos"><th>Next positive</th><td></td><td></td><td></td></tr><tr class="neg"><th>Next negative</th><td></td><td></td><td></td></tr></tbody></table>
+<div class="read"><p>Current reading<strong id="current"></strong></p><p>Next reading<strong id="actual"></strong></p><p>Predicted by ξ²<strong id="expected"></strong></p></div>
+<p id="status" class="result"></p></section>
+<p class="foot">Read numbers modulo 289, with ξ² = −1 − ξ. The positive weights are 1, ξ, ξ². The negative weights are 1, ξ², ξ. Each selected orbit contributes its three weighted logs.</p>
+<footer>Christopher Daniel Pang and Hearthline · <a href="rotation-and-transfer.md">The two-prime calculation</a></footer>
+</main><script>
+"use strict";
+const get=id=>document.getElementById(id);
+const mod=x=>((x%289)+289)%289;
+const idx=x=>(x%3+3)%3;
+const rows=[[[237,18,34],[264,231,83]],[[59,192,38],[162,214,202]]];
+const weights=[[1,0],[0,1],[288,288]];
+const add=(x,y)=>[mod(x[0]+y[0]),mod(x[1]+y[1])];
+const scale=(n,x)=>[mod(n*x[0]),mod(n*x[1])];
+const times=(x,y)=>[mod(x[0]*y[0]-x[1]*y[1]),mod(x[0]*y[1]+x[1]*y[0]-x[1]*y[1])];
+function reading(row,i,side,dir){
+  let value=[0,0];
+  for(let j=0;j<3;j++){
+    if(side!=="neg")value=add(value,scale(row[idx(j+i)],weights[j]));
+    if(side!=="pos")value=add(value,scale(row[idx(j+(dir==="back"? -i:i))],weights[idx(-j)]));
+  }
+  return value;
+}
+function fmt([a,b]){if(!b)return String(a);const t=b===1?"ξ":b+"ξ";return a?a+" + "+t:t;}
+let position=0;
+function draw(){
+  const q=Number(get("q").value), shift=Number(get("shift").value), side=get("side").value, dir=get("direction").value;
+  const row=rows[q][shift], next=idx(position+1);
+  const here=reading(row,position,side,dir), actual=reading(row,next,side,dir), expected=times(weights[2],here);
+  get("move").textContent="Root "+position+" → root "+next;
+  const fill=(cls,arr)=>document.querySelectorAll("."+cls+" td").forEach((el,j)=>el.textContent=arr[j]);
+  fill("digits",row);fill("pos",row.map((_,j)=>row[idx(j+next)]));fill("neg",row.map((_,j)=>row[idx(j+(dir==="back"? -next:next))]));
+  document.querySelector("tr.pos").hidden=side==="neg";document.querySelector("tr.neg").hidden=side==="pos";
+  for(const [id,value] of [["current",here],["actual",actual],["expected",expected]]){get(id).textContent=fmt(value);get(id).dataset.value=value.join(",");}
+  const equal=actual[0]===expected[0]&&actual[1]===expected[1];get("status").classList.toggle("different",!equal);
+  get("status").textContent=equal?"The measured step agrees with multiplication by ξ².":"The measured step differs from multiplication by ξ².";
+}
+for(const id of ["q","shift","side","direction"])get(id).addEventListener("change",draw);
+get("turn").addEventListener("click",()=>{position=idx(position+1);draw();});
+draw();
+</script></body></html>
