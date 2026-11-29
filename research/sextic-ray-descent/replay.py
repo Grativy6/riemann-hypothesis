@@ -14,6 +14,8 @@ PARENTS = [HERE.parent / name for name in ("local-artin-readings", "selmer-bound
 MODULES = """
 SexticField IdealOrbit SexticNorms SeventeenDescent CubeExtension
 NamedRayCriterion PairRay NormalizedDetection TwoGlobalUnits FiveTests
+UnitMatrix137 UnitLifting RootsAt137 Evaluation137
+PadicReading137 NamedReadings137 UnitQuotient FiveExplicitTests
 """.split()
 THEOREMS = """
 New.Selmer.ClassTransfer.Sextic.degree_over_quadratic
@@ -58,6 +60,29 @@ New.Selmer.ClassTransfer.Sextic.five_generators
 New.Selmer.ClassTransfer.Sextic.torsion_unit_order
 New.Selmer.ClassTransfer.Sextic.test_five
 New.Selmer.ClassTransfer.Sextic.pair_ray_iff_five
+New.Selmer.ClassTransfer.Sextic.UnitTest.residue_roots
+New.Selmer.ClassTransfer.Sextic.UnitTest.order_test
+New.Selmer.ClassTransfer.Sextic.UnitTest.readings_at_roots
+New.Selmer.ClassTransfer.Sextic.UnitTest.left_inverse
+New.Selmer.ClassTransfer.Sextic.UnitTest.independent
+New.Selmer.ClassTransfer.Sextic.UnitTest.test_at_all_levels
+New.Selmer.ClassTransfer.Sextic.UnitTest.lifted_root
+New.Selmer.ClassTransfer.Sextic.UnitTest.reduction_lift
+New.Selmer.ClassTransfer.Sextic.UnitTest.lift_injective
+New.Selmer.ClassTransfer.Sextic.UnitTest.root_of_lift
+New.Selmer.ClassTransfer.Sextic.UnitTest.padic_splits
+New.Selmer.ClassTransfer.Sextic.UnitTest.realise
+New.Selmer.ClassTransfer.Sextic.UnitTest.read_unit
+New.Selmer.ClassTransfer.Sextic.UnitTest.powerReading_of_unit
+New.Selmer.ClassTransfer.Sextic.UnitTest.measurements
+New.Selmer.ClassTransfer.Sextic.UnitTest.omission_value
+New.Selmer.ClassTransfer.Sextic.UnitTest.quotient_exponent
+New.Selmer.ClassTransfer.Sextic.UnitTest.quotient_covered
+New.Selmer.ClassTransfer.Sextic.UnitTest.test_independent_units
+New.Selmer.ClassTransfer.Sextic.UnitTest.explicit_independent
+New.Selmer.ClassTransfer.Sextic.UnitTest.explicit_five_span
+New.Selmer.ClassTransfer.Sextic.UnitTest.pair_ray_iff_explicit
+New.Selmer.ClassTransfer.Sextic.UnitTest.pair_ray_iff_two_of_rotation
 """.split()
 
 
@@ -130,6 +155,7 @@ def compile_inside(output, older):
             raise ValueError(name + " uses " + str(actual))
     print(report, end="", flush=True)
     subprocess.run([sys.executable, "-B", str(HERE / "reading_counts.py")], check=True)
+    subprocess.run([sys.executable, "-B", str(HERE / "unit_matrix.py")], check=True)
     print(f"Built {len(MODULES)} new modules and {len(ordered)-len(MODULES)} earlier modules. "
           f"Read the assumptions of {len(THEOREMS)} declarations.")
 
