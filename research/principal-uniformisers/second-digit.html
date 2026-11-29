@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The digit after division · Hearthline</title>
+<style>
+:root{color-scheme:light;--paper:#f7f5ee;--ink:#143334;--muted:#4c6662;--line:#afc4ba;--green:#176447;--red:#8b3b23}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible Next","Segoe UI",sans-serif}main{max-width:900px;margin:auto;padding:clamp(18px,5vw,52px)}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Georgia,serif;line-height:1.12;font-weight:500;letter-spacing:-.035em}h1{font-size:clamp(35px,6vw,58px)}.intro{max-width:710px;margin:15px 0 20px}.controls{display:grid;grid-template-columns:1fr .85fr 1.45fr;gap:12px;border-block:1px solid var(--line);padding:14px 0}
+label{font-size:14px;font-weight:650}select{display:block;width:100%;margin-top:4px;padding:7px;border:1px solid #82968c;border-radius:5px;font:inherit;background:#fffdf8;color:var(--ink)}
+select:focus-visible,button:focus-visible{outline:3px solid #2965ac}.poly{font-family:Georgia,serif;font-size:clamp(19px,3vw,27px);margin:19px 0 14px}.panes{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}.pane{padding:16px 19px;background:#f5f0e7}.pane+div{border-left:1px solid var(--line);background:#edf3ea}.pane h2{font-size:clamp(22px,3vw,31px);margin-bottom:9px}
+dl{margin:0;display:grid;gap:7px}dt{font-size:13px;color:var(--muted)}dd{font-variant-numeric:tabular-nums;margin:0;overflow-wrap:anywhere}dd.large{font:clamp(20px,3vw,32px) Georgia,serif}.pane:last-child dd.large{color:var(--green)}.line{border-top:1px solid var(--line);margin-top:9px;padding-top:9px}
+#carry{margin-top:15px;font-weight:600}.note,footer{color:var(--muted);font-size:14px}.note{margin-top:7px}footer{border-top:1px solid var(--line);padding-top:14px;margin-top:20px}a{color:#2353a4}
+@media(max-width:630px){.controls{grid-template-columns:1fr 1fr}.controls label:last-child{grid-column:1/-1}.pane{padding:12px 9px}.pane h2{font-size:21px}.poly{font-size:19px}.panes{align-items:stretch}dl{gap:6px}dd{font-size:14px}}
+</style></head><body><main>
+<h1>The digit after division</h1><p class="intro">Both root representatives make the principal element divisible by the selected prime. Divide once and compare the unit that remains. Only the lift on the right solves the cubic modulo the prime squared.</p>
+<div class="controls">
+<label>Rational prime<select id="site"><option value="0">2,869,771</option><option value="1">12,622,943</option></select></label>
+<label>Marked root<select id="which"><option value="0">First</option><option value="1">Second</option><option value="2">Third</option></select></label>
+<label>Read the final row as<select id="sign"><option value="1">Artin value of the prime pair</option><option value="-1">Sum on arithmetic Frobenius lifts</option></select></label></div>
+<p class="poly" id="poly"></p><section class="panes" aria-live="polite">
+<div class="pane"><h2>First digit alone</h2><dl><div><dt>Root representative</dt><dd id="root0"></dd></div><div><dt>Residue after dividing by the prime</dt><dd id="unit0"></dd></div><div><dt>Logarithm modulo 289</dt><dd class="large" id="log0"></dd></div><div class="line"><dt>Resulting coefficient pair</dt><dd class="large" id="pair0"></dd></div></dl></div>
+<div class="pane"><h2>Lifted root</h2><dl><div><dt>Root representative</dt><dd id="root1"></dd></div><div><dt>Residue after dividing by the prime</dt><dd id="unit1"></dd></div><div><dt>Logarithm modulo 289</dt><dd class="large" id="log1"></dd></div><div class="line"><dt>Resulting coefficient pair</dt><dd class="large" id="pair1"></dd></div></dl></div></section>
+<p id="carry"></p><p class="note">The coefficient pair multiplies the two first-prime measurements Z and W. Changing the root precision changes only the marked unit digit in this comparison. Arithmetic Frobenius uses the opposite sign for the lifts selected by the local Artin symbol.</p>
+<footer>Christopher Daniel Pang and Hearthline · <a href="principal-readings.md">Pencil proof and all six rows</a></footer>
+</main><script>
+"use strict";
+const Q=[2869771n,12622943n], G=[2n,5n], R=[[67903n,387238n,2414630n],[6468336n,7763401n,11014149n]];
+const P=[[[51n,-34n,26n],[-276n,-126n,59n],[164n,-102n,11n]],[[-283n,-4n,111n],[247n,115n,23n],[-272n,-88n,1n]]];
+const T=[[257n,51n],[95n,254n]];
+const get=id=>document.getElementById(id), mod=(a,m)=>(a%m+m)%m;
+function power(a,n,m){let y=1n;for(a=mod(a,m);n>0n;n/=2n){if(n%2n)y=y*a%m;a=a*a%m;}return y}
+function lift(q,r){const d=mod(3n*r*r-5n,q), slope=mod(-(r*r*r-5n*r-5n)/q*power(d,q-2n,q),q);return r+q*slope;}
+function evalPoly([a,b,c],x){return a+x*(b+c*x)}
+function charTable(q,g){const z=power(g,(q-1n)/289n,q),tab=new Map();let k=1n;for(let i=0n;i<289n;i++){tab.set(k,i);k=k*z%q}return tab}
+const tables=Q.map((q,i)=>charTable(q,G[i]));
+function log(t,u){return tables[t].get(power(u,(Q[t]-1n)/289n,Q[t]))}
+function row(s,i,full){let marker;const data=R.map((roots,t)=>roots.map((r,j)=>{
+ const q=Q[t],hit=s===t&&i===j,x=full||!hit?lift(q,r):r;
+ const a=evalPoly(P[s][i],x),unit=mod(hit?a/q:a,q),digit=log(t,unit);
+ if(hit)marker={root:x,unit,digit};return digit;}));
+ const [[a,b,c],[d,e,f]]=data;
+ return {...marker,pair:[0,1].map(k=>mod(-(k===0?a-c:b-c)-(d-f)*T[0][k]-(e-f)*T[1][k],289n))};}
+function number(x){return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+function polyString([a,b,c]){return a.toString()+(b<0n?" − ":" + ")+(b<0n?-b:b).toString()+"r"+(c<0n?" − ":" + ")+(c<0n?-c:c).toString()+"r²";}
+function draw(){const s=Number(get("site").value),i=Number(get("which").value),sgn=BigInt(get("sign").value);const values=[row(s,i,false),row(s,i,true)];
+ get("poly").textContent="Principal element  "+polyString(P[s][i]);
+ values.forEach((v,j)=>{for(const [name,n] of [["root",v.root],["unit",v.unit],["log",v.digit]]){const el=get(name+j);el.textContent=number(n);el.dataset.value=String(n);}
+ const pair=v.pair.map(x=>mod(sgn*x,289n));get("pair"+j).textContent="("+pair.join(", ")+")";get("pair"+j).dataset.value=pair.join(",");});
+ get("carry").textContent="The second root digit adds "+number(mod(values[1].unit-values[0].unit,Q[s]))+" to the unit residue modulo "+number(Q[s])+".";
+}
+for(const id of ["site","which","sign"])get(id).addEventListener("change",draw);draw();
+</script></body></html>
