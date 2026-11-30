@@ -364,6 +364,16 @@ def map (f : R →+* S) (hf : ∀ x : R, f (star x) = star (f x) := by simp) {J 
     rw [star_eq_conjTranspose, ← h, ← map_conjTranspose_mul_mul f hf, ← star_eq_conjTranspose,
       mem_unitaryGroupOf_iff.mp g.prop]
 
+/-- A matrix preserves the source form if its image under an injective star-preserving map is
+unitary for the image form. -/
+lemma gram_eq_of_map_eq {f : R →+* S} (hf : ∀ x : R, f (star x) = star (f x))
+    (hinj : Injective f) {J : Matrix n n R} {J' : Matrix n n S} (hJ : J.map f = J')
+    {g : U J'} {M : Matrix n n R} (hM : M.map f = (g : Matrix n n S)) : Mᴴ * J * M = J := by
+  apply Matrix.map_injective hinj
+  change (Mᴴ * J * M).map f = J.map f
+  rw [map_conjTranspose_mul_mul f hf, hM, hJ, ← star_eq_conjTranspose,
+    mem_unitaryGroupOf_iff.mp g.prop]
+
 /-- Let `f : R → S` be an injective ring map that commutes with the involutions and carries the
 invertible n × n matrix `J` over `R` to `J'`. An element `g` of the unitary group `U J'` whose
 matrix is the image under `f` of a matrix `M` over `R` is the image of an element of `U J` with
@@ -372,12 +382,9 @@ lemma mem_range_map {f : R →+* S} (hf_star : ∀ x : R, f (star x) = star (f x
     (hf_inj : Injective f) {J : Matrix n n R} (hJ : IsUnit J) {J' : Matrix n n S}
     (hJ_map : J.map f = J') {g : U J'} {M : Matrix n n R}
     (hM_map : M.map f = (g : Matrix n n S)) :
-    ∃ k : U J, (k : Matrix n n R) = M ∧ map f hf_star hJ_map k = g := by
-  -- `M` preserves `J` because its image under the injective map `f` preserves `J'`.
-  have h_form : (Mᴴ * J * M).map f = J.map f := by
-    rw [map_conjTranspose_mul_mul f hf_star, hM_map, hJ_map, ← star_eq_conjTranspose,
-      mem_unitaryGroupOf_iff.mp g.prop]
-  exact ⟨of hJ M (map_injective hf_inj h_form), rfl, Subtype.ext (Units.ext hM_map)⟩
+    ∃ k : U J, (k : Matrix n n R) = M ∧ map f hf_star hJ_map k = g :=
+  ⟨of hJ M (gram_eq_of_map_eq hf_star hf_inj hJ_map hM_map),
+    rfl, Subtype.ext (Units.ext hM_map)⟩
 
 /-- A unitary matrix descends along an injective star-preserving map when each entry descends. -/
 lemma exists_map_eq_of_entries {f : R →+* S} (hf : ∀ x : R, f (star x) = star (f x))

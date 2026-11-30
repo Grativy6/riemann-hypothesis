@@ -536,11 +536,10 @@ image of a unitary matrix over the ring `Ô E` of integral finite adeles. -/
 lemma exists_map_eq_of_mem_latticeStabilizer {k : S.GFin} (hk : k ∈ S.latticeStabilizer) :
     ∃ g : (S.latticeMiddle (Ô E)).G,
       U.map (Ô E).subtype coe_star_Ô (S.map_splitGram_latticeMiddle (Ô E).subtype) g = k := by
-  obtain ⟨k₀, hk₀⟩ :
-      ∃ k₀ : GL 𝔰.BesselIndex (Ô E), GeneralLinearGroup.map (Ô E).subtype k₀ = k := hk
-  obtain ⟨g, -, hg⟩ := U.mem_range_map coe_star_Ô (Ô E).subtype_injective isUnit
-    (S.map_splitGram_latticeMiddle (Ô E).subtype) (congrArg Units.val hk₀)
-  exact ⟨g, hg⟩
+  obtain ⟨g, hg⟩ := hk
+  refine ⟨⟨g, mem_unitaryGroupOf_iff.2 ?_⟩, Subtype.ext hg⟩
+  exact U.gram_eq_of_map_eq coe_star_Ô (Ô E).subtype_injective
+    (S.map_splitGram_latticeMiddle (Ô E).subtype) (g := k) (congrArg Units.val hg)
 
 /-- Let `k` be an integral finite adelic isometry, `i : Fin 2`, `w` a place in `S.chosenPlaces i`
 and `b` a Boolean. The image of `k` under `S.reduceAboveM (⟨i, w⟩, b)`, applied entrywise by
