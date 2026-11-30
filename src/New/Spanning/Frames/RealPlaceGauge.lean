@@ -500,18 +500,16 @@ lemma RealPlaceSizes.groupMeasure_eq_haarRatio_smul (hF : RealPlaceSizes 𝔰 ρ
 ratio of volumes of unitary groups. -/
 lemma RealPlaceSizes.haarRatio_le (hF : RealPlaceSizes 𝔰 ρ s b) :
     hF.haarRatio ≤ ENNReal.ofReal (volU 𝔰.r / volU 𝔰.k) := by
-  -- Haar measure is invariant under inversion. Compare the measures of a ball.
+  -- Haar measure is invariant under inversion. Compare on an open set of finite mass.
   have h_inv : hF.complexData.groupMeasure.inv = hF.haarRatio • volume := by
     simp [hF.groupMeasure_eq_haarRatio_smul, Measure.inv, Measure.map_smul,
       measurable_inv.aemeasurable]
   have h_smul_le : hF.haarRatio • (volume : Measure 𝔰.G₁) ≤
       ENNReal.ofReal (volU 𝔰.r / volU 𝔰.k) • volume := h_inv.symm.trans_le hF.inv_groupMeasure_le
-  let B : Set 𝔰.G₁ := {g | ‖(g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ 2}
-  have hB_ne_zero : volume B ≠ 0 := measure_sublevel_ne_zero volume
-  have hB_ne_top : volume B ≠ ∞ := (isCompact_U_norm_le (J := 𝔰.J₁) 2).measure_ne_top
-  have h_le : hF.haarRatio * volume B ≤ ENNReal.ofReal (volU 𝔰.r / volU 𝔰.k) * volume B :=
-    h_smul_le B
-  exact (ENNReal.mul_le_mul_iff_left hB_ne_zero hB_ne_top).1 h_le
+  obtain ⟨B, hB_one, hB_open, hB_fin⟩ :=
+    (volume : Measure 𝔰.G₁).exists_isOpen_measure_lt_top 1
+  exact (ENNReal.mul_le_mul_iff_left (hB_open.measure_ne_zero _ ⟨1, hB_one⟩) hB_fin.ne).1
+    (h_smul_le B)
 
 open PlaceData Shape in
 /-- A measurable function invariant on the left under `besselU` has the same distribution
