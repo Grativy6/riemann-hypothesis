@@ -340,17 +340,23 @@ end Hom
 
 end LongExactSeq
 
-/-- In a long exact sequence, if all maps g : B m → C m with m < n are surjective, then
-f : A n → B n is injective. -/
-lemma LongExactSeq.f_injective_of_g_surjective (L : LongExactSeq)
-    (hg : ∀ m : ℕ, m < n → Surjective (L.g m)) : Function.Injective (L.f n) := by
+/-- Surjectivity of `g` in the preceding degree makes the connecting map zero, so `f` is
+injective in degree `n`. For `n = 0` the sequence already starts with an injection. -/
+lemma LongExactSeq.f_injective_of_g_surjective_prev (L : LongExactSeq)
+    (hg : ∀ m : ℕ, m + 1 = n → Surjective (L.g m)) : Function.Injective (L.f n) := by
   cases n with
   | zero => exact L.injective_f
   | succ m =>
     -- the kernel of `f` is the image of `δ`, which vanishes as `g` is onto
     refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
     obtain ⟨y, rfl⟩ := (L.exact_delta_f m x).1 hx
-    exact (L.exact_g_delta m y).2 (hg m m.lt_succ_self y)
+    exact (L.exact_g_delta m y).2 (hg m rfl y)
+
+/-- In a long exact sequence, if all maps g : B m → C m with m < n are surjective, then
+f : A n → B n is injective. -/
+lemma LongExactSeq.f_injective_of_g_surjective (L : LongExactSeq)
+    (hg : ∀ m : ℕ, m < n → Surjective (L.g m)) : Function.Injective (L.f n) :=
+  L.f_injective_of_g_surjective_prev fun m hm ↦ hg m (Nat.lt_of_succ_le hm.le)
 
 /-- The comparison map of c = (φ, β), with φ = c.functor : C' ⥤ C and β = c.coeffHom : φ ⋙ F → F',
 along α: N' → N∘φ sends a class x to α · (x∘φ) · β, where · is the composition of Ext classes and

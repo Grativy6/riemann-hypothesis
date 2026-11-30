@@ -331,24 +331,32 @@ lemma tensorPush_apply (f : M →ₗ[S] M') (x : H K (moduleCoeff (Φ ⋙ tensor
 lemma tensorPush_comp : tensorPush (g ∘ₗ f) z = tensorPush g (tensorPush f z) := by
   simp only [tensorPush_apply, tensorCoeffMap_comp, coeffMap_comp, push_comp]
 
+/-- Let M → M' → M'' → 0 be exact via f, g, with f ⊗ Φ(A) injective for every object A of C. The map
+`tensorPush f` in degree n is injective if H^m(K, M'' ⊗ Φ) vanishes in the preceding degree
+m + 1 = n. In degree zero there is no preceding degree. -/
+private lemma tensorPush_injective_of_prev (h_exact : Exact f g)
+    (h_surj : Surjective g) (h_inj : ∀ A : C, Function.Injective (f.rTensor (Φ A)))
+    (h_vanish : ∀ m, m + 1 = n → Subsingleton (H K (moduleCoeff (Φ ⋙ tensorWith S M'')) m)) :
+    Function.Injective (tensorPush (K := K) (Φ := Φ) (n := n) f) := by
+  -- The sequence of coefficients `0 → M ⊗ Φ → M' ⊗ Φ → M'' ⊗ Φ → 0` is short exact.
+  obtain ⟨_, h_short⟩ := shortExact_of_app
+    (α := whiskerRight (tensorCoeffMap Φ f) (forget₂ (ModuleCat S) Ab))
+    (g := whiskerRight (tensorCoeffMap Φ g) (forget₂ (ModuleCat S) Ab)) h_inj
+    (fun A ↦ rTensor_exact (Φ.obj A) h_exact h_surj) fun A ↦ rTensor_surjective (Φ.obj A) h_surj
+  -- Vanishing in the preceding degree makes the connecting map into this degree zero.
+  exact (LongExactSeq.covariant
+      (h_short.map_of_exact ((whiskeringRight C _ _).obj AddCommGrpCat.uliftFunctor))
+      K).f_injective_of_g_surjective_prev fun m hm x ↦ ⟨0, (h_vanish m hm).elim _ x⟩
+
 /-- Let M → M' → M'' → 0 be exact via f, g, with f ⊗ Φ(A) injective for every object A of C. If
 H^m(K, M'' ⊗ Φ) = 0 for all m < n, then classes z and y in H^n(K, M ⊗ Φ) with the same image under
 `tensorPush f` are equal. -/
 lemma eq_of_tensorPush_eq {y : H K (moduleCoeff (Φ ⋙ tensorWith S M)) n} (h_exact : Exact f g)
     (h_surj : Surjective g) (h_inj : ∀ A : C, Function.Injective (f.rTensor (Φ A)))
     (h_vanish : ∀ m < n, Subsingleton (H K (moduleCoeff (Φ ⋙ tensorWith S M'')) m)) :
-    tensorPush f z = tensorPush f y → z = y := by
-  -- The sequence of coefficients `0 → M ⊗ Φ → M' ⊗ Φ → M'' ⊗ Φ → 0` is short exact.
-  obtain ⟨_, h_short⟩ := shortExact_of_app
-    (α := whiskerRight (tensorCoeffMap Φ f) (forget₂ (ModuleCat S) Ab))
-    (g := whiskerRight (tensorCoeffMap Φ g) (forget₂ (ModuleCat S) Ab)) h_inj
-    (fun A ↦ rTensor_exact (Φ.obj A) h_exact h_surj) fun A ↦ rTensor_surjective (Φ.obj A) h_surj
-  -- In its long exact sequence the third terms vanish below degree `n`, so the first map is
-  -- injective in degree `n`.
-  intro h_eq
-  exact (LongExactSeq.covariant
-      (h_short.map_of_exact ((whiskeringRight C _ _).obj AddCommGrpCat.uliftFunctor))
-      K).f_injective_of_g_surjective (fun m hm x ↦ ⟨0, (h_vanish m hm).elim _ x⟩) h_eq
+    tensorPush f z = tensorPush f y → z = y :=
+  fun h ↦ tensorPush_injective_of_prev (n := n) h_exact h_surj h_inj
+    (fun m hm ↦ h_vanish m (Nat.lt_of_succ_le hm.le)) h
 
 open WidePushout in
 /-- Let S be an O^♭-algebra and φ: b → d a map of perfect S-algebras. On perfect S-algebras, the
@@ -723,11 +731,11 @@ def perfectAlgAlong {b d : PerfectAlg p S} (φ : b ⟶ d) : PerfectAlg p b.obj :
 
 /-- Let S be a perfect O^♭-algebra, φ: b → d a map of perfect S-algebras, a a perfect
 S-algebra, and z ≠ 0 a class in H^n(ℤ[h_b]/ℤ[im h_d], D ↦ a ⊗_S D ⊗ N ⊗ 𝔪)
-(`New.Variety.relFreeAbOfHom φ`). Suppose that these groups vanish in every degree m < n for every
-perfect S-algebra E in place of a. Then z stays nonzero (`New.Variety.tensorPush`) along some map
+(`New.Variety.relFreeAbOfHom φ`). For n = m + 1, suppose they vanish in degree m for every perfect
+S-algebra E in place of a. Then z stays nonzero (`New.Variety.tensorPush`) along some map
 ψ: a → B of S-algebras, B perfect, such that of any two images under ψ one divides the other. -/
 lemma exists_tensorPush_ne_zero_and_dvd_total [PerfectRing S p]
-    (h_below : ∀ m < n, ∀ E : PerfectAlg p S,
+    (h_prev : ∀ m, m + 1 = n → ∀ E : PerfectAlg p S,
       Subsingleton
         (H (relFreeAbOfHom φ) (moduleCoeff (perfectAlmostCoeff N ⋙ tensorWith S E.obj)) m))
     (hz : z ≠ 0) :
@@ -773,11 +781,12 @@ lemma exists_tensorPush_ne_zero_and_dvd_total [PerfectRing S p]
     rw [rTensor_tensor]
     exact (assoc ..).injective.comp (h_ten.comp (assoc ..).symm.injective)
   -- If the class died on both charts, it would die in `B₁ × B₂`, hence in `B` by
-  -- `eq_of_tensorPush_eq`.
+  -- injectivity of the tensor push to the product.
   have h_chart :
       tensorPush (i₂.comp ψ).toLinearMap z ≠ 0 ∨ tensorPush (i₁.comp ψ).toLinearMap z ≠ 0 := by
     refine not_and_or.mp fun ⟨h₂_zero, h₁_zero⟩ ↦
-      hψ (eq_of_tensorPush_eq (f := k) h_exact h_surj h_coeff (fun m hm ↦ h_below m hm B₀) ?_)
+      hψ (tensorPush_injective_of_prev (f := k) h_exact h_surj h_coeff
+        (fun m hm ↦ h_prev m hm B₀) ?_)
     have hk : k ∘ₗ ψ.toLinearMap = inl S B₁.obj B₂.obj ∘ₗ (i₁.comp ψ).toLinearMap +
         inr S B₁.obj B₂.obj ∘ₗ (i₂.comp ψ).toLinearMap := by ext <;> simp [k]
     rw [← tensorPush_comp, hk]
@@ -854,8 +863,9 @@ lemma isCover_of_points (hN : ∀ x : N, pFlat • x = 0) {b b' : PerfectAlg p O
     refine fun E ↦ subsingleton_of_forall_eq 0 fun z ↦ by_contra fun hz ↦ ?_
     -- Two steps make the images of `E` in `B` and of `B` in `B'` totally ordered by divisibility;
     -- then `E → B'` factors as `β ∘ α` through a perfect valuation ring `V`.
-    obtain ⟨B, ψ, hψ, hψ_total⟩ := exists_tensorPush_ne_zero_and_dvd_total i ih hz
-    obtain ⟨B', k, hk, hk_total⟩ := exists_tensorPush_ne_zero_and_dvd_total i ih hψ
+    have h_prev (m : ℕ) (hm : m + 1 = n) := ih m (Nat.lt_of_succ_le hm.le)
+    obtain ⟨B, ψ, hψ, hψ_total⟩ := exists_tensorPush_ne_zero_and_dvd_total i h_prev hz
+    obtain ⟨B', k, hk, hk_total⟩ := exists_tensorPush_ne_zero_and_dvd_total i h_prev hψ
     obtain ⟨V, α, β, h_fac : (k.comp ψ).toLinearMap = β ∘ₗ α, hV_domain, hV_valuation⟩ :=
       exists_perfect_valuationRing_factor (fun hk_zero ↦ hk (by simp [hk_zero])) hψ_total hk_total
     -- `k ∘ ψ = β ∘ α`, so if `α` killed `z` then so would `k ∘ ψ`.
