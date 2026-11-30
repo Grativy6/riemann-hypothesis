@@ -592,7 +592,8 @@ lemma exists_zeroTerm_normalisedTorus_le {K : Set (G E s)} (Z : Matrix r n (𝔸
   refine ⟨(√R₁ ^ card m * (‖P'.lagrangian.zeroTerm T‖ * R₂)).toNNReal, fun g hg x u hu f ↦ ?_⟩
   let δx : GL p (𝔸 E) := dyadicDiag (x ·)
   let δu : GL p (𝔸 E) := dyadicDiag (u ·)
-  obtain ⟨κ, hκ, a, -, ha, -⟩ := P'.iwasawa (g * P.levi (δx, 1)) (wt := 0)
+  obtain ⟨κ, hκ, a, -, ha⟩ :=
+    P'.exists_mem_maxCompact_actsOnFrame (g * P.levi (δx, 1)) (wt := 0)
   -- Multiply `ha` by `Z` to read off `a`, which is the Schur complement of the lower right block.
   have h_schur : a.val = Z * g.adeleMatrix * (P.lAdelic * δx⁻¹.valᴴ * P.lCoord) * κ.adeleMatrix *
     P'.kAdelic +

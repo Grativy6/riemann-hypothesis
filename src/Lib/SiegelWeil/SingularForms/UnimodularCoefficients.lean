@@ -537,7 +537,8 @@ lemma exists_mem_stdLevel_actsOnFrame_fromBlocks (A : W.Splitting W₀ Unit) (B 
     (g : G E s) :
     ∃ (κ : G E s) (α : Matrix Unit Unit (𝔸 E)) (β : Matrix Unit p (𝔸 E)) (γ : Matrix p p (𝔸 E)),
       κ.2 ∈ stdLevel E n ∧ (A.comp B).ActsOnFrame (g * κ) (fromBlocks α β 0 γ) := by
-  obtain ⟨κ, hκ, b, hb, h_frame, -⟩ := (A.comp B).iwasawa g (Sum.elim 0 1)
+  obtain ⟨κ, hκ, b, hb, h_frame⟩ :=
+    (A.comp B).exists_mem_maxCompact_actsOnFrame g (Sum.elim 0 1)
   -- The weight is 0 on the line of `A` and 1 on the frame of `B`, so the lower left block is zero.
   have h_zero : b.val.toBlocks₂₁ = 0 := ext fun _ _ ↦ hb zero_lt_one
   exact ⟨κ, b.val.toBlocks₁₁, b.val.toBlocks₁₂, b.val.toBlocks₂₂, hκ.2,
