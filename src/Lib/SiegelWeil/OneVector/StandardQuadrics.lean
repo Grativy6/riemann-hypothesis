@@ -157,6 +157,33 @@ lemma setLIntegral_coordinateBox_contentIndex_le {μ : ℕ} (hμ : idealZeta P.i
     (V := 1) u (one_mem _) ⟨h_card, by lia, by lia⟩
   simpa [eσ, coordinateBox, Fin.forall_fin_two] using h_le
 
+/-- The displacement of the first hyperbolic block for a skew change `x`,
+using a row `r` representing the content `c` of the paired block. -/
+private def quadricShift (c : Aˣ) (r : σ → A) (x : skewAdjoint A) : σ → A :=
+  star (P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val) • star r
+
+omit [DecidableEq σ] in
+/-- Pairing `quadricShift c r x` with a vector `v` satisfying `r ⬝ᵥ v = c` produces the hermitian
+contribution `δ⁻¹ x` (`δ = P.skewUnit`). -/
+private lemma quadricShift_hermitian_pair (c : Aˣ) (v r : σ → A) (hrv : r ⬝ᵥ v = c.val)
+    (x : skewAdjoint A) :
+    star (quadricShift c r x) ⬝ᵥ v + star v ⬝ᵥ quadricShift c r x =
+      P.skewUnit⁻¹.val * x.val := by
+  let y : A := P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val
+  have h_star : star (quadricShift c r x) = y • r := by
+    ext j
+    simp [quadricShift, y]
+  have hx : star x.val = -x.val := skewAdjoint.star_val_eq
+  have hy : y * c = P.element * P.skewUnit⁻¹.val * x.val := by
+    simp only [y]
+    linear_combination (P.element * P.skewUnit⁻¹.val * x.val) * c.inv_mul
+  have h_conj : star v ⬝ᵥ quadricShift c r x = star (y * c) := by
+    rw [quadricShift, dotProduct_smul, star_dotProduct_star, hrv, smul_eq_mul]
+    exact (star_mul' _ _).symm
+  rw [h_star, smul_dotProduct, hrv, smul_eq_mul, h_conj, hy, star_mul, star_mul,
+    P.star_skewUnit_inv, hx]
+  linear_combination (P.skewUnit⁻¹.val * x.val) * P.element_add_star
+
 omit [DecidableEq σ] in
 /-- Let `r` be an integral vector with `r ⬝ᵥ v = c` for a unit `c`, and let `x` be skew with
 `(c c̄)⁻¹ x` integral. Then some `e` with `c⁻¹ e` integral satisfies
@@ -167,7 +194,7 @@ lemma exists_star_dotProduct_add_eq {v r : σ → A} (hr : r ∈ intVectors P.in
       star e ⬝ᵥ v + star v ⬝ᵥ e = P.skewUnit⁻¹.val * x.val := by
   -- Take `e = star y • star r` with `y = τ δ⁻¹ x c⁻¹`.
   let y : A := P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val
-  refine ⟨star y • star r, fun j ↦ ?_, ?_⟩
+  refine ⟨quadricShift c r x, fun j ↦ ?_, ?_⟩
   · -- With `x = c c̄ ρ` for an integral `ρ`, the entries of `c⁻¹ e` are `τ̄ δ̄⁻¹ ρ̄ r̄_j`.
     let ρ : A := ((c * star c)⁻¹ : Aˣ).val * x.val
     have hρ : ρ ∈ P.integers := hx
@@ -176,6 +203,7 @@ lemma exists_star_dotProduct_add_eq {v r : σ → A} (hr : r ∈ intVectors P.in
     have hy : y = P.element * P.skewUnit⁻¹.val * star c.val * ρ := by
       simp only [y, hx_eq, Units.val_mul, Units.coe_star]
       linear_combination (P.element * P.skewUnit⁻¹.val * star c.val * ρ) * c.mul_inv
+    change c⁻¹.val * (star y • star r) j ∈ P.integers
     have h_eq : c⁻¹.val * (star y • star r) j =
         star P.element * star P.skewUnit⁻¹.val * star ρ * star (r j) := by
       simp only [Pi.smul_apply, Pi.star_apply, smul_eq_mul, hy, star_mul, star_star]
@@ -185,19 +213,7 @@ lemma exists_star_dotProduct_add_eq {v r : σ → A} (hr : r ∈ intVectors P.in
     rw [h_eq]
     exact mul_mem (mul_mem (mul_mem (h_star P.element_mem) (h_star P.skewUnit_inv_mem))
       (h_star hρ)) (h_star (hr j))
-  · have h_star : star (star y • star r) = y • r := by
-      ext j
-      simp
-    have hx' : star x.val = -x.val := skewAdjoint.star_val_eq
-    have hy : y * c = P.element * P.skewUnit⁻¹.val * x.val := by
-      simp only [y]
-      linear_combination (P.element * P.skewUnit⁻¹.val * x.val) * c.inv_mul
-    have h_conj : star v ⬝ᵥ (star y • star r) = star (y * c) := by
-      rw [dotProduct_smul, star_dotProduct_star, hrv, smul_eq_mul]
-      exact (star_mul' _ _).symm
-    rw [h_star, smul_dotProduct, hrv, smul_eq_mul, h_conj, hy, star_mul, star_mul,
-      star_skewUnit_inv, hx']
-    linear_combination (P.skewUnit⁻¹.val * x.val) * P.element_add_star
+  · exact quadricShift_hermitian_pair c v r hrv x
 
 omit [DecidableEq ν] in
 /-- Suppose `a v` is integral exactly when `c a` is, for the last block `v` of `w'`.
