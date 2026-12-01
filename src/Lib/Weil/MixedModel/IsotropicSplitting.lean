@@ -115,6 +115,7 @@ noncomputable def hyperbolicSpace : Space E (p ⊕ p) (hyperbolicSigns p) :=
 
 variable {E p}
 
+/-- Precomposing a family of signs `t` with the identity equivalence of `m` gives `t`. -/
 lemma signs_comp_refl {m : Sort*} {t : m → ℤˣ} : t ∘ Equiv.refl m = t := rfl
 
 /-- An adelic matrix `M` is orthonormal at infinity and integral: `M_wᴴ M_w = 1` at every infinite
@@ -159,10 +160,14 @@ lemma Exchange.isOrthoIntegral_hyperbolicSpace :
 namespace Exchange.IsOrthoIntegral
 
 omit [WeilData E] in
+/-- The diagonal Gram matrix `stdForm E s` is orthonormal at infinity and
+integral (`IsOrthoIntegral`). -/
 lemma of_stdForm [Fintype n] (s : n → ℤˣ) : IsOrthoIntegral (stdForm E s) := by
   simp [stdForm, apply_ite, ← Int.cast_mul, diagonal_apply]
 
 omit [WeilData E] in
+/-- The identity matrix over the adeles is orthonormal at infinity and
+integral (`IsOrthoIntegral`). -/
 lemma one [Fintype n] :
     IsOrthoIntegral (1 : Matrix n n (𝔸 E)) := by aesop (add simp Matrix.one_apply)
 
@@ -378,9 +383,12 @@ section
 
 omit [WeilData E]
 
+/-- For a splitting `D`, the Gram pairing `D.kᴴ * V.J * D.l` equals `1`. -/
 lemma gram_kl : D.kᴴ * V.J * D.l = 1 := by
   rw [V.conjTranspose_mul_J_mul_swap, D.gram_lk, conjTranspose_one]
 
+/-- For a splitting `D`, the Gram pairing `D.kᴴ * V.J * D.i` between `k`
+and `i` vanishes. -/
 lemma gram_ki : D.kᴴ * V.J * D.i = 0 := by
   rw [V.conjTranspose_mul_J_mul_swap, D.gram_ik, conjTranspose_zero]
 
@@ -398,6 +406,8 @@ def symm : V.Splitting V₀ p where
   gram_il := D.gram_ik
   card_eq := D.card_eq
 
+/-- For a splitting `D`, the Gram pairing `D.lᴴ * V.J * D.i` between `l`
+and `i` vanishes. -/
 lemma gram_li : D.lᴴ * V.J * D.i = 0 := by
   rw [V.conjTranspose_mul_J_mul_swap, D.gram_il, conjTranspose_zero]
 
@@ -443,22 +453,28 @@ section
 
 omit [WeilData E]
 
+/-- The coordinate matrix `kCoord` times the adelic frame `kAdelic` is the identity. -/
 lemma kCoord_mul_kAdelic : D.kCoord * D.kAdelic = 1 := by
   simpa [kCoord, lAdelic, kAdelic, D.gram_lk] using V.gram_at_point_eq_map D.l D.k
 
+/-- The coordinate matrix `kCoord` times the adelic frame `lAdelic` is zero. -/
 lemma kCoord_mul_lAdelic : D.kCoord * D.lAdelic = 0 := by
   simpa [kCoord, lAdelic, D.gram_ll] using V.gram_at_point_eq_map D.l D.l
 
+/-- The coordinate matrix `kCoord` times the adelic embedding `iAdelic` is zero. -/
 lemma kCoord_mul_iAdelic : D.kCoord * D.iAdelic = 0 := by
   rw [kCoord, lAdelic, iAdelic, ratMap, ← Matrix.mul_assoc, V.gram_at_point_eq_map, D.gram_li]
   simp
 
+/-- The coordinate matrix `lCoord` times the adelic frame `kAdelic` is zero. -/
 lemma lCoord_mul_kAdelic : D.lCoord * D.kAdelic = 0 :=
   D.symm.kCoord_mul_lAdelic
 
+/-- The coordinate matrix `lCoord` times the adelic frame `lAdelic` is the identity. -/
 lemma lCoord_mul_lAdelic : D.lCoord * D.lAdelic = 1 :=
   D.symm.kCoord_mul_kAdelic
 
+/-- The coordinate matrix `lCoord` times the adelic embedding `iAdelic` is zero. -/
 lemma lCoord_mul_iAdelic : D.lCoord * D.iAdelic = 0 :=
   D.symm.kCoord_mul_iAdelic
 
@@ -493,10 +509,14 @@ lemma coord_mul_frame :
     ⟨D.lCoord_mul_kAdelic, D.lCoord_mul_lAdelic, D.lCoord_mul_iAdelic⟩,
     D.iCoord_mul_kAdelic, D.iCoord_mul_lAdelic, D.iCoord_mul_iAdelic⟩
 
+/-- The adjoint of `kCoord` is `ε * lAdelic`, with `ε = stdForm E s`. -/
 lemma conjTranspose_kCoord : D.kCoordᴴ = stdForm E s * D.lAdelic := by simp [kCoord]
 
+/-- The adjoint of `lCoord` is `ε * kAdelic`, with `ε = stdForm E s`. -/
 lemma conjTranspose_lCoord : D.lCoordᴴ = stdForm E s * D.kAdelic := by simp [lCoord]
 
+/-- The adjoint of `iCoord` is `ε * iAdelic * ε₀`, with `ε = stdForm E s` and
+`ε₀ = stdForm E s₀`. -/
 lemma conjTranspose_iCoord : D.iCoordᴴ = stdForm E s * D.iAdelic * stdForm E s₀ := by
   simp [iCoord, Matrix.mul_assoc]
 
@@ -520,30 +540,39 @@ section
 
 omit [WeilData E]
 
+/-- The coordinate matrix `kCoord` sends `kAdelic * X` to `X`. -/
 lemma kCoord_mul_kAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
     D.kCoord * (D.kAdelic * X) = X := by simp [← Matrix.mul_assoc, D.kCoord_mul_kAdelic]
 
+/-- The coordinate matrix `iCoord` sends `kAdelic * X` to zero. -/
 lemma iCoord_mul_kAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
     D.iCoord * (D.kAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.iCoord_mul_kAdelic]
 
+/-- The coordinate matrix `lCoord` sends `kAdelic * X` to zero. -/
 lemma lCoord_mul_kAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
     D.lCoord * (D.kAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.lCoord_mul_kAdelic]
 
+/-- The coordinate matrix `kCoord` sends `lAdelic * X` to zero. -/
 lemma kCoord_mul_lAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
     D.kCoord * (D.lAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.kCoord_mul_lAdelic]
 
+/-- The coordinate matrix `iCoord` sends `lAdelic * X` to zero. -/
 lemma iCoord_mul_lAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
     D.iCoord * (D.lAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.iCoord_mul_lAdelic]
 
+/-- The coordinate matrix `lCoord` sends `lAdelic * X` to `X`. -/
 lemma lCoord_mul_lAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
     D.lCoord * (D.lAdelic * X) = X := by simp [← Matrix.mul_assoc, D.lCoord_mul_lAdelic]
 
+/-- The coordinate matrix `kCoord` sends `iAdelic * X` to zero. -/
 lemma kCoord_mul_iAdelic_mul {m : Type*} (X : Matrix n₀ m (𝔸 E)) :
     D.kCoord * (D.iAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.kCoord_mul_iAdelic]
 
+/-- The coordinate matrix `iCoord` sends `iAdelic * X` to `X`. -/
 lemma iCoord_mul_iAdelic_mul {m : Type*} (X : Matrix n₀ m (𝔸 E)) :
     D.iCoord * (D.iAdelic * X) = X := by simp [← Matrix.mul_assoc, D.iCoord_mul_iAdelic]
 
+/-- The coordinate matrix `lCoord` sends `iAdelic * X` to zero. -/
 lemma lCoord_mul_iAdelic_mul {m : Type*} (X : Matrix n₀ m (𝔸 E)) :
     D.lCoord * (D.iAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.lCoord_mul_iAdelic]
 
@@ -671,22 +700,30 @@ section
 
 omit [WeilData E]
 
+/-- The adelic matrix of a Levi element acts on the three blocks `k`, `ι`, and `l` by
+`a`, `g₀`, and `(a⁻¹)ᴴ`, respectively. -/
+lemma adeleMatrix_levi (a : GL p (𝔸 E)) (g₀ : G E s₀) :
+    (D.levi (a, g₀)).adeleMatrix =
+      D.kAdelic * a.val * D.kCoord + D.iAdelic * g₀.adeleMatrix * D.iCoord +
+        D.lAdelic * a⁻¹.valᴴ * D.lCoord := by
+  simp only [levi, MonoidHom.mk'_apply, adeleMatrix_ofMatrix]
+
 /-- The Levi element of `(a, g)` sends the adelic frame `l` to `l (a⁻¹)ᴴ`. -/
 lemma levi_mul_lAdelic (a : GL p (𝔸 E)) (g : G E s₀) :
     (D.levi (a, g)).adeleMatrix * D.lAdelic = D.lAdelic * a⁻¹.valᴴ := by
-  -- Unfold the Levi element to its matrix first, so that `simp` does not rewrite inside `levi`.
-  simp only [levi, MonoidHom.mk'_apply, adeleMatrix_ofMatrix]
+  -- Rewrite to the block form first, so that `simp` does not rewrite inside `levi`.
+  rw [D.adeleMatrix_levi]
   simp [Matrix.mul_assoc, Matrix.add_mul]
 
 /-- The Levi element of `(a, g)` sends the embedded copy `ι` of `V₀` to `ι g`. -/
 lemma levi_mul_iAdelic (a : GL p (𝔸 E)) (g : G E s₀) :
     (D.levi (a, g)).adeleMatrix * D.iAdelic = D.iAdelic * g.adeleMatrix := by
-  simp only [levi, MonoidHom.mk'_apply, adeleMatrix_ofMatrix]
+  rw [D.adeleMatrix_levi]
   simp [Matrix.mul_assoc, Matrix.add_mul]
 
 /-- The Levi element of `(a, g)` acts on the adelic frame `k` by `a`. -/
 lemma actsOnFrame_levi (a : GL p (𝔸 E)) (g : G E s₀) : D.ActsOnFrame (D.levi (a, g)) a.val := by
-  simp only [ActsOnFrame, levi, MonoidHom.mk'_apply, adeleMatrix_ofMatrix]
+  rw [ActsOnFrame, D.adeleMatrix_levi]
   simp [Matrix.mul_assoc, Matrix.add_mul]
 
 end
@@ -911,8 +948,10 @@ lemma exists_eq_radicalElement_iff :
 `y = l a + ι w + k b`, so `a = lCoord y`, `w = iCoord y`, `b = kCoord y`. Then
 `T x (ϱ y f) = β (2 x + a) b • ϱ w (T (x + a) f)`, with `β` the bicharacter of
 `adelicHeisenberg E 1`: the `l`-part translates `x`, the `k`-part multiplies by a character, and the
-`V₀`-part acts on the values. Here `𝒮 V` is the space of the Schrödinger model of `V`, and `V.ϱ y`
-is the operator on it of the adelic vector `y`. In the code `2 x + a` is written `x + (x + a)`. -/
+`V₀`-part acts on the values. Here `𝒮 V` is the Banach space `New.𝒮 V` of the Weil representation
+of `V` (integrable functions `c` on `𝔸^n` with `c(x) = ∫ c(y)β(y,x)e(x−y) dy`, not a Schrödinger
+model), and `V.ϱ y` is the operator on it of the adelic vector `y`. In the code `2 x + a` is written
+`x + (x + a)`. -/
 abbrev IsMixedLaw (T : (p → 𝔸 E) → 𝒮 V →L[ℂ] 𝒮 V₀) : Prop :=
   ∀ (x : p → 𝔸 E) (y : n → 𝔸 E) (f : 𝒮 V),
     T x (V.ϱ y f) =
@@ -1044,17 +1083,16 @@ lemma exists_isCompact_rat_mul_radicalElement_mem (D : V.Splitting V₀ p) :
           D.radicalElement y z ∈ V.Γ ∧ D.radicalElement y z * D.radicalElement c b ∈ K := by
   -- Move first `c`, then `b`, into a compact set by rational matrices; `D.radicalElement y z` lies
   -- in `V.Γ` when `V₀.x * y` and `z` are rational.
-  obtain ⟨C, hC, h_coverC⟩ : ∃ C : Set (Matrix n₀ p (𝔸 E)), IsCompact C ∧
-      ∀ x : Matrix n₀ p (𝔸 E), ∃ γ ∈ ratMatrices E n₀ p, γ + x ∈ C :=
-    IsCovolOneLattice.exists_compact_cover (ratMatrices E n₀ p)
+  obtain ⟨C, hC, h_coverC⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E n₀ p) rfl
   obtain ⟨B, hB, h_coverB⟩ : ∃ B : Set (Matrix p p (𝔸 E)), IsCompact B ∧
       ∀ x : Matrix p p (𝔸 E), ∃ γ ∈ ratMatrices E p p, γ + x ∈ B :=
     IsCovolOneLattice.exists_compact_cover (ratMatrices E p p)
   let φ (x : Matrix n₀ p (𝔸 E) × Matrix p p (𝔸 E)) : G E s :=
     D.radicalElement (V₀.x⁻¹.val * x.fst) x.snd
   refine ⟨φ '' C ×ˢ B, (hC.prod hB).image (by fun_prop), fun c b ↦ ?_⟩
-  obtain ⟨γ, ⟨y₀, hy₀⟩, h_memC⟩ : ∃ γ ∈ ratMatrices E n₀ p, γ + V₀.x.val * c ∈ C := h_coverC _
-  obtain rfl : y₀.map toAdele = γ := hy₀
+  obtain ⟨y₀, h_memC⟩ : ∃ a : Matrix n₀ p E, a.map toAdele + V₀.x.val * c ∈ C :=
+    h_coverC _
   let y : Matrix n₀ p (𝔸 E) := V₀.x⁻¹.val * y₀.map toAdele
   obtain ⟨z, hz, h_memB⟩ : ∃ z ∈ ratMatrices E p p,
       z + (toAdele (j : E) • yᴴ * stdForm E s₀ * c + b) ∈ B := h_coverB _
@@ -1087,15 +1125,6 @@ namespace New
 open Matrix Polynomial
 
 variable {E p : Type*} [Field E] [CMType E] [Fintype p]
-
-/-- The standard hermitian form `xᴴ x` over the CM field `E` is anisotropic. -/
-lemma eq_zero_of_star_dotProduct_self {x : p → E} (hx : star x ⬝ᵥ x = 0) : x = 0 := by
-  -- Any complex embedding `φ` turns the conjugation of `E` into complex conjugation.
-  obtain ⟨φ⟩ : Nonempty (E →+* ℂ) := inferInstance
-  have h_image : star (φ ∘ x) ⬝ᵥ (φ ∘ x) = 0 := by
-    simpa [dotProduct, map_star_complex] using congrArg φ hx
-  open ComplexOrder in
-  exact φ.injective.comp_left (by simpa using dotProduct_star_self_eq_zero.1 h_image)
 
 /-- Let `a`, `c` be square matrices over the CM field `E` with `aᴴ c + cᴴ a = 0` and with no common
 kernel. Then `a + t c` is invertible for some purely imaginary scalar `t`. -/

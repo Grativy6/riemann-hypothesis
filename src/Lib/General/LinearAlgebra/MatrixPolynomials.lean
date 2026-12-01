@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.PiTensorProduct.Generators
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Polynomial
+import Lib.General.Groups.CongruenceSubgroups
 
 /-!
 # Minors and polynomials of matrices
@@ -149,6 +150,12 @@ lemma commute_conjTranspose_aeval [StarRing R] (x : Matrix n n R) [IsStarNormal 
   have h_conj : Commute (aeval x w)ᴴ x := h_star.symm.star_left
   exact aeval_semiconj h_conj.eq z
 
+/-- Polynomials congruent modulo the characteristic polynomial of `Y` agree at `Y`. -/
+lemma aeval_eq_of_charpoly_dvd_sub {p q : R[X]} (h : Y.charpoly ∣ p - q) :
+    aeval Y p = aeval Y q := by
+  rw [← sub_eq_zero, ← map_sub]
+  exact aeval_eq_zero_of_dvd_aeval_eq_zero h Y.aeval_self_charpoly
+
 /-- The characteristic polynomial of `Y` divides `χ(q(X))`, where `χ` is the characteristic
 polynomial of `q(Y)`. -/
 lemma charpoly_dvd_charpoly_aeval_comp (q : R[X]) : Y.charpoly ∣ (aeval Y q).charpoly.comp q := by
@@ -181,9 +188,8 @@ lemma exists_gl_map_eq_of_fixed (hψ_inj : Function.Injective ψ)
   have h_lift {u : GL n S} (hu : u.map σ = u) : ∃ N : Matrix n n R, N.map ψ = u := by
     choose N hN using fun i j : n ↦ h_fixed (u i j) ((GeneralLinearGroup.ext_iff _ _).1 hu i j)
     exact ⟨of N, Matrix.ext hN⟩
-  obtain ⟨N, hN⟩ := h_lift hg
-  obtain ⟨M, hM⟩ := h_lift (u := g⁻¹) (by rw [map_inv, hg])
-  have h_inv : N * M = 1 := map_injective hψ_inj (by simp [hN, hM])
-  exact ⟨.mkOfMulEqOne N M h_inv, Units.ext hN⟩
+  apply exists_units_map_eq (ψ.mapMatrix (m := n)).toMonoidHom (Matrix.map_injective hψ_inj)
+  · exact h_lift hg
+  · exact h_lift (u := g⁻¹) (by rw [map_inv, hg])
 
 end New

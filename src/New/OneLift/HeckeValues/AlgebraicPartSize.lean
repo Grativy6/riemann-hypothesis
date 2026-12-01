@@ -22,7 +22,7 @@ also bounds the conjugates of `New.Data.CriticalPair.integralAlgebraicPart` for 
 squared norm of the lift for the conjugate character, and this is an `L`-value times explicit
 factors. The file shows that flat pairs exist over a given character of weight zero and bounds the
 range of the jet degrees of a main pair (`New.Data.CriticalPair.IsMainPair`). It bounds the height
-(`New.HeightLe`) of the squared norm of the untwisted lift of a main pair.
+(`TauCeti.PrimePadicIso.HeightLe`) of the squared norm of the untwisted lift of a main pair.
 
 ## Main definitions and results
 
@@ -470,17 +470,54 @@ lemma CriticalPair.IsMainPair.negWeight_sub_z_mem_Icc {p : D.CriticalPair} {j : 
     (Nat.cast_le.2 (by omega : p.negWeight τ - p.z ≤ D.liftWeight j τ)).trans
       (D.liftWeight_le_weight_add (by linarith [hp.j_mem.2]) τ)⟩
 
+/-- Let `p` be a main pair for `j` and `q` a critical pair with an empty row of the same rank. Then
+for every `σ` fixing `K`, the conjugate by `σ` of the multiplier `q.integralAlgebraicPart / ‖φ‖²`,
+with `φ` the untwisted lift of `p`, has logarithm of its norm at most
+`denominatorBudget - ∑ τ, jetSize (D.weight τ)`. -/
+private lemma log_norm_map_integralAlgebraicPart_div_le {j : ℕ} {p q : D.CriticalPair}
+    (hp : p.IsMainPair j) (h_flat : q.HasEmptyRow (RankOneIndex p.z)) (σ : Gal(ℂ/P.K)) :
+    log ‖σ (q.integralAlgebraicPart h_flat.2 .one /
+      (‖trivialLift hp.hasLiftRank .one‖ ^ 2 : ℂ))‖ ≤
+      D.denominatorBudget - ∑ τ, D.jetSize (D.weight τ) := by
+  let normSqP : ℂ := ‖trivialLift hp.hasLiftRank .one‖ ^ 2
+  let normSqQ : ℂ := ‖trivialLift h_flat.2 .one‖ ^ 2
+  let mult : ℂ := q.integralAlgebraicPart h_flat.2 .one / normSqP
+  change log ‖σ mult‖ ≤ _
+  obtain ⟨c, hc⟩ := exists_log_norm_map_norm_sq_trivialLift_eq_add_sum_jetSize D
+    (RankOneIndex p.z) σ
+  obtain ⟨r₀, -, hr₀_le : q.HasEmptyRow (RankOneIndex p.z) → r₀ ≤ 4 * D.f,
+    h_log_q : log ‖σ normSqQ‖ = c + r₀ + ∑ τ, D.jetSize (q.negWeight τ - q.z)⟩ := hc q h_flat.2
+  obtain ⟨r, hr_ge : -(4 * D.f) ≤ r, -,
+    h_log_p : log ‖σ normSqP‖ = c + r + ∑ τ, D.jetSize (p.negWeight τ - p.z)⟩ :=
+      hc p hp.hasLiftRank
+  have h_size_q : ∑ τ, D.jetSize (q.negWeight τ - q.z) = 0 := by simp [h_flat, jetSize]
+  have h_weight (τ : D.Φ) : D.weight τ ≤ p.negWeight τ - p.z :=
+    mod_cast (hp.negWeight_sub_z_mem_Icc τ).1
+  have h_size_p : ∑ τ, D.jetSize (D.weight τ) ≤ ∑ τ, D.jetSize (p.negWeight τ - p.z) :=
+    Finset.sum_le_sum fun τ _ ↦ by simpa using D.jetSize_le_add (e := 0) (h_weight τ)
+  have h_log_mult : log ‖σ mult‖ = log (D.chosenGroupOrder * q.denomBound ^ 2) +
+      log ‖σ normSqQ‖ - log ‖σ normSqP‖ := by
+    simp [mult, normSqP, normSqQ, CriticalPair.integralAlgebraicPart,
+      toAutChar_one_and_toTwist_one_and_Q_one,
+      denomBound, log_mul, log_div,
+      NeZero.ne]
+  have h_log_int : log (D.chosenGroupOrder * q.denomBound ^ 2) ≤ D.x ^ 33 :=
+    (log_le_iff_le_exp (by simp [h_flat, denomBound, NeZero.pos])).2
+      (chosenGroupOrder_mul_denomBound_sq_le h_flat)
+  have h_budget : D.x ^ 33 + 8 * D.f ≤ D.denominatorBudget := D.le_of_hasLogBound
+  linarith [hr₀_le h_flat]
+
 /-- Let `p = (ν, z)` be a main pair for `j`, with `m = D.m` the number of lifts, `r = D.r` the rank
 of the target and `t = 5 r`. Take the squared norm `‖φ‖²` of the untwisted lift of `ν` to `U(2 z)`
 as a constant family, indexed by the primes `l` with an isomorphism `ℂ ≃ ℚ̄_l`. Then it has height
-(`New.HeightLe`) at most `denominatorBudget - ∑ τ, jetSize (κ τ)`. Here
+(`TauCeti.PrimePadicIso.HeightLe`) at most `denominatorBudget - ∑ τ, jetSize (κ τ)`. Here
 `denominatorBudget = f a log³ b / (m k)`, with `f` the number of infinite places `τ`, `b = D.b` the
 weight scale, `a = x b` for the length `x` of the prime sum and `k = r + 1 - m`; further
 `κ τ = D.weight τ`, and `jetSize i = log i! + i log (M / Ω)` is the size of a derivative of order
 `i`, with `M = D.M` and `Ω = P.bigOmega D.towerExp`. -/
 lemma heightLe_norm_trivialLift_sq {j : ℕ} {p : D.CriticalPair} (hp : p.IsMainPair j) :
-    HeightLe (D.denominatorBudget - ∑ τ : D.Φ, D.jetSize (D.weight τ)) fun _ : PrimePadicIso ↦
-      ‖trivialLift hp.hasLiftRank TameChar.one‖ ^ 2 := by
+    HeightLe (fun _ : PrimePadicIso ↦ ‖trivialLift hp.hasLiftRank TameChar.one‖ ^ 2)
+      (D.denominatorBudget - ∑ τ : D.Φ, D.jetSize (D.weight τ)) := by
   -- Compare with the critical pair with an empty row `q = (υ ^ (-z), z)` of the same rank. The
   -- multiplier is `q.integralAlgebraicPart / ‖φ‖²`: its product with `‖φ‖²` is
   -- `q.integralAlgebraicPart`, integral at every prime, and in its conjugates the unknown constant
@@ -493,39 +530,14 @@ lemma heightLe_norm_trivialLift_sq {j : ℕ} {p : D.CriticalPair} (hp : p.IsMain
   obtain ⟨q, -, h_flat : q.HasEmptyRow (RankOneIndex p.z)⟩ :=
     D.exists_hasEmptyRow (RankOneIndex p.z) (by lia) h_card_le ⟨p.z, h_card⟩ 1
   let normSqP : ℂ := ‖trivialLift hp.hasLiftRank .one‖ ^ 2
-  let normSqQ : ℂ := ‖trivialLift h_flat.2 .one‖ ^ 2
   let mult : ℂ := q.integralAlgebraicPart h_flat.2 .one / normSqP
-  have h_conj (σ : Gal(ℂ/P.K)) : log ‖σ mult‖ ≤ D.denominatorBudget - ∑ τ,
-    D.jetSize (D.weight τ) := by
-    obtain ⟨c, hc⟩ := exists_log_norm_map_norm_sq_trivialLift_eq_add_sum_jetSize D
-      (RankOneIndex p.z) σ
-    obtain ⟨r₀, -, hr₀_le : q.HasEmptyRow (RankOneIndex p.z) → r₀ ≤ 4 * D.f,
-      h_log_q : log ‖σ normSqQ‖ = c + r₀ + ∑ τ, D.jetSize (q.negWeight τ - q.z)⟩ := hc q h_flat.2
-    obtain ⟨r, hr_ge : -(4 * D.f) ≤ r, -,
-      h_log_p : log ‖σ normSqP‖ = c + r + ∑ τ, D.jetSize (p.negWeight τ - p.z)⟩ :=
-        hc p hp.hasLiftRank
-    have h_size_q : ∑ τ, D.jetSize (q.negWeight τ - q.z) = 0 := by simp [h_flat, jetSize]
-    have h_weight (τ : D.Φ) : D.weight τ ≤ p.negWeight τ - p.z :=
-      mod_cast (hp.negWeight_sub_z_mem_Icc τ).1
-    have h_size_p : ∑ τ, D.jetSize (D.weight τ) ≤ ∑ τ, D.jetSize (p.negWeight τ - p.z) :=
-      Finset.sum_le_sum fun τ _ ↦ by simpa using D.jetSize_le_add (e := 0) (h_weight τ)
-    have h_log_mult : log ‖σ mult‖ = log (D.chosenGroupOrder * q.denomBound ^ 2) +
-        log ‖σ normSqQ‖ - log ‖σ normSqP‖ := by
-      simp [mult, normSqP, normSqQ, CriticalPair.integralAlgebraicPart,
-        toAutChar_one_and_toTwist_one_and_Q_one,
-        denomBound, log_mul, log_div,
-        NeZero.ne]
-    have h_log_int : log (D.chosenGroupOrder * q.denomBound ^ 2) ≤ D.x ^ 33 :=
-      (log_le_iff_le_exp (by simp [h_flat, denomBound, NeZero.pos])).2
-        (chosenGroupOrder_mul_denomBound_sq_le h_flat)
-    have h_budget : D.x ^ 33 + 8 * D.f ≤ D.denominatorBudget := D.le_of_hasLogBound
-    linarith [hr₀_le h_flat]
   -- The multiplier takes the whole bound at infinity, and nothing is lost at the primes.
   refine .of_mul_le (H := mult) (α := D.denominatorBudget - ∑ τ, D.jetSize (D.weight τ)) (e := 0)
     (by simp [mult, normSqP]) (fun σ ↦ ?_) (fun ι ↦ ?_) (by simp)
   · -- `σ` has the same moduli as some `σ'` fixing `K`
     obtain ⟨σ', hσ'⟩ := P.exists_algEquiv_norm_eq σ
-    exact (hσ' mult).trans_le (le_exp_of_log_le (h_conj σ'))
+    exact (hσ' mult).trans_le
+      (le_exp_of_log_le (log_norm_map_integralAlgebraicPart_div_le hp h_flat σ'))
   · -- `integralAlgebraicPart` at the trivial character is integral at every prime
     have h_prod : mult * normSqP = q.integralAlgebraicPart h_flat.2 .one :=
       div_mul_cancel₀ _ (by simp [normSqP])

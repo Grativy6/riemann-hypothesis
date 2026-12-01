@@ -294,7 +294,7 @@ instance isAdicComplete_prodRing : IsAdicComplete (span {(p : c.ProdRing)}) c.Pr
 /-- The tilt S^♭ of the ring S of a p-adic test, the inverse limit of S/p along Frobenius. -/
 abbrev TiltRing : Type := PreTilt c.ProdRing p
 
-instance : Algebra OFlat c.TiltRing := (tiltMap c.structureMap).toAlgebra
+instance : Algebra OFlat c.TiltRing := (PreTilt.map p c.structureMap).toAlgebra
 
 /-- For g in the Galois group `New.Gp` p, which acts on O_C by ring automorphisms, the endofunctor
 of p-adic tests that keeps the ring S and precomposes its structure map O_C → S with the action of
@@ -317,13 +317,14 @@ abbrev ringFunctor : PadicTest ⥤ CommRingCat := algFunctor ⋙ forget₂ (Comm
 def tilt : PadicTest ⥤ CommAlg OFlat where
   obj c := CommAlgCat.of OFlat c.TiltRing
   map {c c'} f :=
-    CommAlgCat.ofHom ⟨tiltMap (RingHomClass.toRingHom (F := c.ProdRing →ₐ[OC] c'.ProdRing) f),
+    CommAlgCat.ofHom ⟨PreTilt.map p (RingHomClass.toRingHom (F := c.ProdRing →ₐ[OC] c'.ProdRing) f),
       fun a ↦ by
         have h_comp : f.toRingHom.comp c.structureMap = c'.structureMap := f.comp_algebraMap
-        exact (tiltMap_comp c.structureMap _ a).symm.trans
-          (congrArg (fun g ↦ tiltMap g a) h_comp)⟩
-  map_id _ := CommAlgCat.hom_ext (AlgHom.ext fun a ↦ tiltMap_id a)
-  map_comp _ _ := CommAlgCat.hom_ext (AlgHom.ext fun a ↦ tiltMap_comp _ _ a)
+        exact (RingHom.congr_fun (PreTilt.map_comp p _ c.structureMap) a).symm.trans
+          (congrArg (fun g ↦ PreTilt.map p g a) h_comp)⟩
+  map_id _ := CommAlgCat.hom_ext (AlgHom.ext fun a ↦ RingHom.congr_fun (PreTilt.map_id p) a)
+  map_comp _ _ :=
+    CommAlgCat.hom_ext (AlgHom.ext fun a ↦ RingHom.congr_fun (PreTilt.map_comp p _ _) a)
 
 end PadicTest
 
@@ -381,13 +382,7 @@ def testPoints {R : CommRingCat} [Algebra R OC] :
 ℚ to Sˣ with χ(1) = x, that is, a compatible system of roots of x. -/
 lemma exists_compatible_roots {S : Type} [CommRing S] [h : IsAbsIntegrallyClosed S]
     (x : Additive Sˣ) : ∃ χ : ℚ →+ Additive Sˣ, χ 1 = x := by
-  -- Units of `S` have `k`-th roots, so `Sˣ` is a divisible group, that is, an injective `ℤ`-module.
-  have h_root {k : ℕ} (hk : k ≠ 0) (y : Additive Sˣ) : ∃ z : Additive Sˣ, k • z = y := by
-    have : NeZero k := ⟨hk⟩
-    obtain ⟨z, hz⟩ : ∃ z : S, z ^ k = (y.toMul : S) := IsAbsIntegrallyClosed.exists_pow_eq k _
-    exact ⟨.ofMul (.ofPow _ z hk hz), Units.ext hz⟩
-  let h_div_nat : DivisibleBy (Additive Sˣ) ℕ := divisibleByOfSMulRightSurj _ ℕ h_root
-  let h_div_int : DivisibleBy (Additive Sˣ) ℤ := AddGroup.divisibleByIntOfDivisibleByNat _
+  -- The instance from `exists_nsmul_unit` makes `Sˣ` divisible, hence an injective ℤ-module.
   -- Extend `n ↦ n • x` from `ℤ` to `ℚ`.
   obtain ⟨χ, hχ⟩ : ∃ χ : ℚ →+ Additive Sˣ, χ.comp (Int.castAddHom ℚ) = zmultiplesHom _ x :=
     (Module.Baer.of_divisible _).extension_property_addMonoidHom _ Int.cast_injective _
@@ -498,43 +493,36 @@ lemma IsReductionMod.surjective {R A B : Type*} [SMul R A] [Zero B] {m : R} {g :
 lemma IsReductionMod.exact {R A B : Type*} [SMul R A] [Zero B] {m : R} {g : A → B}
     (h_red : IsReductionMod m g) : Exact (m • ·) g := h_red.right
 
-private lemma subsingleton_wittVector {q : ℕ} {R : Type*} [Subsingleton R] :
-    Subsingleton (WittVector q R) :=
-  ⟨fun x y ↦ WittVector.ext fun n ↦ Subsingleton.elim (x.coeff n) (y.coeff n)⟩
-
-/-- For a perfect algebra `S` over a domain `M` of characteristic `p`, the zeroth Witt coefficient
-`W(S) → S` is reduction modulo `p` (`New.Variety.IsReductionMod`). -/
-lemma isReductionMod_constantCoeff [IsDomain M] [CharP M p] [PerfectRing S p] :
-    IsReductionMod p (constantCoeff : WittVector p S →+* S) := by
-  refine ⟨constantCoeff_surjective p, ?_⟩
+private lemma subsingleton_or_charP [IsDomain M] [CharP M p] :
+    Subsingleton (WittVector p S) ∨ CharP S p := by
   cases subsingleton_or_nontrivial S
-  · have : Subsingleton (WittVector p S) := subsingleton_wittVector
-    simp [Exact, nontriviality]
-  · -- Now `S` has characteristic `p`, and the kernel is the `x` with `x.coeff 0 = 0`.
-    have : CharP S p := .of_ringHom_of_ne_zero (algebraMap M S) p NeZero.out
-    simp [Exact, mul_comm, ← mem_span_singleton', mem_span_p_iff_coeff_zero_eq_zero]
-
-/-- For a perfect algebra `S` over a domain `M` of characteristic `p`, the Witt vectors `W(S)` have
-no `p`-torsion and are `p`-adically complete. -/
-lemma isCompleteTorsionFree_wittVector [IsDomain M] [CharP M p] [PerfectRing S p] :
-    IsCompleteTorsionFree (WittVector p S) := by
-  cases subsingleton_or_nontrivial S
-  · have : Subsingleton (WittVector p S) := subsingleton_wittVector
-    exact ⟨.of_right_eq_zero_of_smul (by simp [nontriviality]), inferInstance⟩
-  · have : CharP S p := .of_ringHom_of_ne_zero (algebraMap M S) p NeZero.out
-    refine ⟨.of_right_eq_zero_of_smul ?_, inferInstance⟩
-    simpa [mul_comm] using eq_zero_of_p_mul_eq_zero
+  · exact .inl ⟨fun x y ↦ WittVector.ext fun n ↦ Subsingleton.elim (x.coeff n) (y.coeff n)⟩
+  · exact .inr (.of_ringHom_of_ne_zero (algebraMap M S) p NeZero.out)
 
 /-- For a perfect algebra `S` over a domain `M` of characteristic `p`, a Witt vector is a multiple
 of `p ^ k` exactly when its first `k` coefficients vanish. -/
 lemma coeff_lt_eq_zero_iff_exists_p_pow_smul_eq [IsDomain M] [CharP M p] [PerfectRing S p]
     (k : ℕ) (x : WittVector p S) :
     (∀ i < k, x.coeff i = 0) ↔ ∃ y : WittVector p S, p ^ k • y = x := by
-  cases subsingleton_or_nontrivial S
-  · have : Subsingleton (WittVector p S) := subsingleton_wittVector
-    simp [nontriviality]
-  · have : CharP S p := .of_ringHom_of_ne_zero (algebraMap M S) p NeZero.out
-    simp [mul_comm, ← mem_span_singleton', mem_span_p_pow_iff_le_coeff_eq_zero]
+  obtain _ | _ := subsingleton_or_charP (p := p) M S
+  · simp [Subsingleton.elim x 0]
+  · simp [mul_comm, ← mem_span_singleton', mem_span_p_pow_iff_le_coeff_eq_zero]
+
+/-- For a perfect algebra `S` over a domain `M` of characteristic `p`, the zeroth Witt coefficient
+`W(S) → S` is reduction modulo `p` (`New.Variety.IsReductionMod`). -/
+lemma isReductionMod_constantCoeff [IsDomain M] [CharP M p] [PerfectRing S p] :
+    IsReductionMod p (constantCoeff : WittVector p S →+* S) :=
+  ⟨constantCoeff_surjective p, fun x ↦ by
+    simpa using coeff_lt_eq_zero_iff_exists_p_pow_smul_eq M S 1 x⟩
+
+/-- For a perfect algebra `S` over a domain `M` of characteristic `p`, the Witt vectors `W(S)` have
+no `p`-torsion and are `p`-adically complete. -/
+lemma isCompleteTorsionFree_wittVector [IsDomain M] [CharP M p] [PerfectRing S p] :
+    IsCompleteTorsionFree (WittVector p S) := by
+  obtain _ | _ := subsingleton_or_charP (p := p) M S
+  · exact ⟨.of_right_eq_zero_of_smul (by simp [nontriviality]), inferInstance⟩
+  · exact ⟨.of_right_eq_zero_of_smul (by simpa [mul_comm] using eq_zero_of_p_mul_eq_zero),
+      inferInstance⟩
 
 /-- For a perfect algebra `S` over a domain of characteristic `p`, the zeroth Witt coefficient is
 reduction modulo `p` and its kernel is `(p)`. The Witt vectors are `p`-adically complete and
@@ -545,20 +533,18 @@ lemma isReductionMod_constantCoeff_and_isCompleteTorsionFree [IsDomain M] [CharP
     IsCompleteTorsionFree (WittVector p S) ∧
     RingHom.ker (constantCoeff : WittVector p S →+* S) = span {↑p} ∧
     ∀ (k : ℕ) (x : WittVector p S),
-      (∀ i < k, x.coeff i = 0) ↔ ∃ y : WittVector p S, p ^ k • y = x := by
-  refine ⟨isReductionMod_constantCoeff M S, isCompleteTorsionFree_wittVector M S, ?_,
+      (∀ i < k, x.coeff i = 0) ↔ ∃ y : WittVector p S, p ^ k • y = x :=
+  ⟨isReductionMod_constantCoeff M S, isCompleteTorsionFree_wittVector M S,
+    by
+      ext x
+      simpa [mem_span_singleton', mul_comm] using (isReductionMod_constantCoeff M S).exact x,
     coeff_lt_eq_zero_iff_exists_p_pow_smul_eq M S⟩
-  cases subsingleton_or_nontrivial S
-  · have : Subsingleton (WittVector p S) := subsingleton_wittVector
-    exact Subsingleton.elim _ _
-  · have : CharP S p := .of_ringHom_of_ne_zero (algebraMap M S) p NeZero.out
-    exact WittVector.ker_constantCoeff
 
 variable {S M M' L : Type} [CommRing S] [AddCommGroup M] [Module S M] [AddCommGroup M']
   [Module S M'] [AddCommGroup L] [Module S L] (f : M →ₗ[S] M') {m : ℕ}
 
 /-- The element `p♭ = ξ mod p` of `O^♭` is nonzero, since `p` does not divide `ξ` in `A_inf`. -/
-lemma pFlat_ne_zero : pFlat ≠ 0 := not_p_dvd_xi ∘ Witt.p_dvd_iff.mpr
+lemma pFlat_ne_zero : pFlat ≠ 0 := constantCoeff_xi_ne_zero
 
 /-- The element `p♭ = ξ mod p` of `O^♭` is not a unit, since `ξ` is prime in `A_inf` and a Witt
 vector is a unit exactly when its zeroth coefficient is. -/

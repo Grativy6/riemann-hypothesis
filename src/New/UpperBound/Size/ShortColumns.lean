@@ -7,6 +7,7 @@ import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Dimension.Submodule
 public import Lib.CM.FormalGroup.PrimeNotation
 public import New.UpperBound.Objects.Columns
@@ -702,14 +703,12 @@ lemma scalarFin_scalingGenerator_pow_mem_levelX_iff {P : Parameters} (D : Data P
     scalarFin (D.X j) (D.scalingGenerator w) ^ i ∈ D.levelX j ↔ D.N - 1 ∣ i := by
   rw [← D.valuation_scalingGenerator_pow_sub_one_lt_one_iff w i, mem_levelX,
     and_iff_right (pow_mem (D.scalarFin_scalingGenerator_mem_chosenLevel w) i)]
-  have h_lt (x : WithZero (Multiplicative ℤ)) : x < 1 ↔ x ≤ .exp (-1) := by
-    simp [← WithZero.lt_mul_exp_iff_le, ← WithZero.exp_add]
   -- At a place `u` the matrix `z_w ^ i - 1` is the scalar `(z_w u) ^ i - 1`.
   have h_entry (u : FinPlace D.E) :
       ((scalarFin (D.X j) (D.scalingGenerator w) ^ i).atPlace u).val - 1 =
         Matrix.diagonal fun _ ↦ (D.scalingGenerator w).val u ^ i - 1 := by
     simp [← map_pow, scalarFin_atPlace, ← diagonal_one, diagonal_sub]
-  simp only [h_entry, h_lt]
+  simp only [h_entry, TauCeti.lt_one_iff_le_exp_neg_one]
   -- The congruence at `w` is the condition on the right; at the other `u ∣ π` the scaling is `1`.
   refine ⟨fun h_cong ↦ ?_, fun h_cong u hu b ↦ ?_⟩
   · simpa only [diagonal_apply_eq] using h_cong w w.property (.inr ())
@@ -858,11 +857,8 @@ lemma coe_mem_levelSpace_sup_zpowers {P : Parameters} (D : Data P) {z : unitary 
     simpa using levelSpace_smoothFormRep_apply φ.property 1 g ⟨k, hk⟩
   have h_fixed : algFormRep D.columnCount (D.lastEntry 0) (scalarFin (D.X 0) z) φ.val = φ.val := by
     rw [← coe_centralRep_apply, hφ]
-  have h_scalar : scalarFin (D.X 0) z ∈ rightStabilizer F := fun g ↦ by
-    have h_apply :
-        (algFormRep D.columnCount (D.lastEntry 0) (scalarFin (D.X 0) z) φ.val).val g = F g := by
-      rw [h_fixed]
-    exact h_apply
+  have h_scalar : scalarFin (D.X 0) z ∈ rightStabilizer F := fun g ↦
+    congrArg (fun ψ ↦ ψ.val g) h_fixed
   refine mem_levelSpace.2 fun k ↦ ?_
   ext g a
   have h_eq : F (g * k) = F g := sup_le h_level (zpowers_le.2 h_scalar) k.property g
@@ -1008,11 +1004,7 @@ lemma span_isShort_eq_top {P : Parameters} (D : Data P) :
   have h_bound : 4 ^ D.f * (6 * (D.q₁ * P.d) * (D.f * D.k) ^ 2 : ℝ) ^
       (6 * (D.k * D.f + D.f * D.a)) ≤ D.errorUnit.exp :=
     Real.le_exp_of_log_le <| D.le_of_hasLogBound (h_exp := by
-      obtain ⟨⟨_, _, _, _⟩, _, _, _, _, _⟩ := New.Data.scale_inequalities' D
-      -- `scale_arith D` splits the `max`es into too many cases; distribute them instead
-      simp only [Bool.false_eq_true, ↓reduceIte, Nat.cast_ofNat, neg_zero, ← max_add_add_right,
-        ← max_add_add_left, ← max_sub_sub_right, max_lt_iff]
-      constructorm* _ ∧ _ <;> linarith)
+      scale_grind D)
   have h_rank : Fintype.card (D.X 0) = D.k := by rw [card_X, n, zero_mul, add_zero]
   refine New.span_isShort_eq_top D.classAut_levelX_zero_eq_bot P.conductor_mem_differentIdeal
     (Nat.add_le_add_left h_boxes _) ?_

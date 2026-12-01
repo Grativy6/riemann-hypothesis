@@ -3,7 +3,6 @@ module
 public import Lib.Weil.DualPair.Defs
 public import New.Derivatives.Divisibility.Count
 public import New.Derivatives.Vacuum.IntegralVacuum
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import New.Derivatives.Vacuum.JetIntegrality
 import New.Derivatives.Vacuum.Scale
 import New.Derivatives.Vacuum.StandardDataProducts
@@ -63,7 +62,7 @@ combinations, with coefficients in the ring `embValRing` of complex numbers that
 `δ * x` is integral above `p`. Let `f` be such data and let `F` be the Taylor series at `0` of the
 theta function of `f` at `conj δ * d * jetScale * z`. For a polynomial `Q` with coefficients in
 `embValRing`, in variables indexed by (infinite place of `E`, coordinate), the derivative `Q(∂) F`
-at `0` (`jet`) has norm at most one in `ℂ_[p]`. -/
+at `0` (`jetPairing`) has norm at most one in `ℂ_[p]`. -/
 lemma norm_jet_jetSeries_le_one {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
     {ε : n → ℤˣ} {V : Space (E P s) n ε} [V.IsStd] {p : ℕ} [Fact p.Prime] [PadicPlace p]
     {δ : 𝓞 P.K} (hδ : δ ≠ 0) {f : 𝒮 V} (hf : f ∈ standardData V δ)
@@ -74,11 +73,10 @@ lemma norm_jet_jetSeries_le_one {P : Parameters} {s : ℕ} {n : Type} [Fintype n
   -- of `θ` along a resolution `u` times an integral series `H` in the parameters. Scaling `z` by
   -- `a = d * periodFactor` turns the forms `u† z` into `d` times integral forms `ν`. The exponent
   -- is `N = δ δ̄`, the degree of multiplication by `δ` on the curve.
-  obtain ⟨N, -, h_area_mul⟩ := exists_isIsogeny_of_mul_mem_lattice
+  obtain ⟨N, hδ_isog⟩ := exists_isIsogeny_of_mul_mem_lattice
     (P.cmCurve.mul_mem_of_quadInt (a := δ) ⟨δ, rfl⟩)
-  have hN : δ * conj (δ : ℂ) = N :=
-    mul_right_cancel₀ (Complex.ofReal_ne_zero.2 (area_pos _).ne') h_area_mul
-  obtain ⟨J, _, u, m, -, hu, H, hH, h_series⟩ := exists_jetSeries_map_eq_thetaProd_pow_mul hδ hN hf
+  obtain ⟨J, _, u, m, -, hu, H, hH, h_series⟩ :=
+    exists_jetSeries_map_eq_thetaProd_pow_mul hδ hδ_isog.mul_conj_eq hf
   let a : ℂ := P.d * P.periodFactor s
   let ν : J → InfinitePlace (P.E s) × n → ℂ_[p] := ιₚ (P.periodFactor s) • daggerForms u
   let H' : MvPowerSeries (InfinitePlace (P.E s) × n) ℂ_[p] := H.rescale fun _ ↦ ιₚ a
@@ -99,13 +97,23 @@ lemma norm_jet_jetSeries_le_one {P : Parameters} {s : ℕ} {n : Type} [Fintype n
   rw [map_jetPairing, h_scaled, MvPolynomial.map_map]
   exact P.cmCurve.norm_jet_thetaProd_pow_mul_le_one hν m N hH' (fun x : embValRing ↦ x.property) Q
 
+/-- Factor a scale `c * P.jetScale s` for `δ ≠ 0` as
+`(c / (star (δ : ℂ) * P.d)) * (star (δ : ℂ) * P.d * P.jetScale s)`. -/
+private lemma mul_jetScale_eq_div_mul {P : Parameters} {s : ℕ} {δ : 𝓞 P.K}
+    (hδ : δ ≠ 0) (c : ℂ) :
+    c * P.jetScale s =
+      c / (star (δ : ℂ) * P.d) * (star (δ : ℂ) * P.d * P.jetScale s) := by
+  have h_ne : star (δ : ℂ) * P.d ≠ 0 :=
+    mul_ne_zero (star_ne_zero.2 (mod_cast hδ)) (NeZero.ne _)
+  rw [← mul_assoc, div_mul_cancel₀ _ h_ne]
+
 /-- **Integrality at all primes.** Let `V` be a standard hermitian space over `E = P.E s`, and let
 `f` be standard data of level `δ ≠ 0` at `p` on it (`standardData V δ`): a `p`-integral combination
 of the translates of the integral vacuum by the points that `δ` makes integral above `p`. Let
 `jetScale = periodFactor * √(2π / √d) / Ω₀`, where `P.K = ℚ(√-d)`, `Ω₀ 𝓞_K` is the lattice of its CM
 curve and `periodFactor` is a normalising constant attached to `E`. Let `Q` be a homogeneous
 polynomial of degree `l` with `p`-integral coefficients (in `embValRing`). Then the derivative
-`Q(∂)` at `0` (`jet`) of the Taylor series (`jetSeries`) of the theta function of `f` at
+`Q(∂)` at `0` (`jetPairing`) of the Taylor series (`jetSeries`) of the theta function of `f` at
 `c * jetScale * z` has valuation in `ℂ_[p]` at least `l` times that of `c / (conj δ * d)`. -/
 theorem norm_jet_jetSeries_le_pow {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
     {ε : n → ℤˣ} {V : Space (E P s) n ε} [V.IsStd] {p : ℕ} [Fact p.Prime] [PadicPlace p]
@@ -114,11 +122,8 @@ theorem norm_jet_jetSeries_le_pow {P : Parameters} {s : ℕ} {n : Type} [Fintype
     ‖ιₚ (jetPairing (Q.map embValRing.subtype) (V.jetSeries (c * P.jetScale s) f))‖ ≤
       ‖ιₚ (c / (star (δ : ℂ) * P.d))‖ ^ l := by
   -- Scaling the variables by `c / (conj δ * d)` multiplies the derivative by the `l`-th power.
-  have h_ne : star (δ : ℂ) * P.d ≠ 0 := mul_ne_zero (star_ne_zero.2 (mod_cast hδ)) (NeZero.ne _)
-  have h_scale : c * P.jetScale s =
-      c / (star (δ : ℂ) * P.d) * (star (δ : ℂ) * P.d * P.jetScale s) := by
-    rw [← mul_assoc, div_mul_cancel₀ _ h_ne]
-  rw [h_scale, V.jetSeries_mul_eq_rescale, jet_rescale (hQ.map _), map_mul, map_pow, norm_mul,
+  rw [mul_jetScale_eq_div_mul hδ c, V.jetSeries_mul_eq_rescale, jet_rescale (hQ.map _),
+    map_mul, map_pow, norm_mul,
     norm_pow]
   exact mul_le_of_le_one_right (by positivity) (norm_jet_jetSeries_le_one hδ hf Q)
 

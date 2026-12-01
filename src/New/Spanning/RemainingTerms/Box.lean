@@ -68,7 +68,7 @@ lemma _root_.New.exists_measurableSet_existsUnique_add_mem {V : Type*} [AddCommG
   · -- Any least point of the coset has the same value of `f`.
     rintro l ⟨hl, hl_least⟩
     have h_least_l := mem_iInter.1 hl_least (l₀ - l)
-    simp only [least, mem_setOf_eq, AddSubgroup.coe_sub, ← add_assoc, sub_add_cancel] at h_least_l
+    simp only [least, mem_ofPred_eq, AddSubgroup.coe_sub, ← add_assoc, sub_add_cancel] at h_least_l
     have h_eq : l.val + w = l₀.val + w :=
       hf.injective ((h_least_l hl₀).antisymm (h_least l hl))
     exact Subtype.ext (add_right_cancel h_eq)
@@ -79,7 +79,7 @@ every infinite place `v` (chosen by the instance `PlaceEmbedding E`), then `A` h
 `(1 + 2 r) ^ (2 |ι| m)` elements, where `m = Core.numInfPlaces E` is the number of infinite
 places. -/
 lemma encard_le_of_isIntegral_norm_le {α ι E : Type*} [Fintype ι] {A : Set α} [Field E]
-    [NumberField E] [PlaceEmbedding E] {r : ℝ} (f : α → ι → E) (_hr : 0 ≤ r)
+    [NumberField E] [PlaceEmbedding E] {r : ℝ} (f : α → ι → E)
     (hf : ∀ a ∈ A, ∀ i : ι, IsIntegral ℤ (f a i) ∧ ∀ v : InfinitePlace E, ‖Φ v (f a i)‖ ≤ r)
     (h_inj : InjOn f A) :
     A.encard ≤ ENNReal.ofReal ((1 + 2 * r) ^ (Fintype.card ι * Core.numInfPlaces E * 2)) := by
@@ -89,7 +89,7 @@ lemma encard_le_of_isIntegral_norm_le {α ι E : Type*} [Fintype ι] {A : Set α
   let g : α → ι → 𝓞 E := fun a i ↦ if ha : a ∈ A then ⟨f a i, (hf a ha i).1⟩ else 0
   have h_maps : MapsTo g A S := fun a ha i w ↦ by
     simp only [g, ha, ↓reduceDIte]
-    rw [← PlaceEmbedding.mk_Φ w, InfinitePlace.apply]
+    rw [← PlaceEmbedding.norm_apply]
     exact (hf a ha i).2 w
   have h_inj_g : InjOn g A := fun a ha b hb h_eq ↦ h_inj ha hb <| funext fun i ↦ by
     simpa [g, ha, hb] using congrArg Subtype.val (congrFun h_eq i)
@@ -123,7 +123,7 @@ lemma finite_setOf_levelMultiples_add_le {r : ℝ} (w : InfinitePlace E → ℂ)
   intro l hl
   obtain ⟨x, hx⟩ := mem_levelMultiples.1 l.property
   refine ⟨S.M * (x : E), ⟨(isIntegral_natCast _).mul x.isIntegral_coe, fun φ ↦ ?_⟩, hx⟩
-  rw [← InfinitePlace.apply, ← mk_Φ (InfinitePlace.mk φ), InfinitePlace.apply,
+  rw [← PlaceEmbedding.norm_mk_eq,
     congrFun hx (InfinitePlace.mk φ), ← add_sub_cancel_right (l.val _) (w _)]
   exact norm_sub_le_of_le (hl _) (norm_le_pi_norm w _)
 

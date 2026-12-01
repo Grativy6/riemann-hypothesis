@@ -3,7 +3,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 import Mathlib.LinearAlgebra.Matrix.Module
-import Mathlib.LinearAlgebra.Projectivization.Cardinality
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.HopfAlgebra.Basic
@@ -69,7 +68,7 @@ Valuations are multiplicative: `v x ≤ 1` means integral and `v ϖ = exp (-1)`.
 
 section HeckeGL
 
-open Matrix IsLocalRing Module Valued DoubleCoset Set Finset WithZero Projectivization
+open Matrix IsLocalRing Module Valued DoubleCoset Set Finset WithZero
 
 namespace New
 
@@ -224,23 +223,6 @@ lemma map_residueOrZero_mul {y : Matrix n n (LocField w)} (hz : ∀ (i : m) (j :
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [map_mul, Matrix.map_apply, Matrix.map_apply, ← residueOrZero_coe ⟨z a k, hz a k⟩,
     ← residueOrZero_coe ⟨y k b, hy k b⟩]
-
-/-- Over a field with q elements, the subgroup H of GL_n of matrices whose i-th column vanishes
-off the diagonal (the stabiliser of a line) has index 1 + q + ⋯ + q^(n − 1). -/
-lemma index_stabilizer_line {F : Type*} [Field F] [Finite F] (i : n) {H : Subgroup (GL n F)}
-    (hH : ∀ g : GL n F, g ∈ H ↔ ∀ j ≠ i, g j i = 0) :
-    H.index = ∑ j ∈ Finset.range (Fintype.card n), Nat.card F ^ j := by
-  -- `GL n F` acts transitively on the projective space (`SL n F` does), and `H` is the stabiliser
-  -- of a point.
-  let p : Projectivization F (n → F) := .mk F (Pi.single i 1) (by simp)
-  have h_stab : H = MulAction.stabilizer (GL n F) p := by
-    ext g
-    simp [hH, p, Projectivization.mk_eq_mk_iff', funext_iff, Pi.single_apply, Units.smul_def,
-      ite_eq_iff', forall_and, eq_comm (a := (0 : F))]
-  have h_transitive : MulAction.IsPretransitive (GL n F) (Projectivization F (n → F)) :=
-    .of_smul_eq SpecialLinearGroup.toGL rfl
-  rw [h_stab, MulAction.index_stabilizer_of_transitive,
-    Projectivization.card_of_finrank _ _ (finrank_pi F)]
 
 /-! ### The double cosets and their parametrisation by subspaces -/
 
@@ -437,6 +419,13 @@ lemma isHeckeFunction_basicDoubleCoset (j : ℕ) :
   · rw [basicDoubleCoset_eq hg]
     exact isHeckeFunction_doubleCoset (isOpen_localIntGL w) g
 
+/-- The indicator of `basicDoubleCoset n w j` is invariant under right multiplication by
+`GL_n(O_w)`. -/
+lemma indicator_basicDoubleCoset_mul (j : ℕ) (g : GL n (LocField w)) (k : localIntGL n w) :
+    (basicDoubleCoset n w j).indicator (1 : GL n (LocField w) → A) (g * k) =
+      (basicDoubleCoset n w j).indicator 1 g :=
+  ((isHeckeFunction_basicDoubleCoset (A := A) j).2 g k k.property).1
+
 /-- The function g ↦ 1_D(g⁻¹), D = `New.basicDoubleCoset` n w j, is invariant under right
 multiplication by GL_n(O_w). -/
 lemma indicator_basicDoubleCoset_mul_inv (j : ℕ) (g : GL n (LocField w)) (k : localIntGL n w) :
@@ -537,10 +526,7 @@ lemma heckeGL_dual {x : W} (hx : x ∈ levelSpace (A := A) π (localIntGL n w))
   classical
   -- Acting by `ϖ⁻¹` on `T_j x` translates the indicator function of `New.basicDoubleCoset` n w j
   -- by `ϖ`, which turns it into `g ↦ 1_D(g⁻¹)`, D = `New.basicDoubleCoset` n w i.
-  have h_right_inv (g : GL n (LocField w)) (k : localIntGL n w) :
-      (basicDoubleCoset n w j).indicator (1 : GL n (LocField w) → A) (g * k) =
-        (basicDoubleCoset n w j).indicator 1 g := by
-    simp
+  have h_right_inv := indicator_basicDoubleCoset_mul (A := A) (n := n) (w := w) j
   have h_indicator :
       (fun g : GL n (LocField w) ↦
         (basicDoubleCoset n w j).indicator (1 : GL n (LocField w) → A) ((.scalar n ϖ)⁻¹⁻¹ * g)) =

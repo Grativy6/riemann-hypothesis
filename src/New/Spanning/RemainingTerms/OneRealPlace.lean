@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.OstrowskiTaussky
 import Mathlib.Algebra.Order.Star.Real
 public import New.Spanning.RemainingTerms.BorderedDeterminant
@@ -113,6 +114,7 @@ frame to the negative space `y V₋`. Vectors shared by the two flags cancel in 
 (`New.RealPlace.IsNegativeBasis.volumeRatio_eq`). -/
 def volumeRatio (y : 𝔰.G₁) : ℝ := frameVolume (γ⁻¹ * y) / frameVolume y
 
+/-- The ratio `volumeRatio γ y` is positive. -/
 lemma volumeRatio_pos (y : 𝔰.G₁) : 0 < volumeRatio γ y :=
   div_pos (frameVolume_pos _) (frameVolume_pos _)
 
@@ -127,6 +129,7 @@ lemma volumeRatio_mul_left {u : 𝔰.G₁} (hu : u ∈ besselU0) (y : 𝔰.G₁)
     volumeRatio γ (u * y) = volumeRatio (u⁻¹ * γ) y := by
   rw [volumeRatio, volumeRatio, frameVolume_mul_left u hu, _root_.mul_inv_rev, inv_inv, mul_assoc]
 
+/-- For fixed `γ`, the ratio `volumeRatio γ` is measurable in `y`. -/
 @[fun_prop]
 lemma measurable_volumeRatio : Measurable (volumeRatio γ) := by fun_prop [volumeRatio]
 
@@ -164,6 +167,7 @@ def RealPlace.frameLeftInverse (y : 𝔰.G₁) : Matrix (Fin 𝔰.n) 𝔰.Bessel
   (((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ * y⁻¹.val.val * 𝔰.frameCols)⁻¹ *
     (((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ * y⁻¹.val.val)
 
+/-- `frameLeftInverse y` is a left inverse of `frameCols`. -/
 lemma RealPlace.frameLeftInverse_mul_frameCols (y : 𝔰.G₁) :
     frameLeftInverse y * 𝔰.frameCols = 1 := by
   simpa [frameLeftInverse, Matrix.mul_assoc] using
@@ -316,14 +320,17 @@ variable {γ : 𝔰.G₁} {i j : ℕ} (hi : i ≤ 𝔰.ϱ) {y : 𝔰.G₁}
 def RealPlace.subframeIndex : Fin (i + 1) → Fin (𝔰.ϱ + 1) :=
   lastCases 𝔰.top fun l ↦ (castLE hi l).castSucc
 
+/-- The subframe index of `l.castSucc` is the corresponding index `e_l` of the frame. -/
 @[simp]
 lemma RealPlace.subframeIndex_castSucc (l : Fin i) :
     subframeIndex hi l.castSucc = (castLE hi l).castSucc :=
   lastCases_castSucc l
 
+/-- The last index of the subframe is sent to the index `z` of the frame. -/
 @[simp]
 lemma RealPlace.subframeIndex_last : subframeIndex hi (last i) = 𝔰.top := lastCases_last
 
+/-- The map `subframeIndex hi` from subframe indices to frame indices is injective. -/
 lemma RealPlace.subframeIndex_injective : (subframeIndex hi).Injective := by
   intro l l' h
   cases l using lastCases <;> cases l' using lastCases <;> simp_all [Fin.ext_iff] <;> lia
@@ -458,6 +465,8 @@ structure RealPlace.IsTriangularBasis (y : 𝔰.G₁) (Z : 𝔰.FrameMatrix)
 
 end Subframe
 
+/-- If the columns of `y⁻¹ ω` lie in `V₋`, that is `J₁` acts on them as `-1`, then the
+`J₁`-Gram matrix of `ω` is minus the Euclidean Gram matrix of `y⁻¹ ω`. -/
 private lemma gram_eq_neg_mul_of_J₁_mul {m : Type}
     {y : 𝔰.G₁} {ω : Matrix 𝔰.BesselIndex m ℂ}
     (hω : 𝔰.J₁ * (y⁻¹.val.val * ω) = -(y⁻¹.val.val * ω)) :
@@ -824,21 +833,17 @@ lemma norm_last_le (h : IsTriangularBasis hi y Z ω L)
     _ ≤ ‖(u * y).val.val‖ := norm_frameVector_le _
     _ ≤ θ := hu_le
 
-/-- **The last column, lower levels.** Let norm-one pairs occur for `γ ∈ G₁` from level `i ≤ ϱ`, so
-that the flags of `f` and `γ f` share a vector at `z`, and let `Z` be the products of the two
-frames, with invertible block of the subframe `e₁, …, e_i, z`. Let `(ω, L)` be a triangular basis at
-`y`: the vectors `ω` lie in `y V₋`, have Gram matrix `-1` and lower triangular products `L` with the
-subframe. Let `ω'` be the basis of the span of `γ e₁, …, γ e_i, γ z` with the same products `L`, and
-let `v_z`, the last column of `differenceX₀`, be the part in `X₀` of `ω'_z - ω_z`. Then
-`|L_zz|² = 1 + |v_z|²`. -/
-lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ (h : IsTriangularBasis hi y Z ω L)
-    (hZ : realFrameGram γ = Z)
-    (hγ : NormOnePairOccursFrom i γ) (hδ : (subframeBlock hi Z).det ≠ 0) :
-    (‖L (last i) (last i)‖ ^ 2 : ℝ) = 1 + star ((differenceX₀ hi γ Z ω L).col (last i)) ⬝ᵥ
-      (differenceX₀ hi γ Z ω L).col (last i) := by
-  -- The last vector `ω'_z` is a multiple of the shared vector `f x`, so it is orthogonal to
-  -- `ω'_z - ω_z`. Hence
-  -- `-1 = ⟨ω_z, ω_z⟩ = ⟨ω'_z, ω'_z⟩ + |v_z|² = -|L_zz|² + |v_z|²`.
+/-- Let norm-one pairs occur for `γ` from level `i`, let `Z` be the products of the frames with
+invertible subframe block, and let `(ω, L)` be a triangular basis at `y`. For the basis
+`ω' = imageBasis hi γ Z L`, the last vector `ω'_z` is `J₁`-orthogonal to `ω'_z - ω_z` and has
+`J₁`-square `-|L_zz|²`. -/
+private lemma imageBasis_last_J₁_entries (h : IsTriangularBasis hi y Z ω L)
+    (hZ : realFrameGram γ = Z) (hγ : NormOnePairOccursFrom i γ)
+    (hδ : (subframeBlock hi Z).det ≠ 0) :
+    ((imageBasis hi γ Z L)ᴴ * 𝔰.J₁ * (imageBasis hi γ Z L - ω)) (last i) (last i) = 0 ∧
+      ((imageBasis hi γ Z L)ᴴ * 𝔰.J₁ * imageBasis hi γ Z L) (last i) (last i) =
+        -(‖L (last i) (last i)‖ ^ 2 : ℝ) := by
+  -- The last vector `ω'_z` is a multiple of the shared vector `f x`.
   obtain ⟨x, c, hx, -, h_shared, h_block_mulVec⟩ :=
     exists_common_vector_of_normOnePairOccursFrom hi hZ hγ
   have hx_ne : x 𝔰.top ≠ 0 := fun h_zero ↦ by simp [h_zero] at hx
@@ -861,11 +866,26 @@ lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ (h : IsTriangularBasis h
         dotProduct_zero]
   have h_self : (ω'ᴴ * 𝔰.J₁ * ω') (last i) (last i) = -(‖L (last i) (last i)‖ ^ 2 : ℝ) := by
     change star (ω'.col (last i)) ᵥ* 𝔰.J₁ ⬝ᵥ ω'.col (last i) = _
-    rw [h_last, star_mulVec, vecMul_vecMul, dotProduct_mulVec, vecMul_vecMul, frameCols_J₁_gram,
-      ← dotProduct_mulVec]
-    have ht : ‖t * x 𝔰.top‖ = ‖L (last i) (last i)‖ := by simp [t, hx_ne]
-    rw [← ht, Complex.ofReal_pow, ← Complex.conj_mul']
-    simp [dotProduct, mulVec_diagonal, Pi.single_apply]
+    rw [← dotProduct_mulVec, h_last, form_frameCols_mulVec]
+    simp [t, hx_ne]
+  exact ⟨h_orth, h_self⟩
+
+/-- **The last column, lower levels.** Let norm-one pairs occur for `γ ∈ G₁` from level `i ≤ ϱ`, so
+that the flags of `f` and `γ f` share a vector at `z`, and let `Z` be the products of the two
+frames, with invertible block of the subframe `e₁, …, e_i, z`. Let `(ω, L)` be a triangular basis at
+`y`: the vectors `ω` lie in `y V₋`, have Gram matrix `-1` and lower triangular products `L` with the
+subframe. Let `ω'` be the basis of the span of `γ e₁, …, γ e_i, γ z` with the same products `L`, and
+let `v_z`, the last column of `differenceX₀`, be the part in `X₀` of `ω'_z - ω_z`. Then
+`|L_zz|² = 1 + |v_z|²`. -/
+lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ (h : IsTriangularBasis hi y Z ω L)
+    (hZ : realFrameGram γ = Z)
+    (hγ : NormOnePairOccursFrom i γ) (hδ : (subframeBlock hi Z).det ≠ 0) :
+    (‖L (last i) (last i)‖ ^ 2 : ℝ) = 1 + star ((differenceX₀ hi γ Z ω L).col (last i)) ⬝ᵥ
+      (differenceX₀ hi γ Z ω L).col (last i) := by
+  -- The last vector `ω'_z` is orthogonal to `ω'_z - ω_z`. Hence
+  -- `-1 = ⟨ω_z, ω_z⟩ = ⟨ω'_z, ω'_z⟩ + |v_z|² = -|L_zz|² + |v_z|²`.
+  obtain ⟨h_orth, h_self⟩ := imageBasis_last_J₁_entries h hZ hγ hδ
+  set ω' : Matrix 𝔰.BesselIndex (Fin (i + 1)) ℂ := imageBasis hi γ Z L
   have h_expand : ωᴴ * 𝔰.J₁ * ω = (ω' - ω)ᴴ * 𝔰.J₁ * (ω' - ω) + ω'ᴴ * 𝔰.J₁ * ω' -
       (ω'ᴴ * 𝔰.J₁ * (ω' - ω) + (ω'ᴴ * 𝔰.J₁ * (ω' - ω))ᴴ) := by
     simp only [conjTranspose_mul, conjTranspose_sub, conjTranspose_conjTranspose, isHermitian.eq,
@@ -895,16 +915,16 @@ lemma norm_last_sq_le (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ
       ‖(1 + vecMulVec ((differenceX₀ hi γ Z ω L).col (last i))
         (star ((differenceX₀ hi γ Z ω L).col (last i)))).det‖ := by
   set w : 𝔰.κ → ℂ := (differenceX₀ hi γ Z ω L).col (last i)
+  -- In both cases the determinant of the rank-one update is one plus the squared length of w.
+  rw [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow]
   obtain h_low | h_top := le_or_gt j 𝔰.ϱ
   · obtain rfl : i = j := hij.trans (min_eq_right h_low)
-    rw [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow,
-      ← h.norm_last_sq_eq_one_add_dotProduct_differenceX₀ hZ hγ hδ]
+    rw [← h.norm_last_sq_eq_one_add_dotProduct_differenceX₀ hZ hγ hδ]
     simp
-  · have h_one_le : 1 ≤ ‖(1 + vecMulVec w (star w)).det‖ := by
-      rw [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow]
+  · have h_one_le : 1 ≤ ‖1 + star w ⬝ᵥ w‖ := by
       have h_nonneg : 0 ≤ (star w ⬝ᵥ w).re :=
         (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg w)).1
-      grw [← Complex.re_le_norm, Complex.add_re, Complex.one_re, ← h_nonneg, add_zero]
+      exact Complex.one_le_norm_one_add h_nonneg
     have h_sub : j - i = 1 := by lia
     rw [h_sub, mul_one]
     grw [h.norm_last_le hδ (hij.trans (min_eq_left h_top.le)) hθ, ← h_one_le, mul_one]

@@ -329,9 +329,7 @@ lemma floorQuadricMeasure_castSucc_eq_map (a : Fin 𝔰.ϱ) :
   -- at `h(e_a, e_a) = 0` of such a disintegration.
   let E : Matrix 𝔰.BesselIndex (Fin 2 ⊕ {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i}) A :=
     inclMatrix A (floorIndexEnum a)
-  have h_left : Eᴴ * E = 1 := by
-    simpa [submatrix_one _ (floorIndexEnum_injective a)] using
-      conjTranspose_inclMatrix_mul_mul_inclMatrix (R := A) 1 (floorIndexEnum a) (floorIndexEnum a)
+  have h_left : Eᴴ * E = 1 := inclMatrix_gram_eq_one (floorIndexEnum_injective a)
   have h_vol : volume.map (E *ᵥ ·) = floorVolume a.castSucc :=
     map_inclMatrix_eq_floorVolume _ (floorIndexEnum_injective a) (mem_range_floorIndexEnum a)
   have h_herm : (upperGram (T := T) (a + 1)).IsHermitian :=
@@ -630,8 +628,7 @@ lemma lintegral_floorMeasure_mul_right {s : T.G} {S : Subgroup T.G} {f : T.G →
     calc ∫⁻ x : T.G, f (x * γ) ∂F.floorMeasure l
         = ∫⁻ x : T.G, f₀ ((γ⁻¹ : T.G) *ᵥ orbitPoint b x) ∂F.floorMeasure l := by
           refine lintegral_floorMeasure_congr rfl fun x hx ↦ ?_
-          rw [hf_eq _ (mul_mem hx hγ), orbitPoint, orbitPoint, mulVec_mulVec, _root_.mul_inv_rev,
-            Subgroup.coe_mul, Units.val_mul]
+          rw [hf_eq _ (mul_mem hx hγ), orbitPoint_mul]
       _ = ∫⁻ v : 𝔰.BesselIndex → A, f₀ v ∂F.floorQuadricMeasure b :=
           (measurePreserving_mulVec_orbitPoint b (inv_mem hγ)).lintegral_comp hf₀
       _ = ∫⁻ x : T.G, f₀ (orbitPoint b x) ∂F.floorMeasure l :=

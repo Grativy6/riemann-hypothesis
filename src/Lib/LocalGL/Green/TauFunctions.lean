@@ -5,6 +5,7 @@ import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Tactic.Linter.Style
+public import Lib.LocalGL.Green.FaithfulCharacter
 public import Lib.LocalGL.Green.HallAlgebra
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.LocalGL.Green.CuspidalFunctions
@@ -22,8 +23,8 @@ orthonormal and do not depend on the chosen root.
 
 ## Main definitions and results
 
-* `New.faithfulChar`, `New.thetaChar`: a faithful character `T` of the algebraic closure, and the
-  power `θ_x` of `T` attached to an element `x` of the subfield with `Q` elements.
+* `New.thetaChar` raises a faithful character `T` of the algebraic closure to the power attached
+  to an element `x` of the subfield with `Q` elements.
 * `New.greenTau`, `New.labelChar`: the function `τ_P` of an irreducible `P`, and the product `Ξ_c`
   of the `τ_P` over the irreducible factors of `c`.
 * `New.IsLabel`: labels of degree `r`, which are monic squarefree polynomials with nonzero constant
@@ -87,19 +88,6 @@ variable (k : Type*) [Field k] [Finite k]
 def monicsOfDegree : Finset k[X] :=
   @Set.toFinset k[X] {c : k[X] | c.Monic ∧ c.natDegree = r}
     (Fintype.ofEquiv (Fin r → k) ((monicEquivDegreeLT r).trans (degreeLTEquiv k r).toEquiv).symm)
-
-/-- A chosen injective multiplicative character from the algebraic closure of `k` to `ℂ`
-(arbitrary if there is none). For finite `k` one exists (`New.exists_injective_mulChar`), so the
-chosen character is injective (the instance `New.faithfulChar_injective`). -/
-def faithfulChar : MulChar (AlgebraicClosure k) ℂ :=
-  Classical.epsilon fun T : MulChar (AlgebraicClosure k) ℂ ↦ Injective T
-
-/-- The field K is algebraically closed and the multiplicative character T : K → ℂ is injective,
-so it embeds K^× in ℂ^×. -/
-class IsFaithfulMulChar (K : Type*) [Field K] (T : outParam (MulChar K ℂ)) :
-    Prop extends IsAlgClosed K where
-  /-- The character T is injective. -/
-  injective : Injective T
 
 variable {k}
 
@@ -166,6 +154,21 @@ def IsLabel : Prop := c.Monic ∧ Squarefree c ∧ c.natDegree = r ∧ c.coeff 0
 /-- The class function χ∘det on endomorphisms of every dimension, written through the constant
 term of the characteristic polynomial. -/
 def detChar : Hall k := fun c : SimClass k ↦ χ ((-1) ^ c.dim * c.charpoly.coeff 0)
+
+open Matrix in
+/-- The group of the invertible matrices `1 + v λ`, for a given row `λ = l` and all columns `v`. -/
+def hyperplaneGroup {k r : Type*} [Field k] [Fintype r] [DecidableEq r]
+    (l : r → k) : Subgroup (GL r k) where
+  carrier := {s : GL r k | ∃ v : r → k, s.val = 1 + vecMulVec v l}
+  one_mem' := ⟨0, by simp⟩
+  mul_mem' := by
+    rintro s t ⟨v, hv⟩ ⟨v', hv'⟩
+    refine ⟨v + s.val *ᵥ v', ?_⟩
+    rw [Units.val_mul, hv', mul_add, mul_one, mul_vecMulVec, add_vecMulVec, ← add_assoc, ← hv]
+  inv_mem' := by
+    rintro s ⟨v, hv⟩
+    refine ⟨-(s⁻¹.val *ᵥ v), ?_⟩
+    rw [neg_vecMulVec, ← mul_vecMulVec, eq_add_neg_iff_add_eq, ← s.inv_mul, hv, mul_add, mul_one]
 
 open scoped Classical in
 /-- For a vector `l : n → k`, the element ∑ χ(det h)⁻¹ h of ℂ[GL_n(k)], summed over the invertible

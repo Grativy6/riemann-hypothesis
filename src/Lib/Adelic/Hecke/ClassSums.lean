@@ -239,6 +239,8 @@ lemma classSum_pos [HasFiniteType Γ K] [PartialOrder W] [IsOrderedAddMonoid W]
   exact sum_pos' (fun q _ ↦ smul_nonneg (h_weight q).le (h_nonneg _))
     ⟨c, mem_univ c, smul_pos (h_weight c) hc⟩
 
+/-- The class sum of the constant function `1` is strictly positive when `(Γ, K)`
+has finite type. -/
 lemma classSum_one_pos [HasFiniteType Γ K] : (0 : ℝ) < classSum Γ K 1 :=
   classSum_pos (fun _ ↦ zero_le_one) (c := mk Γ K 1) zero_lt_one
 
@@ -466,12 +468,10 @@ lemma New.card_filter_smul_eq_ite_card_classAut {G H X : Type*} [Group G] [Group
     #{γ ∈ T | a • e = γ • e} =
       if DoubleCoset.mk Δ L h = DoubleCoset.mk Δ L d then Nat.card (classAut Δ L h) else 0 := by
   -- These `γ` are the `a * ι δ` with `δ ∈ Δ` and `h⁻¹ * δ * d ∈ L`.
-  obtain ⟨s, mem_s, card_s⟩ : ∃ s : Finset H, (∀ δ : H, δ ∈ s ↔ δ ∈ Δ ∧ h⁻¹ * δ * d ∈ L) ∧
-      #s = if DoubleCoset.mk Δ L h = DoubleCoset.mk Δ L d then Nat.card (classAut Δ L h) else 0 :=
-    exists_transporter Δ injective_id (by simp) L h d
+  obtain ⟨s, mem_s, card_s⟩ := exists_transporter Δ injective_id (by simp) L h d
   have mem_s_iff (δ : H) : δ ∈ s ↔ a * ι δ ∈ T := by
     have h_eq : ι (h⁻¹ * δ * d) = k⁻¹ * (g⁻¹ * (a * ι δ) * ι d) := by simp [hh, mul_assoc]
-    simp only [mem_s, mem_T, hΔ, hL, Subgroup.mem_comap, h_eq,
+    simp only [mem_s, id_eq, mem_T, hΔ, hL, Subgroup.mem_comap, h_eq,
       K.mul_mem_cancel_left (inv_mem hk), Γ.mul_mem_cancel_left ha]
   have fibre_eq :
       {γ ∈ T | a • e = γ • e} = s.map ⟨fun δ ↦ a * ι δ, (mul_right_injective a).comp hι⟩ := by

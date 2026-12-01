@@ -38,6 +38,28 @@ namespace New.Selmer
 
 variable {O : Type} [CommRing O] [DVR O]
 
+/-- Pointwise application of a coefficient map onto the elements killed by `a` identifies the
+image of a submodule of functions with the `a`-torsion of the corresponding submodule. -/
+lemma range_restrict_compLeft_eq_torsionBy {O B G I : Type*} [CommRing O] [AddCommGroup B]
+    [Module O B] {a : O} (f : QuotSpan a →ₗ[O] B)
+    (onto : ∀ y : B, a • y = 0 → ∃ x, f x = y)
+    {W : Submodule O (G → I → QuotSpan a)} {V : Submodule O (G → I → B)}
+    (mem : ∀ z, ((f.compLeft I).compLeft G) z ∈ V ↔ z ∈ W) :
+    (((f.compLeft I).compLeft G).restrict (fun z hz ↦ (mem z).2 hz)).range = torsionBy O V a := by
+  ext ⟨y, hy⟩
+  constructor
+  · rintro ⟨z, hz⟩
+    rw [← hz]
+    apply (mem_torsionBy_iff _ _).2
+    ext g i
+    change a • f (z.val g i) = 0
+    rw [← map_smul, smul_quot_eq_zero_of_dvd dvd_rfl, map_zero]
+  · intro h
+    have hz : a • y = 0 := congrArg Subtype.val ((mem_torsionBy_iff _ _).1 h)
+    choose z he using fun g i ↦ onto (y g i) (congrFun₂ hz g i)
+    have e : ((f.compLeft I).compLeft G) z = y := funext₂ he
+    exact ⟨⟨z, (mem z).1 (e ▸ hy)⟩, Subtype.ext e⟩
+
 variable (O) in
 /-- The divisible module K/O, where K = Frac(O). -/
 abbrev DivisibleQuot : Type := FractionRing O ⧸ (1 : Submodule O (FractionRing O))
@@ -52,9 +74,13 @@ noncomputable def divQuot (a : O) : QuotSpan a →ₗ[O] DivisibleQuot O :=
       · simp
       · exact (Submodule.Quotient.mk_eq_zero _).2 (mem_one.2 ⟨1, by simp [Algebra.smul_def, ha]⟩))
 
+/-- `divQuot a` sends the class of `t` in `O ⧸ (a)` to the class of `t / a` in
+`K ⧸ O`. -/
 lemma divQuot_mk (a t : O) : divQuot a (Ideal.Quotient.mk _ t) =
     Submodule.Quotient.mk (t • (algebraMap O (FractionRing O) a)⁻¹) := rfl
 
+/-- For `a ≠ 0` there is an `O`-linear equivalence from `QuotSpan a` onto the
+`a`-torsion of `DivisibleQuot O` that agrees with `divQuot a`. -/
 private lemma exists_divQuot_torsionEquiv {a : O} (ha : a ≠ 0) :
     ∃ e : QuotSpan a ≃ₗ[O] torsionBy O (DivisibleQuot O) a,
       ∀ x, (e x : DivisibleQuot O) = divQuot a x := by
@@ -63,6 +89,7 @@ private lemma exists_divQuot_torsionEquiv {a : O} (ha : a ≠ 0) :
   rw [Submodule.one_eq_range, ← torsionBySet_span_singleton_eq]
   exact ⟨quotientEquivTorsionBySet ha, coe_quotientEquivTorsionBySet_apply_mk ha⟩
 
+/-- `divQuot a` is injective whenever `a ≠ 0`. -/
 lemma divQuot_injective {a : O} (ha : a ≠ 0) : Function.Injective (divQuot a) := by
   obtain ⟨e, he⟩ := exists_divQuot_torsionEquiv ha
   simpa only [Function.comp_def, he] using (Subtype.val_injective.comp e.injective)
@@ -74,10 +101,15 @@ lemma exists_divQuot_eq {a : O} (ha : a ≠ 0) {y : DivisibleQuot O} (hy : a •
   obtain ⟨x, hx⟩ := e.surjective ⟨y, hy⟩
   exact ⟨x, (he x).symm.trans (congrArg Subtype.val hx)⟩
 
-lemma exists_smul_eq_zero_divisibleQuot (y : DivisibleQuot O) : ∃ d : O, d ≠ 0 ∧ d • y = 0 := by
-  induction y using Submodule.Quotient.induction_on with | _ r =>
-  obtain ⟨d, s, hs⟩ := IsLocalization.exists_integer_multiple (nonZeroDivisors O) r
-  exact ⟨d, nonZeroDivisors.coe_ne_zero d, (Submodule.Quotient.mk_eq_zero _).2 (mem_one.2 ⟨s, hs⟩)⟩
+/-- A finite family in the fraction field modulo the ring has a common nonzero denominator. -/
+lemma exists_common_denominator {ι : Type*} [Finite ι] (x : ι → DivisibleQuot O) :
+    ∃ a : O, a ≠ 0 ∧ ∀ i, a • x i = 0 := by
+  choose f hf using fun i ↦ Submodule.Quotient.mk_surjective
+    (1 : Submodule O (FractionRing O)) (x i)
+  obtain ⟨a, ha⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors O) f
+  refine ⟨a, nonZeroDivisors.coe_ne_zero a, fun i ↦ ?_⟩
+  rw [← hf i, ← Submodule.Quotient.mk_smul]
+  exact (Submodule.Quotient.mk_eq_zero _).2 (mem_one.2 (ha i))
 
 /-- A torsion element `z` over a discrete valuation ring that survives multiplication by `a`
 gives an embedded copy of `O / a` in the `a`-torsion of its module. -/
@@ -91,7 +123,7 @@ lemma exists_injective_quotSpan_torsionBy {X : Type} [AddCommGroup X] [Module O 
   obtain ⟨c, rfl⟩ : a ∣ b := (ValuationRing.dvd_total a b).resolve_right fun h ↦ hz ((hb a).2 h)
   have hc : c ≠ 0 := by
     rintro rfl
-    simpa [hb] using h_tors
+    simp [hb] at h_tors
   -- The element `w = c z` is killed exactly by the multiples of `a`, so `t ↦ t w` embeds `O / a`.
   let w : torsionBy O X a := ⟨c • z, by simp [smul_smul, hb]⟩
   let mulW : O →ₗ[O] torsionBy O X a := LinearMap.toSpanSingleton O _ w

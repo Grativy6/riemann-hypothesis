@@ -6,6 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 import Mathlib.RingTheory.AdicCompletion.LocalRing
+import TauCeti.RingTheory.Jacobson.Basic
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.HopfAlgebra.Basic
@@ -15,6 +16,7 @@ import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Integral
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.RingTheory.AdicCompletion.Finite
 public import Lib.Speed
 
 /-!
@@ -109,6 +111,7 @@ noncomputable instance : PadicField ℂ_[p] p where
 
 noncomputable instance : PadicField (PadicAlgCl p) p where
 
+/-- The prime `p`, viewed in a `p`-adic field `F`, has norm `p⁻¹`. -/
 lemma norm_p_eq_inv : ‖(p : F)‖ = (↑p)⁻¹ := by
   simpa using norm_algebraMap' F (p : ℚ_[p])
 
@@ -117,9 +120,11 @@ Mathlib's `PadicComplexInt p`; here membership is the inequality `‖x‖ ≤ 1`
 noncomputable def valRingCp (p : ℕ) [Fact p.Prime] : Subring ℂ_[p] :=
   (NormedField.valuation (K := ℂ_[p])).integer
 
+/-- An element `x : ℂ_[p]` lies in `valRingCp p` if and only if its norm is at most 1. -/
 @[simp]
 lemma mem_valRingCp {x : ℂ_[p]} : x ∈ valRingCp p ↔ ‖x‖ ≤ 1 := Iff.rfl
 
+/-- The canonical algebra map from `valRingCp p` to `ℂ_[p]` is the identity inclusion. -/
 @[simp]
 lemma valRingCp.algebraMap_apply (x : valRingCp p) : algebraMap (valRingCp p) ℂ_[p] x = x := rfl
 
@@ -177,10 +182,10 @@ lemma eq_of_forall_pow_dvd_sub (π : R) [IsHausdorff (span {π}) R]
 @[stacks 05GI "(1), for a ring complete for a principal ideal"]
 lemma isUnit_of_dvd_sub [IsAdicComplete (span {π}) R] (hy : IsUnit y) (h_dvd : π ∣ x - y) :
     IsUnit x := by
-  -- `x - y` lies in the Jacobson radical, so `(x - y) * y⁻¹ + 1 = x * y⁻¹` is a unit
-  have h_jac : x - y ∈ Ring.jacobson _ :=
+  -- The difference lies in the Jacobson radical, and adding such an element preserves units.
+  have h_jac : x - y ∈ Ring.jacobson R :=
     IsAdicComplete.le_jacobson (span {π}) (mem_span_singleton.2 h_dvd)
-  simpa [sub_mul] using Ring.mem_jacobson_iff.1 h_jac ↑hy.unit⁻¹
+  simpa using (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson h_jac).2 hy
 
 omit [Fact p.Prime] in
 /-- An `S`-algebra that is `p`-adically complete as a ring is `p`-adically complete as an
@@ -434,11 +439,7 @@ open Quot Ideal Submodule Finsupp AdicCompletion SModEq Function Module
 
 variable {S F M : Type*} [CommRing S] [AddCommGroup F] [Module S F] [AddCommGroup M] [Module S M]
   {C : Type*} [AddCommGroup C] [Module S C] (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S] M)
-instance [IsPrecomplete I S] [Module.Finite S M] : IsPrecomplete I M := by
-  -- `M → Ŝ ⊗ M` is onto since `S → Ŝ` is, and `Ŝ ⊗ M` maps onto the completion of the finite `M`.
-  refine of_surjective_iff.mp fun x ↦ ?_
-  simpa using (ofTensorProduct_surjective_of_finite I M).comp
-    (TensorProduct.mk_surjective S M _ (of_surjective I S)) x
+instance [IsPrecomplete I S] [Module.Finite S M] : IsPrecomplete I M := IsPrecomplete.of_finite I M
 
 /-- A module that embeds linearly in a product of copies of an `I`-adically separated module is
 `I`-adically separated. -/

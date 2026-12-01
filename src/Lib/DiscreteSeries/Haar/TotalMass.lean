@@ -68,6 +68,19 @@ namespace New
 
 open Matrix MeasureTheory Measure Fintype Real Complex Set ComplexOrder
 
+/-- A closed disc of radius `R ≥ 0` in `ℂ` has area `π R²`. -/
+lemma volume_closedBall_eq_ofReal_pi_mul_sq {R : ℝ} (hR : 0 ≤ R) :
+    volume (Metric.closedBall (0 : ℂ) R) = ENNReal.ofReal (π * R ^ 2) := by
+  rw [Complex.volume_closedBall, ← ENNReal.ofReal_pow hR, ← ENNReal.ofReal_coe_nnreal,
+    NNReal.coe_real_pi, ← ENNReal.ofReal_mul (by positivity), mul_comm]
+
+/-- The polydisc of radius `r` in `ι → ℂ` has volume `(π r²) ^ card ι`. -/
+lemma volume_closedBall_pi_complex {ι : Type} [Fintype ι] {r : ℝ} (hr : 0 ≤ r) :
+    volume (Metric.closedBall (0 : ι → ℂ) r) = ENNReal.ofReal ((π * r ^ 2) ^ card ι) := by
+  rw [MeasureTheory.volume_pi_closedBall _ hr, ENNReal.ofReal_pow (by positivity)]
+  simp only [Pi.zero_apply, volume_closedBall_eq_ofReal_pi_mul_sq hr, Finset.prod_const,
+    Finset.card_univ]
+
 variable {κ n n' : Type} [Fintype κ] [Fintype n] [Fintype n'] [DecidableEq n] [DecidableEq n']
 
 /-- The unitary group of `ℂ^κ` takes a vector to any vector of the same norm. -/
@@ -76,13 +89,8 @@ lemma exists_unitary_mulVec_eq [DecidableEq κ]
     ∃ u : U (1 : Matrix κ κ ℂ), (u : Matrix κ κ ℂ) *ᵥ ω = v := by
   obtain rfl | hω := eq_or_ne ω 0
   · exact ⟨1, by simpa [eq_comm (b := v)] using h_norm.symm⟩
-  -- Witt's theorem for the one-column matrices of `ω` and `v`
   have hv : v ≠ 0 := fun hv ↦ hω (by simpa [hv] using h_norm)
-  obtain ⟨u, hu⟩ : ∃ u : U (1 : Matrix κ κ ℂ),
-      (u : Matrix κ κ ℂ) * replicateCol Unit ω = replicateCol Unit v :=
-    witt ⟨I, by simp⟩ conjTranspose_one isUnit_one (.of_ne_zero hω) (.of_ne_zero hv)
-      (by simpa [← ext_iff, Matrix.mul_apply, dotProduct] using h_norm)
-  exact ⟨u, by rwa [← replicateCol_mulVec, replicateCol_inj] at hu⟩
+  exact witt_vec ⟨I, by simp⟩ conjTranspose_one isUnit_one hω hv (by simpa using h_norm)
 
 /-- For nonempty `κ` with `k` elements, the set `|ω|² < a` in `ℂ ^ κ` is the ball of radius `√a`, of
 volume `(√a) ^ (2 k) π ^ k / k!`. -/

@@ -166,8 +166,7 @@ lemma isCocompact_of_definite (h_definite : ∀ i j : n, s i = s j := by simp) :
     V.Γ.IsCocompact := by
   obtain ⟨C, hC, h_cover⟩ := V.mahler_criterion 1
   -- In a definite space all heights are `1`.
-  refine ⟨C, hC, fun g ↦ h_cover g ?_⟩
-  simp [height, firstMinimum_move_eq_one h_definite]
+  exact ⟨C, hC, fun g ↦ h_cover g (V.height_eq_one_of_definite h_definite g).le⟩
 
 /-- If all the signs of `V` are `1`, then `G E 1` is compact modulo the group `V.Γ` of rational
 points: some compact set meets every coset `V.Γ g`. -/
@@ -333,12 +332,7 @@ lemma integral_quotMeasure_eq_classSum {V : Space E n 1} {F : G E (1 : n → ℤ
     forall_mem_range.2 fun γ ↦ ⟨⟨V.ratEmbed γ, γ, rfl⟩, rfl⟩
   -- `T g h : Finset V.Γ` is the set of `γ` with `g⁻¹ * finPart γ * h ∈ K`; it has
   -- `#(classAut V.Γf K g)` elements if `g` and `h` lie in one class, and none otherwise.
-  have h_transporter : ∀ g h : Gf E n, ∃ T : Finset V.Γ,
-      (∀ γ : V.Γ, γ ∈ T ↔ finPart γ ∈ V.Γf ∧ g⁻¹ * finPart γ * h ∈ K) ∧
-      T.card = if DoubleCoset.mk V.Γf K g = DoubleCoset.mk V.Γf K h
-        then Nat.card (classAut V.Γf K g) else 0 :=
-    exists_transporter V.Γf h_inj h_surj K
-  choose T hT card_T using h_transporter
+  choose T hT card_T using exists_transporter V.Γf h_inj h_surj K
   let Φ (u : Gf E n) : G E (1 : n → ℤˣ) → W := (univ ×ˢ ((u * ·) '' K)).indicator F
   have h_int (u : Gf E n) : Integrable (Φ u) := by
     have h_compact :

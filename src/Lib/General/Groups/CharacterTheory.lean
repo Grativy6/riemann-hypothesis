@@ -113,24 +113,30 @@ attribute [local instance low] Fintype.ofFinite
 variable {α β : Type*} {ι : Type*} [Finite α] [Finite β] {f : α → ℂ} {g : β → ℂ}
 
 omit [Finite α] in
+/-- The finite average `finMean f` equals the sum over `α` divided by `Fintype.card α`. -/
 lemma finMean_eq [Fintype α] : finMean f = (∑ x : α, f x) / Fintype.card α := by
   rw [finMean, finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card]
 
+/-- Factoring out a scalar constant `c` from the finite average `finMean`. -/
 @[simp]
 lemma finMean_const_mul (c : ℂ) : finMean (fun x : α ↦ c * f x) = c * finMean f := by
   simp [finMean_eq, mul_div, mul_sum]
 
+/-- The finite average distributes over finite sums of functions. -/
 lemma finMean_sum (s : Finset ι) (f : ι → α → ℂ) :
     finMean (fun x : α ↦ ∑ i ∈ s, f i x) = ∑ i ∈ s, finMean (f i) := by
   simp [finMean_eq, s.sum_comm, sum_div]
 
+/-- The average of a constant function over a nonempty finite type is that constant. -/
 @[simp]
 lemma finMean_const [Nonempty α] (c : ℂ) : finMean (fun _ : α ↦ c) = c := by
   simp [finMean_eq]
 
+/-- Complex conjugation commutes with `finMean`. -/
 lemma finMean_conj : finMean (fun x : α ↦ conj (f x)) = conj (finMean f) := by
   simp [finMean_eq]
 
+/-- A bijection `e : β ≃ α` preserving values identifies `finMean f` with `finMean g`. -/
 lemma finMean_equiv (e : β ≃ α) (hfg : ∀ x : β, f (e x) = g x) : finMean f = finMean g := by
   simp [finMean_eq, ← hfg, card_congr e, Equiv.sum_comp]
 
@@ -139,9 +145,11 @@ lemma finMean_prod (f : α × β → ℂ) :
     finMean f = finMean fun x : α ↦ finMean fun y : β ↦ f (x, y) := by
   simp only [finMean_eq, sum_prod_type, card_prod, Nat.cast_mul, ← sum_div, div_div, mul_comm]
 
-/-- Let `p : α →+ β` be a surjective homomorphism of finite additive groups. Then the mean of
+/-- Let `p : α →* β` be a surjective homomorphism of finite groups. Then the mean of
 `f ∘ p` over `α` equals the mean of `f` over `β`. -/
-lemma finMean_comp_surjective [AddGroup α] [AddGroup β] (p : α →+ β) (hp : Function.Surjective p)
+@[to_additive finMean_comp_surjective /-- Let `p : α →+ β` be a surjective homomorphism of finite
+additive groups. Then the mean of `f ∘ p` over `α` equals the mean of `f` over `β`. -/]
+lemma finMean_comp_surjective_mul [Group α] [Group β] (p : α →* β) (hp : Function.Surjective p)
     (f : β → ℂ) : finMean (fun x : α ↦ f (p x)) = finMean f := by
   -- `α` is in bijection with `β × ker p`, and `p` becomes the first projection
   let e : α ≃ β × p.ker :=

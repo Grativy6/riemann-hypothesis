@@ -1,5 +1,6 @@
 module
 
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
@@ -177,7 +178,7 @@ lemma measurePreserving_conj_bessel {S : Subgroup 𝔰.G₁} {P : 𝔰.BesselInd
   let C : ℝ := 1 + 𝔰.r ^ 2
   have h_bound (t : besselS) : χ (inclusion h_norm t) * μ (ball 2) ≤ μ (ball (C * 2 * C)) := by
     obtain ⟨t, ht⟩ := t
-    obtain ⟨u, hu, w, rfl⟩ := exists_besselU_mul_toBesselH ht isUnit_one
+    obtain ⟨u, hu, w, rfl⟩ := exists_besselU_mul_toBesselH ht
     -- The dilation `d` with `T = ‖u‖` rescales entries, so it normalises `S`.
     obtain ⟨d, d_entry, d_norm⟩ := exists_dilation (U.one_le_norm u)
     have hd : d ∈ normalizer (S : Set 𝔰.G₁) := by
@@ -191,7 +192,7 @@ lemma measurePreserving_conj_bessel {S : Subgroup 𝔰.G₁} {P : 𝔰.BesselInd
     let u' : normalizer (S : Set 𝔰.G₁) :=
       ⟨u, h_norm (mem_partialUnitriangularGroup_of_mem_besselU hu)⟩
     let h : normalizer (S : Set 𝔰.G₁) :=
-      ⟨_, h_norm (mem_partialUnitriangularGroup_of_mem_floorGroup (toBesselH_mem w))⟩
+      ⟨_, h_norm (𝔰.embedH_mem_besselS w)⟩
     let z : normalizer (S : Set 𝔰.G₁) := h * (⟨d, hd⟩⁻¹ * u' * ⟨d, hd⟩)
     have h_scale : χ (u' * h) = χ z := by simp [z, mul_comm (χ u'), mul_assoc]
     have hz : ‖z.val.val.val‖ ≤ C := (norm_embedH_mul _).trans_le <|
@@ -244,7 +245,7 @@ theorem exists_measurePreserving_freeEntries {S : Subgroup 𝔰.G₁}
     (linMatrix *ᵥ q.1, q.2 + fun a ↦ (gCol a (eStar a) ⬝ᵥ q.1).im)
   have h_linPart : MeasurePreserving linPart :=
     .skew_product (f := linMatrix.mulVec)
-      ⟨by fun_prop, by simp [Fock.map_mulVec_addHaar_eq_smul, h_det]⟩
+      ⟨by fun_prop, by simp [TauCeti.map_mulVec_addHaar_eq_smul, h_det]⟩
       (g := fun v w ↦ w + fun a ↦ (gCol a (eStar a) ⬝ᵥ v).im) (by fun_prop)
       (.of_forall fun v ↦ map_add_right_eq_self _ _)
   -- This instance is not found by search.

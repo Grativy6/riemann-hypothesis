@@ -1,6 +1,7 @@
 module
 
 import Mathlib.RingTheory.PicardGroup
+import TauCeti.LinearAlgebra.Unimodular
 public import Lib.Cohomology.PointClass.NoetherNormalization
 public import Lib.PadicComparison.HodgeTate.GenericFibre
 import Lib.PadicComparison.Descent.TestCovers
@@ -103,19 +104,8 @@ lemma mk_eq_mk_iff_exists_unit {hv : span (Set.range v) = ⊤} {hw : span (Set.r
 lemma mk_eq_mk_iff_cross_mul {hv : span (Set.range v) = ⊤} {hw : span (Set.range w) = ⊤} :
     mk v hv = mk w hw ↔ ∀ a b : Fin (d + 1), v a * w b = w a * v b := by
   rw [mk_eq_mk_iff_exists_unit]
-  refine ⟨fun ⟨u, hu⟩ a b ↦ ?_, fun h_minor ↦ ?_⟩
-  · simp [← hu, Units.smul_def, mul_assoc, mul_left_comm]
-  · -- Write `1 = ∑ i, a i * v i`; the factor of proportionality is `c = ∑ i, a i * w i`.
-    obtain ⟨a, ha⟩ := mem_span_range_iff_exists_fun.mp ((eq_top_iff_one _).mp hv)
-    set c : A := ∑ i, a i * w i with hc
-    have h_prop (l : Fin (d + 1)) : c * v l = w l :=
-      calc c * v l = (∑ i, a i * v i) * w l := by simp only [hc, Finset.sum_mul, mul_assoc, h_minor]
-        _ = w l := by rw [ha, one_mul]
-    -- `c` divides every entry of the unimodular vector `w`, so it is a unit.
-    have h_le : span (Set.range w) ≤ span {c} :=
-      span_le.mpr (range_subset_iff.mpr fun l ↦ mem_span_singleton.mpr (Dvd.intro _ (h_prop l)))
-    have hc_unit : IsUnit c := span_singleton_eq_top.mp (eq_top_mono h_le hw)
-    exact ⟨hc_unit.unit, funext h_prop⟩
+  simpa only [funext_iff, Pi.smul_apply, Units.smul_def, smul_eq_mul, eq_comm, mul_comm] using
+    (TauCeti.forall_mul_eq_mul_iff_exists_units hv hw).symm
 
 /-- For `v` in `A ^ d`, the point of projective `d`-space with coordinate `1` in place `i` and the
 entries of `v` in the other places. -/
@@ -243,8 +233,7 @@ lemma span_range_cons_mul_eq_top [CharZero k] {u : Fin 2 → A} (hv : span (Set.
         Fin (d + 2) → A)) = ⊤ := by
   -- It suffices that no map `ψ` to a field kills all entries; if it kills the later entries,
   -- `isUnit_mul_sum_of_mul_eq_zero` says that it sends the first one to a unit.
-  rw [← (span _).map_id]
-  refine (map_eq_top_iff_forall_isField _ (𝟙 A)).mpr fun K ψ hK h_le ↦ ?_
+  refine (eq_top_iff_forall_isField _).mpr fun K ψ hK h_le ↦ ?_
   let fieldK : Field K := hK.toField
   rw [span_le, range_subset_iff] at h_le
   have h_first : ψ (u 0 * ∑ i : Fin (d + 1), v i) = 0 := h_le 0

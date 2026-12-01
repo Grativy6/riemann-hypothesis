@@ -7,6 +7,7 @@ public import Lib.LocalGL.Shintani.CosetRootChoice
 public import Lib.LocalGL.Green.HallAlgebra
 import Lib.General.LinearAlgebra.MatrixPolynomials
 import Lib.LocalGL.Green.CuspidalFunctions
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Descent of class functions along a coset and lifts from GL_n(k') ⋊ Gal(k'/k)
@@ -612,8 +613,11 @@ private lemma descendsTo_induceClassFn_greenCuspidal_mulMoebius [Finite k] (hran
           h_comp ((SemidirectProduct.inl.comp ι) y) =
         (SemidirectProduct.inl.comp (Matrix.GeneralLinearGroup.map (algebraMap k k')))
           (Units.map (leftMulMatrix b).toMonoidHom y) := by
-    ext i j
-    · simp [B, ι, leftMulMatrix_eq_repr_mul]
+    ext : 1
+    · exact Units.ext (Algebra.leftMulMatrix_map b B (algebraMap k k')
+        (includeRight : L →ₐ[k] k' ⊗[k] L).toRingHom
+        (fun a ↦ by simp [IsScalarTower.algebraMap_apply k k' (k' ⊗[k] L)])
+        (fun i ↦ by simp [B]) y.val)
     · rfl
   refine .induce hr_GL hϑ_char.isClassFunction (Units.map (leftMulMatrix b).toMonoidHom) h_comm
     hr_units (fun s γ ↦ hϑ_descends σ hσ s (ι γ)) isClassFunction_evalGL fun χ hχ ↦ ?_
@@ -727,8 +731,9 @@ lemma exists_torus_induced_descendsTo (hrank : finrank k L = m) (φ : k' ⊗[k] 
       (Units.map (leftMulMatrix B).toMonoidHom).comp (β σ).toMonoidHom =
         (galActionGL k k' (Fin m) σ).toMonoidHom.comp
           (Units.map (leftMulMatrix B).toMonoidHom) := by
-    ext
-    simp [galActionGL, β, ← hrepr, B, g, Units.mapEquiv, leftMulMatrix_eq_repr_mul]
+    ext u : 1
+    exact Units.ext (Algebra.leftMulMatrix_map B B σ.toRingHom (g σ).toRingHom
+      (fun _ ↦ rfl) (fun j ↦ by simp [B, g]) u.val)
   let ρ : (k' ⊗[k] L)ˣ ⋊[β] Gal(k'/k) →* GalSemidirect k k' (Fin m) :=
     map (Units.map (leftMulMatrix B).toMonoidHom) (MonoidHom.id Gal(k'/k)) hβ_matrix
   obtain ⟨ϑ, hϑ_char, hϑ_eq_prod, hϑ_descends⟩ := exists_norm_char_semidirect β (θ.comp φ)
@@ -741,6 +746,31 @@ lemma exists_torus_induced_descendsTo (hrank : finrank k L = m) (φ : k' ⊗[k] 
       hϑ_char hϑ_descends
   · exact descendsTo_induceClassFn_of_rankInner_eq k k' θ φ B hβ_val hβ_matrix rfl
       hϑ_char hϑ_eq_prod X hX
+
+omit [IsAlgClosed K] [Algebra k' K] [IsScalarTower k k' K] in
+/-- Let `I` lift `(greenCuspidal k θ).mulMoebius` over `ℤ`. Then for every `N` there are class
+functions `J : Hall k` and `J' : Hall k'` such that `J'` lifts `J` over `ℤ` and
+`greenCuspidal k θ + J` vanishes on the similarity classes of dimension less than `N`. -/
+private lemma exists_lift_greenCuspidal_add_eq_zero {I : Hall k'}
+    (hI : Lift ℤ (greenCuspidal k θ).mulMoebius I) (N : ℕ) :
+    ∃ (J : Hall k) (J' : Hall k'),
+      Lift ℤ J J' ∧ ∀ c : SimClass k, c.dim < N → (greenCuspidal k θ + J : Hall k) c = 0 := by
+  induction N with
+  | zero => exact ⟨constOne, constOne, .lift_constOne, nofun⟩
+  | succ N ih =>
+    obtain ⟨J, J', hJ, hJ_vanish⟩ := ih
+    refine ⟨((greenCuspidal k θ).mulMoebius - (J * constOne - J).mulMoebius) * constOne,
+      (I - (J' * constOne - J').mulMoebius) * constOne,
+      (hI.sub ((hJ.mul .lift_constOne).sub hJ).mulMoebius).mul .lift_constOne, ?_⟩
+    -- `(greenCuspidal k θ + J) * (1 - constOne)` vanishes one dimension further, and
+    -- `greenCuspidal k θ * constOne = -brauerLift k θ`.
+    nth_rw 1 [greenCuspidal, ← add_mul]
+    refine Hall.mul_apply_eq_zero_of_dim_lt (n := 0) (fun c hc ↦ ?_) nofun
+    have h0 : ((greenCuspidal k θ + J) * (1 - constOne) ^ 1 : Hall k) c = 0 :=
+      Hall.mul_apply_eq_zero_of_dim_lt hJ_vanish (one_sub_constOne_pow_apply_eq_zero 1) c hc
+    rw [pow_one, mul_sub, mul_one, add_mul, greenCuspidal_mul_constOne] at h0
+    simp only [sub_eq_add_neg, Hall.add_apply, Hall.neg_apply, mulMoebius] at h0 ⊢
+    linear_combination moebius c * h0
 
 /-- For a multiplicative character `θ` of `K`, let `β_θ = New.Hall.brauerLift k θ` send a matrix
 over `k` to the sum of `θ` over the roots of its characteristic polynomial, with multiplicity. Then
@@ -758,23 +788,8 @@ lemma exists_lift_brauerLift : ∃ B : Hall k', Lift ℤ (brauerLift k θ) B := 
           ⟨Φ, hΦ.mem_virtualChars, hΦ_desc⟩
   -- Recursion on the dimension: liftable `J` that agree with `-greenCuspidal k θ` below `N`.
   have h_approx (N : ℕ) : ∃ (J : Hall k) (J' : Hall k'),
-      Lift ℤ J J' ∧ ∀ c : SimClass k, c.dim < N → (greenCuspidal k θ + J : Hall k) c = 0 := by
-    induction N with
-    | zero => exact ⟨constOne, constOne, .lift_constOne, nofun⟩
-    | succ N ih =>
-      obtain ⟨J, J', hJ, hJ_vanish⟩ := ih
-      refine ⟨((greenCuspidal k θ).mulMoebius - (J * constOne - J).mulMoebius) * constOne,
-        (I - (J' * constOne - J').mulMoebius) * constOne,
-        (hI.sub ((hJ.mul .lift_constOne).sub hJ).mulMoebius).mul .lift_constOne, ?_⟩
-      -- `(greenCuspidal k θ + J) * (1 - constOne)` vanishes one dimension further, and
-      -- `greenCuspidal k θ * constOne = -brauerLift k θ`.
-      nth_rw 1 [greenCuspidal, ← add_mul]
-      refine Hall.mul_apply_eq_zero_of_dim_lt (n := 0) (fun c hc ↦ ?_) nofun
-      have h0 : ((greenCuspidal k θ + J) * (1 - constOne) ^ 1 : Hall k) c = 0 :=
-        Hall.mul_apply_eq_zero_of_dim_lt hJ_vanish (one_sub_constOne_pow_apply_eq_zero 1) c hc
-      rw [pow_one, mul_sub, mul_one, add_mul, greenCuspidal_mul_constOne] at h0
-      simp only [sub_eq_add_neg, Hall.add_apply, Hall.neg_apply, mulMoebius] at h0 ⊢
-      linear_combination moebius c * h0
+      Lift ℤ J J' ∧ ∀ c : SimClass k, c.dim < N → (greenCuspidal k θ + J : Hall k) c = 0 :=
+    exists_lift_greenCuspidal_add_eq_zero k k' θ hI N
   obtain ⟨C, hC⟩ : ∃ C : Hall k', Lift ℤ (-greenCuspidal k θ) C :=
     Lift.exists_lift_of_descendsTo fun m ↦ by
       obtain ⟨J, _, hJ, hJ0⟩ := h_approx (m + 1)

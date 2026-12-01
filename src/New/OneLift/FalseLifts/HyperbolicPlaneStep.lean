@@ -14,7 +14,6 @@ import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.DiscreteSeries.Bruhat.ComplexPlace
 import Lib.PadicComparison.Descent.TestCategory
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.SiegelWeil.Formula.LagrangianZeroTerms
 import Lib.Weil.DualPair.FiniteAction
 
@@ -302,7 +301,7 @@ lemma exists_norm_theta_sub_zeroTerm_le (D : W'.Splitting W Unit) (χ : AutChar 
   set g' : G E t := W'.ratEmbed γ * g
   -- The definite target has height one, and the theta kernel is invariant under rational
   -- translation of `g`.
-  have h_height : V.height h = 1 := by rw [height, firstMinimum_move_eq_one (by simp), inv_one]
+  have h_height : V.height h = 1 := V.height_eq_one_of_definite (by simp) h
   have h_growth' (φ : 𝒮 (W'.hom V)) :
       ‖θ (W'.hom V) (pairWeil W' V χ 1 (g', h) φ)‖ ≤ C * ‖φ‖ * W'.height g ^ i := by
     rw [congrArg norm ((pairThetaKer W' V χ 1).theta_rat_mul _ ⟨γ, rfl⟩ g)]
