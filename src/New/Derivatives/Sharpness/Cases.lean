@@ -446,8 +446,7 @@ lemma powerDegree_add_partnerDegree_le_of_isNearPair [hp : Fact p.Prime]
   rintro ⟨t, ⟨⟩⟩
   rw [Finsupp.add_apply]
   let dest := fun τ ↦ P.partner D.towerExp p (e τ) τ
-  have inj : Set.InjOn dest Φ₀ := fun a ha b hb h ↦
-    ((he a ha).eq_and_eq_of_partner_eq hp.out hk (he b hb) h).1
+  have inj : Set.InjOn dest Φ₀ := (D.isCouplingFamily_of_isNearPair hk he).injOn_partner
   by_cases reached : t ∈ Φ₀.image dest
   · obtain ⟨τ, hτ, rfl⟩ := mem_image.1 reached
     -- A partner is not a start, so its entire degree comes from its unique incoming pair.
@@ -525,10 +524,8 @@ lemma leastValLE_twelve_of_lt (D : Data P) {p : ℕ} [Fact p.Prime] {l : D.Φ ×
   let j (τ : D.Φ) : ℕ := min ((l (τ, ()) - D.lossFactorCount) / p)
     (l (P.partner D.towerExp p 1 τ, ()))
   -- All places are coupled with `e_τ = 1`; this is allowed as `τ ↦ -p τ` is a bijection.
-  have h_family : IsCouplingFamily (P.partner D.towerExp p) univ 1 := by
-    refine ⟨fun _ _ ↦ odd_one, fun τ _ τ₁ _ e' he' h_odd h_end ↦ ?_⟩
-    obtain rfl : e' = 1 := le_antisymm he' h_odd.pos
-    exact ⟨(D.partner_bijective p 1).injective h_end, rfl⟩
+  have h_family : IsCouplingFamily (P.partner D.towerExp p) univ 1 :=
+    isCouplingFamily_one_iff.2 (D.partner_bijective p 1).injective.injOn
   obtain ⟨η, h_decomp⟩ :=
     exists_add_of_le (D.powerDegree_add_partnerDegree_le_of_k_lt (j := j) hl hk fun _ ↦ rfl)
   obtain ⟨ϖ, lam, hϖ, h_lam_unit, h_normal⟩ :=

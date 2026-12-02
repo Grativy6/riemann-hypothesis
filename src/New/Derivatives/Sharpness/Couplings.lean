@@ -64,6 +64,24 @@ structure IsCouplingFamily (pr : ℕ → Φ → Φ) (Φ₀ : Finset Φ) (e : Φ 
   eq_of_partner_eq : ∀ τ ∈ Φ₀, ∀ τ₁ ∈ Φ₀, ∀ e' ≤ e τ, Odd e' →
     pr e' τ₁ = pr (e τ) τ → τ₁ = τ ∧ e' = e τ
 
+/-- The selected partners are distinct. If two have the same partner, the smaller selected
+exponent is an admissible competitor for the larger one. -/
+lemma IsCouplingFamily.injOn_partner {pr : ℕ → Φ → Φ} {Φ₀ : Finset Φ} {e : Φ → ℕ}
+    (h : IsCouplingFamily pr Φ₀ e) : Set.InjOn (fun τ ↦ pr (e τ) τ) Φ₀ := by
+  intro a ha b hb hab
+  rcases le_total (e a) (e b) with he | he
+  · exact (h.eq_of_partner_eq b hb a ha (e a) he (h.odd a ha) hab).1
+  · exact (h.eq_of_partner_eq a ha b hb (e b) he (h.odd b hb) hab.symm).1.symm
+
+/-- With all exponents equal to one, a coupling family is exactly a selection with distinct
+partners. One is the least odd natural number. -/
+lemma isCouplingFamily_one_iff {pr : ℕ → Φ → Φ} {Φ₀ : Finset Φ} :
+    IsCouplingFamily pr Φ₀ 1 ↔ Set.InjOn (pr 1) Φ₀ := by
+  refine ⟨fun h ↦ h.injOn_partner, fun h ↦ ?_⟩
+  refine ⟨fun _ _ ↦ odd_one, fun τ hτ τ₁ hτ₁ e' he' h_odd h_end ↦ ?_⟩
+  obtain rfl : e' = 1 := le_antisymm he' h_odd.pos
+  exact ⟨h hτ₁ hτ h_end, rfl⟩
+
 /-- The degree `ν'` of the monomial `∏ z_τ ^ (p ^ e τ * j τ)` over `τ ∈ Φ₀`. -/
 noncomputable def powerDegree (p : ℕ) (Φ₀ : Finset Φ) (e j : Φ → ℕ) : Φ × Unit →₀ ℕ :=
   ∑ τ ∈ Φ₀, .single (τ, ()) (p ^ e τ * j τ)
