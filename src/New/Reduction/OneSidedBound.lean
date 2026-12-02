@@ -213,7 +213,8 @@ lemma eventually_primeRemainder_le_of_natCast {d q : ℕ} [Fact d.Prime] [NeZero
   calc primeRemainder d q y
       ≤ primeRemainder d q ⌈y⌉₊ + 1 / y := primeRemainder_le_ceil_add_inv hy_pos
     _ ≤ C * y ^ t + y ^ t := add_le_add
-      (hceil.trans (mul_le_mul_of_nonneg_left (rpow_le_rpow_of_nonpos hy_pos (Nat.le_ceil y) ht₀) hC))
+      (hceil.trans (mul_le_mul_of_nonneg_left
+        (rpow_le_rpow_of_nonpos hy_pos (Nat.le_ceil y) ht₀) hC))
       (by rw [one_div, ← rpow_neg_one]; exact rpow_le_rpow_of_exponent_le hy ht₁)
     _ = (C + 1) * y ^ t := by ring
 
@@ -250,7 +251,6 @@ theorem eventually_primeRemainder_le_mul_rpow {q₀ : ℕ} [NeZero q₀] (hq₀ 
         convert hy using 1; ring
     _ ≤ (64 * q₀.totient + 4) * y ^ (-1 / 2 + ε) := by
       gcongr
-
 
 /-- **Main theorem**, in half-plane form: no Dirichlet `L`-function vanishes in `re s > 1/2`
 (with `s ≠ 1` for a principal character). -/
