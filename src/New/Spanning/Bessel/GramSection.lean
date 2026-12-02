@@ -272,10 +272,10 @@ lemma norm_inv_sqrt_one_sub_invCorner_mul_le {Z W : 𝔰.FrameMatrix} (hZ : Z �
 /-- Let `P ≥ 8`. Let Ω = `𝔰.openCell` be the matrices that are invertible and whose inverse has last
 diagonal entry of absolute value below 1. Let `Z` lie in Ω with `‖Z⁻¹‖`, `‖Z‖` and `1 / ν(Z)` at
 most `P` (`IsBoundedInCell`). Let `W` lie in Ω with `‖W⁻¹‖ ≤ P`. Then `sectionMatrix Z W` has
-operator norm at most `P ^ 12`. -/
+operator norm at most `P ^ 7`. -/
 lemma norm_sectionMatrix_le_pow {Z W : 𝔰.FrameMatrix} {P : ℝ} (hP : 8 ≤ P)
     (hZ : IsBoundedInCell Z P) (hW : W ∈ 𝔰.openCell) (hW_inv : ‖W⁻¹‖ ≤ P) :
-    ‖sectionMatrix Z W‖ ≤ P ^ 12 := by
+    ‖sectionMatrix Z W‖ ≤ P ^ 7 := by
   have hF : ‖𝔰.frameCols‖ ≤ 1 := norm_inclMatrix_le_one (by simp [Injective, forall_fin_succ'])
   have hF' : ‖𝔰.dualFrameCols‖ ≤ 1 := norm_inclMatrix_le_one (by simp [Injective, forall_fin_succ'])
   set s : ℂ := (1 - invCorner Z * invCorner W).sqrt
@@ -298,7 +298,7 @@ lemma norm_sectionMatrix_le_pow {Z W : 𝔰.FrameMatrix} {P : ℝ} (hP : 8 ≤ P
           norm_sub_le, h_dual, l2_opNorm_conjTranspose, l2_opNorm_conjTranspose, h_frame, hF, hF,
           hF', hF', norm_one]
         linarith
-    _ ≤ P ^ 12 := by
+    _ ≤ P ^ 7 := by
       -- In `t = P - 8 ≥ 0` the difference has nonnegative coefficients.
       obtain ⟨t, ht, rfl⟩ : ∃ t : ℝ, 0 ≤ t ∧ 8 + t = P := exists_nonneg_add_of_le hP
       rw [← sub_nonneg]
@@ -307,20 +307,20 @@ lemma norm_sectionMatrix_le_pow {Z W : 𝔰.FrameMatrix} {P : ℝ} (hP : 8 ≤ P
 
 /-- Let `P ≥ 8` and let `Z` lie in Ω with `‖Z⁻¹‖`, `‖Z‖` and `1 / ν(Z)` at most `P`
 (`IsBoundedInCell`). Then the matrix `sectionMatrix Z Zᴴ` of γ_Z has operator norm at most
-`P ^ 12`. -/
+`P ^ 7`. -/
 lemma IsBoundedInCell.norm_sectionMatrix_le_pow {Z : 𝔰.FrameMatrix} {P : ℝ}
-    (hZ : IsBoundedInCell Z P) (hP : 8 ≤ P) : ‖sectionMatrix Z Zᴴ‖ ≤ P ^ 12 := by
+    (hZ : IsBoundedInCell Z P) (hP : 8 ≤ P) : ‖sectionMatrix Z Zᴴ‖ ≤ P ^ 7 := by
   refine RealPlace.norm_sectionMatrix_le_pow hP hZ
     (conjTranspose_mem_openCell_iff.2 hZ.mem_openCell) ?_
   simpa [← conjTranspose_nonsing_inv, l2_opNorm_conjTranspose] using hZ.norm_inv_le
 
 /-- Let P ≥ 8 and let every y within r of Z lie in Ω with ‖y⁻¹‖, ‖y‖ and 1/ν(y) at most P
 (`IsBoundedInCell`). Then at every pair (x, w) within r of (Z, Zᴴ) the matrix `sectionMatrix x w`
-is holomorphic in (x, w) and has norm at most P¹². -/
+is holomorphic in (x, w) and has norm at most P⁷. -/
 private lemma differentiableAt_and_norm_sectionMatrix_le {Z : 𝔰.FrameMatrix} {P r : ℝ}
     (hP : 8 ≤ P) (hball : ∀ y ∈ ball Z r, IsBoundedInCell y P) :
     ∀ p ∈ ball (Z, Zᴴ) r,
-      DifferentiableAt ℂ (uncurry sectionMatrix) p ∧ ‖uncurry sectionMatrix p‖ ≤ P ^ 12 := by
+      DifferentiableAt ℂ (uncurry sectionMatrix) p ∧ ‖uncurry sectionMatrix p‖ ≤ P ^ 7 := by
   rintro ⟨x, w⟩ hp
   obtain ⟨hx, hw⟩ : x ∈ ball Z r ∧ wᴴ ∈ ball Z r := by
     -- Taking adjoints preserves the distance from `w` to `Zᴴ`.
@@ -333,19 +333,19 @@ private lemma differentiableAt_and_norm_sectionMatrix_le {Z : 𝔰.FrameMatrix} 
 
 /-- Let r > 0 and P ≥ 8, and let every y within r of Z lie in Ω with ‖y⁻¹‖, ‖y‖ and 1/ν(y) at most P
 (`IsBoundedInCell`). Then the real derivative at Z of the matrix `sectionMatrix Y Yᴴ` of γ_Y has
-norm at most 2P¹²/r. -/
+norm at most 2P⁷/r. -/
 lemma norm_fderiv_sectionMatrix_le {Z : 𝔰.FrameMatrix} {P r : ℝ} (hr : 0 < r) (hP : 8 ≤ P)
     (hball : ∀ y ∈ ball Z r, IsBoundedInCell y P) :
-    ‖fderiv ℝ (fun Y : 𝔰.FrameMatrix ↦ sectionMatrix Y Yᴴ) Z‖ ≤ 2 * P ^ 12 / r := by
+    ‖fderiv ℝ (fun Y : 𝔰.FrameMatrix ↦ sectionMatrix Y Yᴴ) Z‖ ≤ 2 * P ^ 7 / r := by
   -- With an independent variable `w` for `xᴴ` the matrix is holomorphic in `(x, w)` and bounded by
-  -- `P ^ 12` on the ball about `(Z, Zᴴ)`; the Schwarz lemma then bounds the derivative.
+  -- `P ^ 7` on the ball about `(Z, Zᴴ)`; the Schwarz lemma then bounds the derivative.
   have h_pair : ∀ p ∈ ball (Z, Zᴴ) r,
-      DifferentiableAt ℂ (uncurry sectionMatrix) p ∧ ‖uncurry sectionMatrix p‖ ≤ P ^ 12 :=
+      DifferentiableAt ℂ (uncurry sectionMatrix) p ∧ ‖uncurry sectionMatrix p‖ ≤ P ^ 7 :=
     differentiableAt_and_norm_sectionMatrix_le hP hball
   choose h_hol h_bound using h_pair
   refine norm_fderiv_le_of_lip' ℝ (by positivity) ?_
   filter_upwards [ball_mem_nhds Z hr] with y hy
-  change ‖sectionMatrix y yᴴ - sectionMatrix Z Zᴴ‖ ≤ 2 * P ^ 12 / r * ‖y - Z‖
+  change ‖sectionMatrix y yᴴ - sectionMatrix Z Zᴴ‖ ≤ 2 * P ^ 7 / r * ‖y - Z‖
   have hy_pair : (y, yᴴ) ∈ ball (Z, Zᴴ) r := by
     simpa [← conjTranspose_sub, dist_eq_norm, l2_opNorm_conjTranspose] using hy
   simpa [← conjTranspose_sub, l2_opNorm_conjTranspose] using norm_sub_le_of_holomorphic_bdd
@@ -354,12 +354,12 @@ lemma norm_fderiv_sectionMatrix_le {Z : 𝔰.FrameMatrix} {P r : ℝ} (hr : 0 < 
 /-- Let `r > 0` and `P ≥ 8`. Suppose every `y` in `ball Z r` satisfies `IsBoundedInCell y P`: `y`
 lies in Ω, meaning `y` is invertible and the last diagonal entry ξ(y) of y⁻¹ has modulus < 1, and
 ‖y⁻¹‖, ‖y‖ and 1/ν(y) are at most P. Then `sectionMatrix Z Zᴴ`, the matrix of the section γ_Z ∈ G₁,
-has operator norm at most P¹². The real derivative of `Y ↦ sectionMatrix Y Yᴴ` at `Z` has norm at
-most 2P¹²/r. -/
+has operator norm at most P⁷. The real derivative of `Y ↦ sectionMatrix Y Yᴴ` at `Z` has norm at
+most 2P⁷/r. -/
 lemma norm_sectionMatrix_le_and_norm_fderiv_le {Z : 𝔰.FrameMatrix} {P r : ℝ} (hr : 0 < r)
     (hP : 8 ≤ P) (hball : ∀ y ∈ ball Z r, IsBoundedInCell y P) :
-    ‖sectionMatrix Z Zᴴ‖ ≤ P ^ 12 ∧
-      ‖fderiv ℝ (fun Y : 𝔰.FrameMatrix ↦ sectionMatrix Y Yᴴ) Z‖ ≤ 2 * P ^ 12 / r :=
+    ‖sectionMatrix Z Zᴴ‖ ≤ P ^ 7 ∧
+      ‖fderiv ℝ (fun Y : 𝔰.FrameMatrix ↦ sectionMatrix Y Yᴴ) Z‖ ≤ 2 * P ^ 7 / r :=
   ⟨(hball Z (mem_ball_self hr)).norm_sectionMatrix_le_pow hP,
     norm_fderiv_sectionMatrix_le hr hP hball⟩
 
@@ -485,21 +485,27 @@ end Perturbation
 
 /-- Let `T ≥ 4` and let `𝔰` be a shape (ϱ, κ, k₀). Let `Z` be a complex `(ϱ+1) × (ϱ+1)` matrix in Ω,
 with `‖Z⁻¹‖`, `‖Z‖` and `1 / ν(Z)` at most `T` (`IsBoundedInCell`). Then `sectionMatrix Z Zᴴ` has
-operator norm at most `T ^ 18`, and its real derivative in `Z` has norm at most `T ^ 25`. -/
+operator norm at most `T ^ 11`, and its real derivative in `Z` has norm at most `T ^ 17`. -/
 theorem norm_sectionMatrix_le (hT : 4 ≤ T) :
-    ‖sectionMatrix Z Zᴴ‖ ≤ T ^ 18 ∧
-      ‖fderiv ℝ (fun Y : 𝔰.FrameMatrix ↦ sectionMatrix Y Yᴴ) Z‖ ≤ T ^ 25 := by
+    ‖sectionMatrix Z Zᴴ‖ ≤ T ^ 11 ∧
+      ‖fderiv ℝ (fun Y : 𝔰.FrameMatrix ↦ sectionMatrix Y Yᴴ) Z‖ ≤ T ^ 17 := by
   obtain ⟨h_value, h_deriv⟩ :=
     RealPlace.norm_sectionMatrix_le_and_norm_fderiv_le (by positivity) (by linarith) fun Y hY ↦
       hZ.of_mem_ball hT hY
-  have h_two : (2 * T) ^ 12 ≤ T ^ 18 :=
-    calc (2 * T) ^ 12 = 4 ^ 6 * T ^ 12 := by ring
-      _ ≤ T ^ 6 * T ^ 12 := by gcongr
-      _ = T ^ 18 := by ring
-  refine ⟨h_value.trans h_two, h_deriv.trans ?_⟩
-  calc 2 * (2 * T) ^ 12 / (T ^ 6)⁻¹ ≤ T * T ^ 18 * T ^ 6 := by
-        grw [div_inv_eq_mul, h_two, show 2 ≤ T by linarith]
-    _ = T ^ 25 := by ring
+  -- At `T ≥ 4`, the factor `2 * 2^7 = 4^4` also covers the derivative estimate.
+  have h_const : (4 : ℝ) ^ 4 ≤ T ^ 4 := by gcongr
+  refine ⟨h_value.trans ?_, h_deriv.trans ?_⟩
+  · calc (2 * T) ^ 7 ≤ 4 ^ 4 * T ^ 7 := by
+           rw [mul_pow]
+           gcongr
+           norm_num
+         _ ≤ T ^ 4 * T ^ 7 := by gcongr
+         _ = T ^ 11 := by ring
+  · calc 2 * (2 * T) ^ 7 / (T ^ 6)⁻¹ = 4 ^ 4 * T ^ 13 := by
+           rw [div_inv_eq_mul]
+           ring
+         _ ≤ T ^ 4 * T ^ 13 := by gcongr
+         _ = T ^ 17 := by ring
 
 end IsBoundedInCell
 

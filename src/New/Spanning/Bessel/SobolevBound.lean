@@ -250,7 +250,7 @@ lemma New.RealPlace.exists_real_coordinates (Z : 𝔰.FrameMatrix) :
 has operator norm at most `P ^ 2 / 4`. Let `Y = p t` be invertible with |ξ| < 1, ξ the last diagonal
 entry of `Y⁻¹` (the open cell), and with ‖Y‖, ‖Y⁻¹‖ and (1 − |ξ|²)^{−1/2} at most `P`
 (`IsBoundedInCell`). If `‖k‖ ≤ P ^ 20`, then `g s = gramSection (p s) * k` is differentiable at `t`
-and its logarithmic derivative `A = g⁻¹ g'` has norm at most `P ^ 85`. -/
+and its logarithmic derivative `A = g⁻¹ g'` has norm at most `P ^ 70`. -/
 lemma New.RealPlace.exists_hasDerivAt_gramSection_mul_norm_le {P t : ℝ}
     {p : ℝ → 𝔰.FrameMatrix} {p' : 𝔰.FrameMatrix} (hP : 8 ≤ P) (hp : HasDerivAt p p' t)
     (hp' : 4 * ‖p'‖ ≤ P ^ 2) (h_cell : IsBoundedInCell (p t) P)
@@ -259,11 +259,11 @@ lemma New.RealPlace.exists_hasDerivAt_gramSection_mul_norm_le {P t : ℝ}
       HasDerivAt
         (fun s : ℝ ↦ ((gramSection (p s) * k : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ))
         ((gramSection (p t) * k : 𝔰.G₁) * A) t ∧
-      ‖A‖ ≤ P ^ 85 := by
+      ‖A‖ ≤ P ^ 70 := by
   have hΩ : p t ∈ 𝔰.openCell := h_cell.mem_openCell
   let D : 𝔰.FrameMatrix →L[ℝ] Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ :=
     fderiv ℝ (fun Z ↦ sectionMatrix Z Zᴴ) (p t)
-  obtain ⟨sec_le, D_le⟩ : ‖sectionMatrix (p t) (p t)ᴴ‖ ≤ P ^ 18 ∧ ‖D‖ ≤ P ^ 25 :=
+  obtain ⟨sec_le, D_le⟩ : ‖sectionMatrix (p t) (p t)ᴴ‖ ≤ P ^ 11 ∧ ‖D‖ ≤ P ^ 17 :=
     h_cell.norm_sectionMatrix_le (by linarith)
   have fderiv_sec : HasFDerivAt (fun Z ↦ ↑(gramSection Z)) D (p t) :=
     (differentiableAt_sectionMatrix hΩ).hasFDerivAt.congr_of_eventuallyEq
@@ -272,10 +272,10 @@ lemma New.RealPlace.exists_hasDerivAt_gramSection_mul_norm_le {P t : ℝ}
   let g' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := D p' * k
   have deriv_g : HasDerivAt (fun s ↦ ↑(gramSection (p s) * k)) g' t :=
     (fderiv_sec.comp_hasDerivAt t hp).mul_const _
-  have norm_inv_g : ‖((g⁻¹ : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ P ^ 18 * P ^ 20 := by
+  have norm_inv_g : ‖((g⁻¹ : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ P ^ 11 * P ^ 20 := by
     grw [U.norm_inv, coe_mul, Units.val_mul, norm_mul_le, coe_gramSection hΩ, sec_le, hk]
   have speed_le : ‖p'‖ ≤ P ^ 2 := by linarith [norm_nonneg p']
-  have norm_g' : ‖g'‖ ≤ P ^ 25 * P ^ 2 * P ^ 20 := by
+  have norm_g' : ‖g'‖ ≤ P ^ 17 * P ^ 2 * P ^ 20 := by
     grw [norm_mul_le, hk, D.le_opNorm, D_le, speed_le]
   refine ⟨(g⁻¹ : 𝔰.G₁) * g', deriv_g.congr_deriv (Units.mul_inv_cancel_left _ _).symm, ?_⟩
   exact (norm_mul_le_of_le norm_inv_g norm_g').trans_eq (by ring)
@@ -412,7 +412,7 @@ def New.RealPlace.HasDerivWords {I L : Type} [Fintype I] [Fintype L]
 with their images. Along a curve `p` of matrices with constant derivative of operator norm at
 most `P ^ 2 / 4`, at a time `t₀` with `p t₀` within `P⁻⁶` of `Z`, the function
 `t ↦ V w (gramSection (p t) * k)` with `‖k‖ ≤ P ^ 20` is differentiable, with derivative of norm
-at most `Λ P ^ 85` times the sum of the norms of the `V (l :: w)` at `gramSection (p t₀) * k`. -/
+at most `Λ P ^ 70` times the sum of the norms of the `V (l :: w)` at `gramSection (p t₀) * k`. -/
 lemma New.RealPlace.HasDerivWords.exists_hasDerivAt_gramSection_mul {I L : Type}
     [Fintype I] [Fintype L] {P Λ t₀ : ℝ} {V : List L → 𝔰.G₁ → EuclideanSpace ℂ I}
     (hV : HasDerivWords V Λ) (hP : 8 ≤ P) {Z : 𝔰.FrameMatrix}
@@ -422,30 +422,32 @@ lemma New.RealPlace.HasDerivWords.exists_hasDerivAt_gramSection_mul {I L : Type}
     {k : 𝔰.G₁} (hk : ‖(k : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ P ^ 20) (w : List L) :
     ∃ v : EuclideanSpace ℂ I,
       HasDerivAt (fun t : ℝ ↦ V w (gramSection (p t) * k)) v t₀ ∧
-      ‖v‖ ≤ ∑ l : L, Λ * P ^ 85 * ‖V (l :: w) (gramSection (p t₀) * k)‖ := by
+      ‖v‖ ≤ ∑ l : L, Λ * P ^ 70 * ‖V (l :: w) (gramSection (p t₀) * k)‖ := by
   let γ (t : ℝ) : 𝔰.G₁ := gramSection (p t) * k
   have log_deriv (t : ℝ) (ht : p t ∈ ball Z (P ^ 6)⁻¹) :
       ∃ A : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ,
-        HasDerivAt (fun s ↦ ↑(γ s)) (γ t * A) t ∧ ‖A‖ ≤ P ^ 85 :=
+        HasDerivAt (fun s ↦ ↑(γ s)) (γ t * A) t ∧ ‖A‖ ≤ P ^ 70 :=
     exists_hasDerivAt_gramSection_mul_norm_le hP (hp t) hp' (h_cell _ ht) hk
   choose! X hX using log_deriv
-  exact hV w γ X (P ^ 85) t₀ <|
+  exact hV w γ X (P ^ 70) t₀ <|
     ((hp t₀).continuousAt.eventually_mem (isOpen_ball.mem_nhds ht₀)).mono hX
 
-/-- The cost of one real coordinate: if `8 ≤ P` and `0 ≤ N Λ ≤ P ^ 44`, the factor
-`2 (1 + (N Λ') ^ 2) / ε` of `sobolev_trace_cube` at `ε = P⁻⁸` and `Λ' = Λ P ^ 85`, times `2 P ^ 2`,
-is at most `P ^ 275`. -/
-lemma New.RealPlace.sobolev_const_mul_le_pow {P N Λ : ℝ} (hP : 8 ≤ P) (h_nonneg : 0 ≤ N * Λ)
-    (h_le : N * Λ ≤ P ^ 44) :
-    2 / (P ^ 8)⁻¹ * (1 + (N * (Λ * P ^ 85)) ^ 2) * (2 * P ^ 2) ≤ P ^ 275 := by
+/-- With `P ≥ 8` and `0 ≤ N Λ ≤ P^44`, a derivative cost `P^d` gives a Sobolev cost at most
+`P^(99 + 2d)` per coordinate, including the cube factor `2 P²`. -/
+lemma New.RealPlace.sobolev_const_mul_le_pow {P N Λ : ℝ} (d : ℕ) (hP : 8 ≤ P)
+    (h_nonneg : 0 ≤ N * Λ) (h_le : N * Λ ≤ P ^ 44) :
+    2 / (P ^ 8)⁻¹ * (1 + (N * (Λ * P ^ d)) ^ 2) * (2 * P ^ 2) ≤ P ^ (99 + d * 2) := by
   have one_le : 1 ≤ P := by linarith
+  have h_freq : 1 ≤ P ^ 44 * P ^ d :=
+    one_le_mul_of_one_le_of_one_le (one_le_pow₀ one_le) (one_le_pow₀ one_le)
   calc
-    _ = 4 * P ^ 10 * (1 + (N * Λ * P ^ 85) ^ 2) := by rw [div_inv_eq_mul]; ring
-    _ ≤ 4 * P ^ 10 * (P ^ 258 + (P ^ 44 * P ^ 85) ^ 2) := by
+    _ = 4 * P ^ 10 * (1 + (N * Λ * P ^ d) ^ 2) := by rw [div_inv_eq_mul]; ring
+    _ ≤ 4 * P ^ 10 * ((P ^ 44 * P ^ d) ^ 2 + (P ^ 44 * P ^ d) ^ 2) := by
       gcongr
-      exact one_le_pow₀ one_le
-    _ = 8 * P ^ 268 := by ring
-    _ ≤ P ^ 275 := by grw [hP, ← pow_succ', pow_le_pow_right₀ one_le (by norm_num : 268 + 1 ≤ 275)]
+      exact one_le_pow₀ h_freq
+    _ = 8 * (P ^ 10 * (P ^ 44 * P ^ d) ^ 2) := by ring
+    _ ≤ P * (P ^ 10 * (P ^ 44 * P ^ d) ^ 2) := by gcongr
+    _ = P ^ (99 + d * 2) := by rw [pow_add, pow_mul]; ring
 
 /-- Bound the norm of `e x` strictly below `(P ^ 6)⁻¹` for `x` in the cube
 `[0, (P ^ 8)⁻¹] ^ FrameCoord` when `‖e x‖ ≤ P ^ 2 * ‖x‖ / 8` and `0 < P`. -/
@@ -547,7 +549,7 @@ left `ϱ × ϱ` block of `Y`. Let `HasDerivWords V Λ` hold: along a curve in `G
 Bessel subgroup `besselS`, and let `K` bound their squared norms in `L²(𝖴∖G₁)` (`besselQuotMeasure`)
 for the words `w` of length at most `2 n ^ 2`. Then the integral of `‖V [] (γ_Z (u h)⁻¹)‖ ^ 2` over
 the `ω = (h, u)` in `U(κ) × 𝖴⁰` with `‖u‖ ≤ P ^ 20` (`fixerBall`), for Haar measure times
-`openCellConst * c ^ (|κ| - 1)` (`fixerMeasure`), is at most `P ^ (550 n ^ 2) K`. -/
+`openCellConst * c ^ (|κ| - 1)` (`fixerMeasure`), is at most `P ^ (478 n ^ 2) K`. -/
 theorem New.RealPlace.lintegral_gramSection_le_of_hasDerivWords {I L : Type}
     [Fintype I] [Fintype L] {P c Λ : ℝ} {Z : 𝔰.FrameMatrix} (hP : 8 * 𝔰.r ≤ P) (hc : 0 < c)
     (h_disc : ∀ Y ∈ ball Z (P ^ 6)⁻¹, c ≤ gramDiscReal Y)
@@ -559,7 +561,7 @@ theorem New.RealPlace.lintegral_gramSection_le_of_hasDerivWords {I L : Type}
       w.length ≤ 2 * 𝔰.n ^ 2 → ∫⁻ g : 𝔰.G₁, ‖V w g‖ₑ ^ 2 ∂besselQuotMeasure ≤ K) :
     ∫⁻ ω : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) × (𝔰.middleGram (1 : ℂ)).besselU0 in 𝔰.fixerBall (P ^ 20),
         ‖V [] (gramSection Z * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹)‖ₑ ^ 2 ∂𝔰.fixerMeasure c ≤
-      ENNReal.ofReal (P ^ (550 * 𝔰.n ^ 2)) * K := by
+      ENNReal.ofReal (P ^ (478 * 𝔰.n ^ 2)) * K := by
   -- Sobolev's inequality on a cube of side `P⁻⁸` at `Z`, in the `2 n ^ 2` real coordinates of the
   -- matrix; the integrals over the cube are bounded by `lintegral_lintegral_gramSection_le`.
   have one_le_rank : (1 : ℝ) ≤ 𝔰.r := Nat.one_le_cast.2 card_pos
@@ -584,7 +586,7 @@ theorem New.RealPlace.lintegral_gramSection_le_of_hasDerivWords {I L : Type}
       (hω : ω ∈ B) (w : List L) (j : 𝔰.FrameCoord) (x : 𝔰.FrameCoord → ℝ)
       (t₀ : ℝ) (ht₀ : update x j t₀ ∈ cube) :
       ∃ f' : EuclideanSpace ℂ I, HasDerivAt (fun t ↦ f w (update x j t) ω) f' t₀ ∧
-        ‖f'‖ ≤ ∑ l, Λ * P ^ 85 * ‖f (l :: w) (update x j t₀) ω‖ := by
+        ‖f'‖ ≤ ∑ l, Λ * P ^ 70 * ‖f (l :: w) (update x j t₀) ω‖ := by
     have deriv_line (t : ℝ) : HasDerivAt (fun t ↦ Z + e (update x j t)) (e (Pi.single j 1)) t :=
       (e.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_update x j t)).const_add Z
     exact hV.exists_hasDerivAt_gramSection_mul eight_le h_cell deriv_line (speed_le j)
@@ -603,8 +605,8 @@ theorem New.RealPlace.lintegral_gramSection_le_of_hasDerivWords {I L : Type}
   -- Each of the `2 n ^ 2` coordinates costs `a` in Sobolev's inequality and `2 P ^ 2` on the cube.
   have hcard : card 𝔰.FrameCoord = 2 * 𝔰.n ^ 2 := by
     simp only [Shape.FrameCoord, Shape.n, card_prod, Fintype.card_fin, sq]
-  let a : ℝ := 2 / (P ^ 8)⁻¹ * (1 + (card L * (Λ * P ^ 85)) ^ 2)
-  have cost_le : a * (2 * P ^ 2) ≤ P ^ 275 := sobolev_const_mul_le_pow eight_le (by positivity) hΛ
+  let a : ℝ := 2 / (P ^ 8)⁻¹ * (1 + (card L * (Λ * P ^ 70)) ^ 2)
+  have cost_le : a * (2 * P ^ 2) ≤ P ^ 239 := sobolev_const_mul_le_pow 70 eight_le (by positivity) hΛ
   calc
     _ = ∫⁻ ω in B, ‖f [] 0 ω‖ₑ ^ 2 ∂μ := by simp only [f, shift, B, μ, map_zero, add_zero]
     _ ≤ .ofReal (a ^ card 𝔰.FrameCoord) * (.ofReal ((2 * P ^ 2) ^ (2 * 𝔰.n ^ 2)) * K) :=
@@ -614,8 +616,8 @@ theorem New.RealPlace.lintegral_gramSection_le_of_hasDerivWords {I L : Type}
         fun w hw ↦ cube_bound w (hcard ▸ hw)
     _ = .ofReal ((a * (2 * P ^ 2)) ^ (2 * 𝔰.n ^ 2)) * K := by
       rw [hcard, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← mul_pow]
-    _ ≤ .ofReal ((P ^ 275) ^ (2 * 𝔰.n ^ 2)) * K := by gcongr
-    _ = _ := by rw [← pow_mul, show 275 * (2 * 𝔰.n ^ 2) = 550 * 𝔰.n ^ 2 by ring]
+    _ ≤ .ofReal ((P ^ 239) ^ (2 * 𝔰.n ^ 2)) * K := by gcongr
+    _ = _ := by rw [← pow_mul, show 239 * (2 * 𝔰.n ^ 2) = 478 * 𝔰.n ^ 2 by ring]
 
 variable (𝔰) in
 /-- The letters `((a, b), c, d)` that index the derivatives of a convolution on `G₁`: `(a, b)` is
@@ -859,13 +861,13 @@ theorem New.RealPlace.lintegral_gramSection_integral_le {I : Type} [Fintype I]
       ((V (i.map Prod.fst)).continuous.measurable.comp
         (measurable_fst.mul measurable_snd))).stronglyMeasurable.integral_prod_right').measurable
   calc
-    _ ≤ .ofReal (P ^ (550 * 𝔰.n ^ 2)) *
+    _ ≤ .ofReal (P ^ (478 * 𝔰.n ^ 2)) *
         (.ofReal (P ^ (2 * (2 * 𝔰.n ^ 2))) * D * ∫⁻ y, ‖φ y‖ₑ ^ 2) := by
       simpa only [W, ψ, convolutionWeight_nil, List.map_nil, ← hF] using
         lintegral_gramSection_le_of_hasDerivWords hP hc h_disc h_cell W_deriv (by positivity)
           letters_le W_meas W_inv schur
     _ ≤ _ := by
       grw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← pow_add,
-        show 550 * 𝔰.n ^ 2 + 2 * (2 * 𝔰.n ^ 2) ≤ 2000 * 𝔰.n ^ 2 by omega]
+        show 478 * 𝔰.n ^ 2 + 2 * (2 * 𝔰.n ^ 2) ≤ 2000 * 𝔰.n ^ 2 by omega]
 
 end SobolevCell
