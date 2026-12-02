@@ -315,9 +315,9 @@ lemma IsPairEdge.exists_lift_eq_realConv (hP : IsPairEdge a b e e' P)
 
 variable (T) in
 omit [WeilData E] in
-/-- Real averages against `α` and `β` multiply the pairing of forms of conjugate cuspidal types by
-one number. -/
-lemma exists_integral_realConv_mul_realConv (he' : IsCuspKernel 0 (star e'))
+/-- If `star e'` is a minimal idempotent kernel, real averages against `α` and `β` multiply the
+pairing of forms of the two conjugate types by one number. -/
+lemma exists_integral_realConv_mul_realConv (he' : IsIdempotentKernel (star e'))
     (α β : C_c(GInf E s', ℂ)) :
     ∃ r : ℂ, ∀ (y : T.Form e') (y' : T.Form (star e')),
       ∫ g : G E s', realConv α y g * realConv β y' g ∂T.quotMeasure =

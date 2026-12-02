@@ -544,7 +544,8 @@ lemma exists_integral_upIntegrand_eq_mul_integral_lift {ν₀ : I → AutChar E}
       -- multiplies the pairing on `A` by a number fixed by the real data.
       obtain ⟨α₁, h_lift₁⟩ := h₁.exists_lift_eq_realConv Q₁
       obtain ⟨α₂, h_lift₂⟩ := h₂.exists_lift_eq_realConv Q₂
-      obtain ⟨r, h_avg⟩ := exists_integral_realConv_mul_realConv A h₁.isCuspKernel_star α₁ α₂
+      obtain ⟨r, h_avg⟩ :=
+        exists_integral_realConv_mul_realConv A h₁.isCuspKernel_star.toIsIdempotentKernel α₁ α₂
       refine ⟨r, fun ⟨i, x, f₁, f₂⟩ ↦ ?_⟩
       refine (integral_upIntegrand A U₁ U₂ (ν₀ i) (hb i) (h_int ⟨i, x, f₁, f₂⟩ _)).trans ?_
       rw [h_lift₁, h_lift₂, h_avg]

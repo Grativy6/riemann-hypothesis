@@ -395,8 +395,8 @@ The product `New.Space.petersson F F'` is the integral of `conj F * F'` over `Γ
 integrable.
 
 In `New.Space.IsForm.realConv_translate`, `New.Space.IsForm.petersson_real_translate` and
-`New.Space.IsForm.petersson_realConv_realConv`, `e` is taken to be a cusp kernel
-(`New.IsCuspKernel`), though of its properties only those of an idempotent kernel are used.
+`New.Space.IsForm.petersson_realConv_realConv`, the projection formula uses the rank-one
+convolution identity of the minimal idempotent kernel `e` (`New.IsIdempotentKernel`).
 -/
 
 section Petersson
@@ -406,7 +406,7 @@ open MeasureTheory ComplexConjugate InnerProductSpace
 namespace New.Space
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
-  {s : n → ℤˣ} {V : Space E n s} {e : GInf E s → ℂ} {F F' : G E s → ℂ} {B : ℕ}
+  {s : n → ℤˣ} {V : Space E n s} {e : GInf E s → ℂ} {F F' : G E s → ℂ}
 
 /-! ### Translation -/
 
@@ -491,24 +491,24 @@ theorem IsForm.conj (h : V.IsForm e F) : V.IsForm (star e) (star F) := by
   have h_fix : realConv e F = F := h.realConv_eq ((starL' ℝ).integrable_comp_iff.1 h_int)
   simpa [realConv, ← integral_conj] using congrArg (starRingEnd ℂ) (congrFun h_fix g)
 
-/-- Rank one formula. Let `e` be a cusp kernel (a minimal idempotent on G_∞ with the decay
-conditions of `IsCuspKernel`), `F` a form of type `e` (bounded automorphic on G, fixed by right
-convolution with `e`), and `x` a real point. Convolution by `e` sends the translate `F (· * (x, 1))`
-to `conj (e x) / e 1` times `F`. The left side is the value at `g` of `realConv e` applied to that
-translate. For the kernel e_λ of a discrete series the factor is the coefficient c_λ(x). -/
-theorem IsForm.realConv_translate (he : IsCuspKernel B e) (h : V.IsForm e F) (x : GInf E s)
+/-- Rank one formula. Let `e` be a minimal idempotent kernel on G_∞, `F` a form of type `e`
+(bounded automorphic on G, fixed by right convolution with `e`), and `x` a real point.
+Convolution by `e` sends the translate `F (· * (x, 1))` to `conj (e x) / e 1` times `F`.
+The left side is the value at `g` of `realConv e` applied to that translate. For the kernel e_λ of a
+discrete series the factor is the coefficient c_λ(x). -/
+theorem IsForm.realConv_translate (he : IsIdempotentKernel e) (h : V.IsForm e F) (x : GInf E s)
     (g : G E s) :
     ∫ z : GInf E s, e z * F (g * (z, 1) * (x, 1)) = conj (e x) / e 1 * F g := by
   have h_fix : realConv e F = F := h.realConv_eq he.integrable
   calc
     _ = realConv e (fun g' : G E s ↦ realConv e F (g' * (x, 1))) g := by rw [h_fix, realConv]
     _ = conj (e x) / e 1 * F g := by
-      rw [he.toIsIdempotentKernel.realConv_translate_realConv h.isBoundedMeasurable x g, h_fix]
+      rw [he.realConv_translate_realConv h.isBoundedMeasurable x g, h_fix]
 
-/-- For a cusp kernel `e`, forms `F`, `F'` of type `e` and a real point `x`, the Petersson product
-of `F` with the translate `F' (· * (x, 1))` is `conj (e x) / e 1` times the product of `F` and
-`F'`. -/
-theorem IsForm.petersson_real_translate (he : IsCuspKernel B e) (h : V.IsForm e F)
+/-- For a minimal idempotent kernel `e`, forms `F`, `F'` of type `e` and a real point `x`, the
+Petersson product of `F` with the translate `F' (· * (x, 1))` is `conj (e x) / e 1` times the
+product of `F` and `F'`. -/
+theorem IsForm.petersson_real_translate (he : IsIdempotentKernel e) (h : V.IsForm e F)
     (h' : V.IsForm e F') (x : GInf E s) :
     V.petersson F (fun g : G E s ↦ F' (g * (x, 1))) = conj (e x) / e 1 * V.petersson F F' := by
   have rank_one : realConv e (fun g : G E s ↦ F' (g * (x, 1))) =
@@ -516,14 +516,14 @@ theorem IsForm.petersson_real_translate (he : IsCuspKernel B e) (h : V.IsForm e 
     funext (h'.realConv_translate he x)
   -- Convolve the translate of `F'` with `e`, which does not change its product with `F`, and apply
   -- the rank one formula.
-  rw [← h.petersson_realConv he.toIsIdempotentKernel (h'.toIsAutomorphic.comp_mul_right (x, 1))
+  rw [← h.petersson_realConv he (h'.toIsAutomorphic.comp_mul_right (x, 1))
     (h'.isBoundedMeasurable.comp (measurable_mul_const (x, 1))), rank_one]
   simp [petersson, mul_left_comm, ← integral_const_mul]
 
-/-- For a cusp kernel `e`, forms `F`, `F'` of type `e` and integrable `α`, `β` on the real points,
-the product of `realConv α F` and `realConv β F'` is the product of `F` and `F'` times
+/-- For a minimal idempotent kernel `e`, forms `F`, `F'` of type `e` and integrable `α`, `β` on the
+real points, the product of `realConv α F` and `realConv β F'` is the product of `F` and `F'` times
 ∫∫ conj(α(x)) β(y) conj(e(x⁻¹y))/e(1) dy dx. -/
-theorem IsForm.petersson_realConv_realConv (he : IsCuspKernel B e) (h : V.IsForm e F)
+theorem IsForm.petersson_realConv_realConv (he : IsIdempotentKernel e) (h : V.IsForm e F)
     (h' : V.IsForm e F') {α β : GInf E s → ℂ} (hα : Integrable α) (hβ : Integrable β) :
     V.petersson (realConv α F) (realConv β F') =
       (∫ x : GInf E s, ∫ y : GInf E s, conj (α x) * β y * (conj (e (x⁻¹ * y)) / e 1)) *

@@ -474,8 +474,8 @@ theorem exists_petersson_formLift_eq_rallisSeries {γ : NumberField.InfinitePlac
   -- On forms of type `e`, real translates scale the Petersson product by `conj (e x) / e 1`.
   have h_real (y' z : S.Form e) : ∫ x : GInf E s, fockInner v (realPairWeil γ γ' (x, 1) v) *
       S.petersson y' (fun g : G E s ↦ z.val (g * (x, 1))) = Z * S.petersson y' z := by
-    simp [y'.property.petersson_real_translate h_edge.isCuspKernel_source z.property, ← mul_assoc,
-      Z, integral_mul_const]
+    simp [y'.property.petersson_real_translate h_edge.isCuspKernel_source.toIsIdempotentKernel
+      z.property, ← mul_assoc, Z, integral_mul_const]
   -- The series `z` of `y` is a form of type `e`, so the real integral of the inner product formula
   -- is `h_real` for `z`.
   have y_level : HasLevel y (stdLevel E n ⊓ Gf.supportedOn n S₀ᶜ) :=

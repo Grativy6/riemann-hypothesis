@@ -579,7 +579,7 @@ lemma norm_le_half_of_le_firstMinimum {l : NumberField.InfinitePlace D.E → HCP
   have S_nonneg : 0 ≤ S := (norm_nonneg (y x)).trans (hS x)
   have v_pos : 0 < v := ENNReal.toReal_pos (measure_sublevel_ne_zero volume (by simp))
     (measure_ball_ne_top_of_isProperMap volume .monoidHom_id 1)
-  have cusp : IsCuspKernel (4 * A) (typeKernel l s) := isCuspKernel_typeKernel h_gap
+  have kernel : IsIdempotentKernel (typeKernel l s) := isIdempotentKernel_typeKernel h_gap
   obtain ⟨major_int, integral_major⟩ := integral_typeKernelMajorant_le h_size h_gap hl
   let ψ (α : GInf D.E (s ⊕ᵥ 1)) (r : GInf D.E s) : ℂ := translatedCoeff l' α ω (inl s 1 ∘ r)
   let growth (α : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))) (w : NumberField.InfinitePlace D.E) : ℝ :=
@@ -592,8 +592,8 @@ lemma norm_le_half_of_le_firstMinimum {l : NumberField.InfinitePlace D.E → HCP
   -- Fubini, then the rank one formula `realConv_translate`.
   let η : ℂ := ∫ z, ψ ω z * (conj (typeKernel l s z) / typeKernel l s 1)
   have average : ∫ u, typeKernel l s u * realConv (ψ ω) y (x * (u, 1)) = η * y x := by
-    rw [integral_mul_realConv hy.isBoundedMeasurable (conv_bound ω).1 cusp.integrable _]
-    simp_rw [hy.realConv_translate cusp, ← mul_assoc, integral_mul_const, η]
+    rw [integral_mul_realConv hy.isBoundedMeasurable (conv_bound ω).1 kernel.integrable _]
+    simp_rw [hy.realConv_translate kernel, ← mul_assoc, integral_mul_const, η]
   have η_ge : (v / β ^ N) ^ D.f ≤ ‖η‖ := by
     simp only [η, ψ, integral_translatedCoeff_mul_eq_prod h_gap, norm_prod]
     grw [← fun w ↦ (div_le_iff₀' (by bound)).2 (h_pair w)]

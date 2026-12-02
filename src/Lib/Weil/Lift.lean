@@ -927,8 +927,8 @@ lemma IsEdge.exists_petersson_lift_eq_mul [WeilData E] {γ γ' : InfinitePlace E
     -- convolve with `α m`, then move the real translation to `y'`
     rw [h_L, hα m K (pairWeil_integrated S T a b) y.prop, petersson_realConv_right
       h_form.isBoundedMeasurable (α m).integrable y'.prop.isBoundedMeasurable]
-    simp only [c, ← MeasureTheory.integral_mul_const, y'.prop.petersson_real_translate he' h_form,
-      mul_assoc]
+    simp only [c, ← MeasureTheory.integral_mul_const,
+      y'.prop.petersson_real_translate he'.toIsIdempotentKernel h_form, mul_assoc]
   have h_eq : L = κ.smulRight (T.petersson y' (lift K φ₀ y)) := (basisMonomials _ ℂ).ext fun m ↦ by
     rw [smulRight_apply, Module.Basis.constr_basis, coe_basisMonomials, h_monomial, smul_eq_mul]
   have h_lift : T.petersson y' (lift K φ y) = κ P * T.petersson y' (lift K φ₀ y) := by
