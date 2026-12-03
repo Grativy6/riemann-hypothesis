@@ -784,10 +784,80 @@ lemma natCast_dvd_sub_of_cast_eq {ν : ℕ} {a b : ZMod (ℓ ^ ν)}
   rw [← ZMod.natCast_val, ← ZMod.natCast_val, ZMod.natCast_eq_natCast_iff] at h
   simpa using map_dvd (Int.castRingHom (ZMod (ℓ ^ ν))) h.symm.dvd
 
+/-- Over a nonzero modulus the character k ↦ k/n generates the character module of ℤ/n. -/
+private noncomputable def cyclicCharacterEquiv (n : ℕ) [NeZero n] :
+    ZMod n ≃ₗ[ZMod n] CharacterModule (ZMod n) := by
+  let L := LinearMap.toSpanSingleton (ZMod n) (CharacterModule (ZMod n)) (ofZMod n)
+  apply LinearEquiv.ofBijective L
+  constructor
+  · intro a b h
+    apply ofZMod_injective
+    have h₁ := DFunLike.congr_fun h (1 : ZMod n)
+    change ofZMod n (a * 1) = ofZMod n (b * 1) at h₁
+    simpa only [mul_one] using h₁
+  · intro χ
+    have torsion : n • χ 1 = 0 := by simp [← map_nsmul, CharP.cast_eq_zero]
+    obtain ⟨b, hb⟩ := exists_ofZMod torsion
+    refine ⟨b, CharacterModule.ext _ fun a ↦ ?_⟩
+    -- Both characters are additive and agree at one.
+    obtain ⟨k, rfl⟩ := ZMod.natCast_zmod_surjective a
+    change ofZMod n (b * (k : ZMod n)) = χ (k : ZMod n)
+    rw [mul_comm b, ← nsmul_eq_mul, map_nsmul, hb, ← nsmul_one, map_nsmul]
+    rfl
+
+private theorem cyclicCharacterEquiv_apply (n : ℕ) [NeZero n] (b a : ZMod n) :
+    cyclicCharacterEquiv n b a = ofZMod n (a * b) := by
+  change ofZMod n (b * a) = _
+  rw [mul_comm]
+
+/-- Reduction of the prime-power coefficient is additive also at exponent zero, where
+the source is the zero group. -/
+private def primePowerReduction (ℓ ν : ℕ) : ZMod (ℓ ^ ν) →+ ZMod ℓ where
+  toFun := ZMod.cast
+  map_zero' := ZMod.cast_zero
+  map_add' a b := by
+    cases ν with
+    | zero =>
+      have : Subsingleton (ZMod (ℓ ^ 0)) := by rw [pow_zero]; infer_instance
+      simp only [Subsingleton.elim a 0, Subsingleton.elim b 0, add_zero, ZMod.cast_zero]
+    | succ k => exact (ZMod.castHom (dvd_pow_self ℓ (Nat.succ_ne_zero k)) (ZMod ℓ)).map_add a b
+
+/-- Two characters of the cyclic coefficient module have the same quotient class exactly
+when their scalar coefficients reduce to the same residue. -/
+private theorem mk_character_eq_iff_coeff_cast_eq {ν : ℕ} (χ η : CharacterModule (ZMod (ℓ ^ ν))) :
+    (Submodule.Quotient.mk χ : QuotSMulTop (ℓ : ZMod (ℓ ^ ν)) (CharacterModule (ZMod (ℓ ^ ν)))) =
+        Submodule.Quotient.mk η ↔
+      (((cyclicCharacterEquiv (ℓ ^ ν)).symm χ).cast : ZMod ℓ) =
+        ((cyclicCharacterEquiv (ℓ ^ ν)).symm η).cast := by
+  let e := (cyclicCharacterEquiv (ℓ ^ ν)).symm
+  let red := primePowerReduction ℓ ν
+  have cast_iff (a b : ZMod (ℓ ^ ν)) : red a = red b ↔ (ℓ : ZMod (ℓ ^ ν)) ∣ a - b := by
+    refine ⟨natCast_dvd_sub_of_cast_eq, ?_⟩
+    rintro ⟨t, ht⟩
+    apply sub_eq_zero.mp
+    rw [← map_sub, ht, ← nsmul_eq_mul, map_nsmul, nsmul_eq_mul, ZMod.natCast_self, zero_mul]
+  -- Changing to the cyclic coordinate commutes with taking the quotient by ℓ.
+  rw [← (QuotSMulTop.congr (ℓ : ZMod (ℓ ^ ν)) e).injective.eq_iff]
+  change (Submodule.Quotient.mk (e χ) : QuotSMulTop (ℓ : ZMod (ℓ ^ ν)) (ZMod (ℓ ^ ν))) =
+    Submodule.Quotient.mk (e η) ↔ red (e χ) = red (e η)
+  rw [Submodule.Quotient.eq, Submodule.mem_smul_pointwise_iff_exists, cast_iff]
+  simp [dvd_def, eq_comm]
+
 section KummerReductions
 
 variable {ν : ℕ} (e : ℕ) {I : Type} [Finite I] {x : I → FrobeniusDatum E}
   (hx : ∀ i : I, IsNuSplitPlace ν (x i)) (T : Finset (FinPlace (maximalRealSubfield E)))
+
+/-- Express a relation in the cyclic character coordinate after restriction to the CM field. -/
+@[no_expose] noncomputable def kummerMapOfRelation (y : (kummerSetting e hx).relations T)
+    (g : Gal(Ω/E)) : ZMod (ℓ ^ ν) :=
+  (cyclicCharacterEquiv (ℓ ^ ν)).symm (y.val (toGalPlus E g))
+
+/-- A relation is recovered at every residue by its Kummer coefficient. -/
+theorem kummerMapOfRelation_spec (y : (kummerSetting e hx).relations T) (g : Gal(Ω/E))
+    (a : ZMod (ℓ ^ ν)) :
+    y.val (toGalPlus E g) a = ofZMod (ℓ ^ ν) (a * kummerMapOfRelation e hx T y g) := by
+  rw [kummerMapOfRelation, ← cyclicCharacterEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- Let `x` be a finite family of `ν`-split places, and let `y` be a relation off the finite set `T`
 of primes of the maximal real subfield `F`: an equivariant homomorphism from `G_ν` to the characters
@@ -796,15 +866,79 @@ reciprocity law. There is a function `ψ : G → ℤ/ℓ^ν` such that the value
 the character `a ↦ a ψ(g) / ℓ ^ ν`. -/
 lemma exists_apply_toGalPlus_eq_ofZMod (y : (kummerSetting e hx).relations T) :
     ∃ ψ : Gal(Ω/E) → ZMod (ℓ ^ ν), ∀ (g : Gal(Ω/E)) (a : ZMod (ℓ ^ ν)),
-      y.val (toGalPlus E g) a = ofZMod (ℓ ^ ν) (a * ψ g) := by
-  have h_tors (g : Gal(Ω/E)) : ℓ ^ ν • y.val (toGalPlus E g) 1 = 0 := by
-    simp [← map_nsmul, CharP.cast_eq_zero]
-  choose ψ hψ using fun g ↦ exists_ofZMod (h_tors g)
-  refine ⟨ψ, fun g a ↦ ?_⟩
-  -- Both sides are additive in `a` and agree at `1`.
-  obtain ⟨n, rfl⟩ := ZMod.natCast_zmod_surjective a
-  rw [← nsmul_eq_mul, map_nsmul, hψ, ← nsmul_one, map_nsmul]
-  rfl
+      y.val (toGalPlus E g) a = ofZMod (ℓ ^ ν) (a * ψ g) :=
+  ⟨kummerMapOfRelation e hx T y, kummerMapOfRelation_spec e hx T y⟩
+
+/-- The Kummer maps are precisely the coordinate functions determined by relations. -/
+private theorem kummerMaps_eq_range :
+    {ψ | IsKummerMap e hx T ψ} = Set.range (kummerMapOfRelation e hx T) := by
+  ext ψ
+  constructor
+  · rintro ⟨y, hy, hψ⟩
+    refine ⟨⟨y, hy⟩, funext fun g ↦ (cyclicCharacterEquiv (ℓ ^ ν)).symm_apply_eq.mpr ?_⟩
+    apply CharacterModule.ext _
+    intro a
+    rw [cyclicCharacterEquiv_apply]
+    exact hψ g a
+  · rintro ⟨y, rfl⟩
+    exact ⟨y.val, y.property, kummerMapOfRelation_spec e hx T y⟩
+
+/-- Reduce each relation coefficient on the cyclotomic kernel. -/
+private noncomputable def reducedCoordinates : (kummerSetting e hx).relations T →+
+    ((cyclotomicCharMod (Γ := Gal(Ω/E)) Ω (ℓ ^ ν)).ker → ZMod ℓ) := by
+  let coeff := (primePowerReduction ℓ ν).comp
+    (cyclicCharacterEquiv (ℓ ^ ν)).symm.toLinearMap.toAddMonoidHom
+  exact AddMonoidHom.pi fun g ↦
+    coeff.comp ((LinearMap.proj (toGalPlus E g.val)).domRestrict
+      ((kummerSetting e hx).relations T)).toAddMonoidHom
+
+private theorem kummerReductions_eq_range :
+    kummerReductions e hx T = AddSubgroup.toZModSubmodule ℓ (reducedCoordinates e hx T).range := by
+  rw [kummerReductions, kummerMaps_eq_range, ← Set.range_comp]
+  exact Submodule.span_eq (AddSubgroup.toZModSubmodule ℓ (reducedCoordinates e hx T).range)
+
+/-- The two reductions see exactly the same relation classes. The scalar coordinate
+determines a reduced character on the cyclotomic kernel, and relations vanish elsewhere. -/
+@[no_expose] noncomputable def reductionsEquivKummerReductions :
+    (kummerSetting e hx).reductions ℓ T ≃+ kummerReductions e hx T := by
+  let q : CharacterModule (ZMod (ℓ ^ ν)) →ₗ[ZMod (ℓ ^ ν)]
+      QuotSMulTop (ℓ : ZMod (ℓ ^ ν)) (CharacterModule (ZMod (ℓ ^ ν))) :=
+    Submodule.mkQ _
+  let f := (q.compLeft Gal(Ω/maximalRealSubfield E)).domRestrict ((kummerSetting e hx).relations T)
+  let g := reducedCoordinates e hx T
+  have hf : f.range = (kummerSetting e hx).reductions ℓ T :=
+    LinearMap.range_domRestrict _ _
+  have same_ker : f.toAddMonoidHom.ker = g.ker := by
+    ext y
+    change f y = 0 ↔ g y = 0
+    constructor
+    · intro h
+      funext σ
+      have hz : (Submodule.Quotient.mk (y.val (toGalPlus E σ.val)) : QuotSMulTop
+          (ℓ : ZMod (ℓ ^ ν)) (CharacterModule (ZMod (ℓ ^ ν)))) = Submodule.Quotient.mk 0 :=
+        congrFun h (toGalPlus E σ.val)
+      have hc := (mk_character_eq_iff_coeff_cast_eq (y.val (toGalPlus E σ.val)) 0).mp hz
+      change (((cyclicCharacterEquiv (ℓ ^ ν)).symm (y.val (toGalPlus E σ.val))).cast : ZMod ℓ) = 0
+      simpa only [map_zero, ZMod.cast_zero] using hc
+    · intro h
+      funext σ
+      by_cases hσ : σ ∈ (kummerSetting e hx).subgroup
+      · obtain ⟨s, rfl⟩ := hσ.1
+        apply (mk_character_eq_iff_coeff_cast_eq (y.val (toGalPlus E s)) 0).mpr
+        exact (congrFun h ⟨s, toGalPlus_mem_cyclotomicKerPlus_iff.1 hσ⟩).trans
+          (by simp)
+      · change Submodule.Quotient.mk (y.val σ) = 0
+        rw [y.property.eq_zero_of_notMem σ hσ, Submodule.Quotient.mk_zero]
+  rw [← hf, kummerReductions_eq_range]
+  change f.toAddMonoidHom.range ≃+ g.range
+  exact (QuotientAddGroup.quotientKerEquivRange f.toAddMonoidHom).symm.trans
+    ((QuotientAddGroup.quotientAddEquivOfEq same_ker).trans
+      (QuotientAddGroup.quotientKerEquivRange g))
+
+/-- The reduced relations and the span of the reduced Kummer maps have the same cardinality. -/
+theorem card_reductions_eq :
+    Nat.card ((kummerSetting e hx).reductions ℓ T) = Nat.card (kummerReductions e hx T) :=
+  Nat.card_congr (reductionsEquivKummerReductions e hx T).toEquiv
 
 /-- Let `ℓ` be a prime, `E` a CM field that contains a primitive `5040`-th root of unity, `G_ν` the
 subgroup of `Gal(Ω/E)` that fixes the `ℓ ^ ν`-th roots of unity, `x` a finite family of `ν`-split
@@ -813,17 +947,8 @@ places and `T` a finite set of primes of the maximal real subfield `F`. The Kumm
 the Cartier dual of a twist of `ℤ/ℓ^ν` over `F` that are unramified outside `T` and satisfy a
 reciprocity law. Then `kummerReductions e hx T`, the span over `𝔽_ℓ` of the functions
 `ψ mod ℓ : G_ν → 𝔽_ℓ`, is finite. -/
-lemma finite_kummerReductions : Finite (kummerReductions e hx T) := by
-  -- A relation determines its Kummer map, and there are finitely many relations.
-  choose ψ hψ using exists_apply_toGalPlus_eq_ofZMod e hx T
-  have h_fin : {ψ' | IsKummerMap e hx T ψ'}.Finite := by
-    refine (Set.finite_range ψ).subset ?_
-    rintro ψ' ⟨y, hy, hyψ⟩
-    refine ⟨⟨y, hy⟩, funext fun g ↦ ofZMod_injective ?_⟩
-    rw [← one_mul (ψ _ g), ← one_mul (ψ' g)]
-    exact (hψ ⟨y, hy⟩ g 1).symm.trans (hyψ g 1)
-  have : Module.Finite (ZMod ℓ) (kummerReductions e hx T) := .span_of_finite _ (h_fin.image _)
-  exact Module.finite_of_finite (ZMod ℓ)
+lemma finite_kummerReductions : Finite (kummerReductions e hx T) :=
+  Finite.of_equiv _ (reductionsEquivKummerReductions e hx T).toEquiv
 
 /-- Let `G_ν` be the subgroup of `G = Gal(Ω/E)` that fixes the `ℓ ^ ν`-th roots of unity, `x` a
 finite family of `ν`-split places and `T` a finite set of primes of the maximal real subfield `F`.
@@ -833,33 +958,8 @@ law; its Kummer map `ψ : G → ℤ/ℓ^ν` is given by `y g a = a ψ(g) / ℓ ^
 reductions `Gal(Ω/F) → M* / ℓ M*` of relations than elements in the `𝔽_ℓ`-span of the reductions
 `G_ν → 𝔽_ℓ` of Kummer maps, because the reduction of `y` is determined by that of `ψ`. -/
 lemma card_reductions_le :
-    Nat.card ((kummerSetting e hx).reductions ℓ T) ≤ Nat.card (kummerReductions e hx T) := by
-  have : Finite (kummerReductions e hx T) := finite_kummerReductions e hx T
-  choose ψ hψ using exists_apply_toGalPlus_eq_ofZMod e hx T
-  -- Choose a relation for each reduction; taking the reduction of its Kummer map is injective.
-  have h_lift (f : (kummerSetting e hx).reductions ℓ T) :
-      ∃ y : (kummerSetting e hx).relations T, ∀ σ, Submodule.Quotient.mk (y.val σ) = f.val σ := by
-    obtain ⟨y, hy, h_red⟩ := Submodule.mem_map.1 f.property
-    exact ⟨⟨y, hy⟩, congr_fun h_red⟩
-  choose y h_red using h_lift
-  have h_kummer (f : (kummerSetting e hx).reductions ℓ T) : IsKummerMap e hx T (ψ (y f)) :=
-    ⟨(y f).val, (y f).property, hψ (y f)⟩
-  let reduction (f : (kummerSetting e hx).reductions ℓ T) : kummerReductions e hx T :=
-    ⟨reductionModL (ψ (y f)), Submodule.subset_span (Set.mem_image_of_mem _ (h_kummer f))⟩
-  refine Nat.card_le_card_of_injective reduction fun f f' h ↦ Subtype.ext (funext fun σ ↦ ?_)
-  rw [← h_red f σ, ← h_red f' σ, Submodule.Quotient.eq]
-  by_cases hσ : σ ∈ (kummerSetting e hx).subgroup
-  · -- On `G_ν` the two Kummer maps differ by `ℓ t`.
-    obtain ⟨g, rfl⟩ := hσ.1
-    have h_cast : ((ψ (y f) g).cast : ZMod ℓ) = (ψ (y f') g).cast :=
-      congr_fun (congr_arg Subtype.val h) ⟨g, toGalPlus_mem_cyclotomicKerPlus_iff.1 hσ⟩
-    obtain ⟨t, ht⟩ := natCast_dvd_sub_of_cast_eq h_cast
-    refine (Submodule.mem_smul_pointwise_iff_exists _ _ _).2
-      ⟨(ofZMod (ℓ ^ ν)).comp (.mulRight t), Submodule.mem_top, CharacterModule.ext _ fun a ↦ ?_⟩
-    change ofZMod (ℓ ^ ν) (ℓ * a * t) = (y f).val (toGalPlus E g) a - (y f').val (toGalPlus E g) a
-    rw [hψ (y f), hψ (y f'), mul_comm _ a, mul_assoc, ← ht, mul_sub, map_sub]
-    rfl
-  · simp [(y f).property.eq_zero_of_notMem σ hσ, (y f').property.eq_zero_of_notMem σ hσ]
+    Nat.card ((kummerSetting e hx).reductions ℓ T) ≤ Nat.card (kummerReductions e hx T) :=
+  (card_reductions_eq e hx T).le
 
 end KummerReductions
 
@@ -904,7 +1004,7 @@ theorem exists_card_lt_finrank_kummerReductions {ν : ℕ} (hν : 0 < ν) (e : �
   have h_pow : ℓ ^ (card I + 1) ≤ ℓ ^ Module.finrank (ZMod ℓ) (kummerReductions e hx T) := calc
     _ ≤ ℓ ^ (#{u ∈ D.localPrimes | ↑ℓ ∉ u.1} + 1) := Nat.pow_le_pow_right NeZero.one_le (by gcongr)
     _ ≤ Nat.card (D.reductions ℓ T) := h_count
-    _ ≤ Nat.card (kummerReductions e hx T) := card_reductions_le e hx T
+    _ = Nat.card (kummerReductions e hx T) := card_reductions_eq e hx T
     _ = _ := have := finite_kummerReductions e hx T
       by simp [Module.natCard_eq_pow_finrank (K := ZMod ℓ)]
   exact (Nat.pow_le_pow_iff_right (Fact.out : ℓ.Prime).one_lt).1 h_pow
