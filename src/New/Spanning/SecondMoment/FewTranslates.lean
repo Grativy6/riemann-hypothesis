@@ -118,20 +118,13 @@ its squared Hilbert–Schmidt norm `‖A pr_U‖²` is at least `dim U - ε dim 
 def IsNearIsometry (A : S →ₗ[ℂ] T) (ε : ℝ) : Prop :=
   ∀ U : Submodule ℂ S, finrank ℂ U - ε * finrank ℂ S ≤ hilbertSchmidtNorm (A ∘ₗ orthoProj U) ^ 2
 
-omit [FiniteDimensional ℂ T] in
-/-- The near-isometry bound expressed with Tau Ceti's Frobenius seminorm. -/
-private lemma isNearIsometry_iff_frobenius (A : S →ₗ[ℂ] T) (ε : ℝ) :
-    IsNearIsometry A ε ↔ A.IsNearIsometry ε :=
-  LinearMap.isNearIsometry_iff.symm
-
 /-- If the squared Hilbert–Schmidt norm of `A* A - 1` is at most `ε² dim S`, then
 `IsNearIsometry A ε`: on every subspace `U` the squared Hilbert–Schmidt norm of `A` is at least
 `dim U - ε dim S`. -/
 lemma isNearIsometry_of_hilbertSchmidtNorm_le {A : S →ₗ[ℂ] T} {ε : ℝ} (hε : 0 ≤ ε)
     (h_defect : hilbertSchmidtNorm (A.adjoint ∘ₗ A - 1) ^ 2 ≤ ε ^ 2 * finrank ℂ S) :
-      IsNearIsometry A ε := by
-  apply (isNearIsometry_iff_frobenius A ε).2
-  exact LinearMap.isNearIsometry_of_sq_frobenius_le hε h_defect
+      IsNearIsometry A ε :=
+  LinearMap.isNearIsometry_iff.1 (LinearMap.isNearIsometry_of_sq_frobenius_le hε h_defect)
 
 omit [FiniteDimensional ℂ T] in
 /-- A near isometry with the error `ε` is one with any larger error. -/
@@ -139,15 +132,25 @@ lemma IsNearIsometry.mono {A : S →ₗ[ℂ] T} {ε ε' : ℝ} (hA : IsNearIsome
     IsNearIsometry A ε' :=
   fun U ↦ le_trans (by gcongr) (hA U)
 
-/-- Let `pr₀` be any endomorphism. If `pr₀ B` is almost an isometry from below in mean square, with
-an error `ε` below `1`, and the source `S` is not zero, then the range of `pr₀` is not zero. -/
+omit [FiniteDimensional ℂ T] in
+/-- Testing a near isometry on its kernel gives `(1 - ε) dim S ≤ dim (range A)` by rank–nullity. -/
+lemma IsNearIsometry.one_sub_mul_finrank_le_finrank_range {A : S →ₗ[ℂ] T} {ε : ℝ}
+    (hA : IsNearIsometry A ε) : (1 - ε) * finrank ℂ S ≤ (finrank ℂ A.range : ℝ) := by
+  have hzero : A ∘ₗ (A.ker.starProjection : S →ₗ[ℂ] S) = 0 :=
+    LinearMap.ext A.ker.starProjection_apply_mem
+  have hk : (finrank ℂ A.ker : ℝ) ≤ ε * finrank ℂ S := by
+    simpa [orthoProj, hzero, hilbertSchmidtNorm] using hA A.ker
+  have hr : (finrank ℂ A.range : ℝ) + finrank ℂ A.ker = finrank ℂ S := by
+    exact_mod_cast A.finrank_range_add_finrank_ker
+  linarith only [hk, hr]
+
+/-- If the source is nonzero and `ε < 1`, the range of any endomorphism through which the
+near isometry factors has positive dimension. -/
 lemma IsNearIsometry.finrank_range_pos [Nontrivial S] {pr₀ : T →ₗ[ℂ] T} {B : S →ₗ[ℂ] T} {ε : ℝ}
     (h_isom : IsNearIsometry (pr₀ ∘ₗ B) ε) (hε : ε < 1) : 0 < finrank ℂ (range pr₀) := by
-  -- Otherwise `pr₀ = 0`, so the composite vanishes, contradicting near-isometry for `ε < 1`.
-  have h_ne := ((isNearIsometry_iff_frobenius _ _).1 h_isom).ne_zero hε
-  refine Nat.pos_of_ne_zero fun h_zero ↦ ?_
-  obtain rfl : pr₀ = 0 := range_eq_bot.1 (Submodule.finrank_eq_zero.1 h_zero)
-  exact h_ne (by simp)
+  have h_rank := h_isom.one_sub_mul_finrank_le_finrank_range
+  have h_pos := (mul_pos (sub_pos.mpr hε) (Nat.cast_pos.mpr finrank_pos)).trans_le h_rank
+  exact (Nat.cast_pos.mp h_pos).trans_le (Submodule.finrank_mono (range_comp_le_range B pr₀))
 
 omit [FiniteDimensional ℂ T] in
 /-- For an orthogonal projection `p` and any `q`: in squared Hilbert–Schmidt norm, the part
@@ -163,9 +166,9 @@ subspaces `U`. If an orthogonal projection `pr` misses at most `δ dim S` of the
 lemma IsNearIsometry.proj_comp {A : S →ₗ[ℂ] T} {ε δ : ℝ} (hA : IsNearIsometry A ε)
     {pr : T →ₗ[ℂ] T} (hpr : pr.IsSymmetricProjection)
     (h_rest : hilbertSchmidtNorm ((1 - pr) ∘ₗ A) ^ 2 ≤ δ * finrank ℂ S) :
-    IsNearIsometry (pr ∘ₗ A) (ε + δ) := by
-  apply (isNearIsometry_iff_frobenius _ _).2
-  exact ((isNearIsometry_iff_frobenius A ε).1 hA).comp_of_isSymmetricProjection hpr h_rest
+    IsNearIsometry (pr ∘ₗ A) (ε + δ) :=
+  LinearMap.isNearIsometry_iff.1 ((LinearMap.isNearIsometry_iff.2 hA).comp_of_isSymmetricProjection
+    hpr h_rest)
 
 variable {Γ : Type} [Group Γ] {ρ : Representation ℂ Γ T}
 
@@ -218,21 +221,17 @@ theorem isSpread_of_second_moment [Fintype Γ]
   let T₀ : Submodule ℂ T := range pr₀
   obtain ⟨_, h_proj⟩ := pr₀.isSymmetricProjection_iff_eq_coe_starProjection_range.mp hpr₀
   have h_apply (x : T) : pr₀ x = T₀.starProjection x := DFunLike.congr_fun h_proj x
-  have h_onto : pr₀.rangeRestrict = (T₀.orthogonalProjectionOnto : T →ₗ[ℂ] T₀) := by
-    ext x
-    simp [h_apply]
+  have h_onto : pr₀.rangeRestrict = (T₀.orthogonalProjectionOnto : T →ₗ[ℂ] T₀) :=
+    LinearMap.ext fun x ↦ Subtype.ext (h_apply x)
   have h_comm' (s : Γ) (x : T) : T₀.starProjection (ρ s x) = ρ s (T₀.starProjection x) := by
     simpa only [mul_apply_eq_comp, comp_apply, h_apply] using DFunLike.congr_fun (h_comm s).eq x
-  -- Transport the near-isometry bound to `T₀.orthogonalProjectionOnto`.
-  have h_isom' : ((T₀.orthogonalProjectionOnto : T →ₗ[ℂ] T₀) ∘ₗ B).IsNearIsometry ε := by
-    rw [← h_onto]
-    refine LinearMap.isNearIsometry_iff.2 fun U ↦ ?_
-    rw [← LinearMap.frobenius_linearIsometry_comp T₀.subtypeₗᵢ]
-    exact LinearMap.isNearIsometry_iff.1 ((isNearIsometry_iff_frobenius _ _).1 h_isom) U
-  have h_spread := TauCeti.isSpread_of_sum_sq_frobenius_le (norm_rep_of_unitary hρ) h_comm' hε
-    h_isom' h_moment
-  rw [← h_onto] at h_spread
-  exact h_spread
+  -- Including the range back into `T` preserves the Frobenius norm on every source subspace.
+  have h_isom' : (pr₀.rangeRestrict ∘ₗ B).IsNearIsometry ε :=
+    LinearMap.isNearIsometry_iff.2 fun U ↦ by
+      rw [← LinearMap.frobenius_linearIsometry_comp T₀.subtypeₗᵢ]
+      exact h_isom U
+  rw [h_onto] at h_isom' ⊢
+  exact TauCeti.isSpread_of_sum_sq_frobenius_le (norm_rep_of_unitary hρ) h_comm' hε h_isom' h_moment
 
 end HilbertSchmidt
 
