@@ -85,22 +85,17 @@ namespace New
 
 open Real Finset Data Module Submodule
 
-/-- **Main inequality.** For the data `D` we have `m rem ≤ f a log⁵ b`.
-
-The parameters `P` are a multiple `q₀` of `18480` and a prime `d ≡ q₀/2 - 1 mod q₀`. The scales are
-integers with `(log b) ^ 100 ≤ x`, `x ^ 1000 ≤ x₁`, `x₁ ^ 100 ≤ b` and
-`log log b ≥ 100 P.constantBound`. -/
-theorem star_inequality {P : Parameters} (D : Data P) :
-    D.m * D.totalRemainder ≤ D.f * D.a * D.logB ^ 5 := by
-  -- Choose many independent images of short integral forms, bound their covolume and index from
-  -- above, and compare with the lower bound `integral_forms_long`.
-  obtain ⟨h_dim_pos, t, h_translate_budget, h_span_dimension⟩ :
-      0 < D.targetDim ∧ ∃ t : Finset D.chosenGL,
-      #t * finrank ℂ D.ramifiedSourceForms ≤ 5 * D.targetDim * log (1 + 2 * D.b ^ 2) ∧
-      (1 - 4 / D.b ^ 2) * D.targetDim ≤ finrank ℂ ↥(⨆ g ∈ t, (D.normalizedPoincare g).range) :=
-    D.enough_forms
-  let sizeError : ℝ := D.f * D.a * D.logB ^ 4
-  let logNormBound : ℝ := D.mainAmount - D.m * D.totalRemainder + sizeError
+/-- Theorems A and B give one independent family of target forms of rank at least
+`(1 - 4 / b²) targetDim`. Shortness of its lifts bounds the covolume, and the budget for the
+translates used to choose the family bounds its index. -/
+private lemma exists_short_family_of_near_full_rank {P : Parameters} (D : Data P) :
+    ∃ (n : ℕ) (y : Fin n → D.targetForms), LinearIndependent ℂ y ∧
+      (1 - 4 / D.b ^ 2) * D.targetDim ≤ n ∧
+      D.targetLattice.CovolumeLe y
+        (n * (D.mainAmount - D.m * D.totalRemainder + D.f * D.a * D.logB ^ 4)) ∧
+      D.targetLattice.IndexLe y (D.targetDim * (10 * log (1 + 2 * D.b ^ 2) * D.errorUnit)) := by
+  obtain ⟨-, t, h_translate_budget, h_span_dimension⟩ := D.enough_forms
+  let logNormBound : ℝ := D.mainAmount - D.m * D.totalRemainder + D.f * D.a * D.logB ^ 4
   let indexBudgetPerDim : ℝ := 10 * log (1 + 2 * D.b ^ 2) * D.errorUnit
   let short : Set D.ramifiedSourceForms :=
     {φ ∈ D.integralRamified | ∀ (g : D.chosenGL) (σ : ℂ ≃+* ℂ),
@@ -116,7 +111,6 @@ theorem star_inequality {P : Parameters} (D : Data P) :
     obtain ⟨y, hy_mem, -, h_indep⟩ := exists_fun_fin_finrank_span_eq ℂ images
     refine ⟨finrank ℂ (span ℂ images), y, h_indep, by rwa [span_eq], fun i ↦ ?_⟩
     simpa only [images, Set.mem_iUnion, exists_prop] using hy_mem i
-  have hn_le : (n : ℝ) ≤ D.targetDim := by simpa using h_indep.fintype_card_le_finrank
   -- Covolume: each form has squared length at most `exp logNormBound`.
   have h_covolume_upper : D.targetLattice.CovolumeLe y (n * logNormBound) := by
     refine TwistedLattice.covolumeLe_of_normSqAt_le fun i σ ↦ ?_
@@ -133,6 +127,21 @@ theorem star_inequality {P : Parameters} (D : Data P) :
     calc #t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit)
         ≤ 5 * D.targetDim * log (1 + 2 * D.b ^ 2) * (2 * D.errorUnit) := by grw [h_translate_budget]
       _ = D.targetDim * indexBudgetPerDim := by ring
+  exact ⟨n, y, h_indep, h_near_full_rank, h_covolume_upper, h_index_upper⟩
+
+/-- **Main inequality.** For the data `D` we have `m rem ≤ f a log⁵ b`.
+
+The parameters `P` are a multiple `q₀` of `18480` and a prime `d ≡ q₀/2 - 1 mod q₀`. The scales are
+integers with `(log b) ^ 100 ≤ x`, `x ^ 1000 ≤ x₁`, `x₁ ^ 100 ≤ b` and
+`log log b ≥ 100 P.constantBound`. -/
+theorem star_inequality {P : Parameters} (D : Data P) :
+    D.m * D.totalRemainder ≤ D.f * D.a * D.logB ^ 5 := by
+  obtain ⟨n, y, h_indep, h_near_full_rank, h_covolume_upper, h_index_upper⟩ :=
+    exists_short_family_of_near_full_rank D
+  let sizeError : ℝ := D.f * D.a * D.logB ^ 4
+  let logNormBound : ℝ := D.mainAmount - D.m * D.totalRemainder + sizeError
+  let indexBudgetPerDim : ℝ := 10 * log (1 + 2 * D.b ^ 2) * D.errorUnit
+  have hn_le : (n : ℝ) ≤ D.targetDim := by simpa using h_indep.fintype_card_le_finrank
   -- C: apply the lower bound to the same family. The index is counted twice (the two Gram
   -- variables); the nonnegative main amount cancels using `n ≤ targetDim`.
   have h_volume_index_lower :
@@ -154,7 +163,7 @@ theorem star_inequality {P : Parameters} (D : Data P) :
       _ ≤ (1 - 4 / D.b ^ 2) * D.targetDim * 2 := by grw [h_share]
       _ ≤ n * 2 := by grw [h_near_full_rank]
   have hn_pos : (0 : ℝ) < n :=
-    pos_of_mul_pos_left ((Nat.cast_pos.2 h_dim_pos).trans_le h_half_dimension) zero_le_two
+    pos_of_mul_pos_left ((Nat.cast_pos.2 D.targetDim_pos).trans_le h_half_dimension) zero_le_two
   -- The errors are of smaller order than `f a log⁵ b`.
   have h_error_budget : |2 * totalErrorPerDim| ≤ D.f * D.a * D.logB ^ 5 := D.le_of_hasLogBound
   refine le_of_mul_le_mul_left ?_ hn_pos
