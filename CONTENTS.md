@@ -367,7 +367,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **Congruences to first order**
 
-- `New/Congruences/FirstOrder/RibetMethod` (433): Amitsur's formula and Ribet's method for matrices over an algebra
+- `New/Congruences/FirstOrder/RibetMethod` (552): Amitsur's formula and Ribet's method for matrices over an algebra
 - `New/Congruences/FirstOrder/FittingBlock` (526): Modules of functions, Fitting ideals and trace ideals for Ribet's method
 - `New/Congruences/FirstOrder/RibetMatrices` (691): Tied rows and the matrices of Ribet's method to first order
 - `New/Congruences/FirstOrder/RibetLemma` (476): Ribet's method to first order over a discrete valuation ring
@@ -897,7 +897,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **LinearAlgebra**: Linear algebra and matrix analysis
 
 - `Lib/General/LinearAlgebra/TensorChains` (173): Chains of linear maps, tensor products of their data, and separation by forms
-- `Lib/General/LinearAlgebra/Eigenvalues` (507): Eigenvalues: traces of powers, common eigenvectors, Amitsur's theorem, Sylvester's law
+- `Lib/General/LinearAlgebra/Eigenvalues` (461): Eigenvalues: traces of powers, common eigenvectors, Sylvester's law
 - `Lib/General/LinearAlgebra/HermitianMatrices` (216): Determinants of positive semidefinite matrices, principal minors and hermitian involutions
 - `Lib/General/LinearAlgebra/IntegralLattices` (455): Integral matrices over subrings: Smith normal form, Gelfand's condition and lattices
 - `Lib/General/LinearAlgebra/MatricesNearIdentity` (262): Matrices near the identity: Jacobi's formula and norm estimates

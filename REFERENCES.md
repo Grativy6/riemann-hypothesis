@@ -7,7 +7,7 @@ Only some of the citations were compared with their sources. The table lists the
 - place confirmed at second hand: 31
 - work found, no place given: 105
 
-The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
+The citations of 119 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
 | citation | state | files |
 |---|---|---|
@@ -279,7 +279,6 @@ A star marks a file that gives places.
 - `Lib/GaloisRep/Main/OddRank`*
 - `Lib/GaloisRep/Pseudocharacter/Pseudorepresentations`*
 - `Lib/General/Analysis/HolomorphicIntegrals`
-- `Lib/General/LinearAlgebra/Eigenvalues`
 - `Lib/LocalGL/Green/TauFunctions`*
 - `Lib/LocalGL/Iwahori/ParahoricStructure`*
 - `Lib/LocalGL/Iwahori/SphericalExponents`*
