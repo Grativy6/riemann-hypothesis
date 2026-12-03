@@ -606,7 +606,8 @@ theorem New.RealPlace.lintegral_gramSection_le_of_hasDerivWords {I L : Type}
   have hcard : card 𝔰.FrameCoord = 2 * 𝔰.n ^ 2 := by
     simp only [Shape.FrameCoord, Shape.n, card_prod, Fintype.card_fin, sq]
   let a : ℝ := 2 / (P ^ 8)⁻¹ * (1 + (card L * (Λ * P ^ 70)) ^ 2)
-  have cost_le : a * (2 * P ^ 2) ≤ P ^ 239 := sobolev_const_mul_le_pow 70 eight_le (by positivity) hΛ
+  have cost_le : a * (2 * P ^ 2) ≤ P ^ 239 :=
+    sobolev_const_mul_le_pow 70 eight_le (by positivity) hΛ
   calc
     _ = ∫⁻ ω in B, ‖f [] 0 ω‖ₑ ^ 2 ∂μ := by simp only [f, shift, B, μ, map_zero, add_zero]
     _ ≤ .ofReal (a ^ card 𝔰.FrameCoord) * (.ofReal ((2 * P ^ 2) ^ (2 * 𝔰.n ^ 2)) * K) :=
@@ -802,7 +803,7 @@ complex `n × n` matrix (`FrameMatrix`) such that every `Y` within `P⁻⁶` of 
 `ϱ × ϱ` block of `Y`. Let the measurable integrable function `φ` vanish where the operator norm
 exceeds `P ^ 20`. Then the integral of `‖∫ φ y • F (γ_Z (u h)⁻¹ y)‖ ^ 2` over the `ω = (h, u)` in
 `U(κ) × 𝖴⁰` with `‖u‖ ≤ P ^ 20` (`fixerBall`), for Haar measure times
-`openCellConst * c ^ (|κ| - 1)` (`fixerMeasure`), is at most `P ^ (2000 n ^ 2) D ∫ ‖φ‖ ^ 2`. -/
+`openCellConst * c ^ (|κ| - 1)` (`fixerMeasure`), is at most `P ^ (482 n ^ 2) D ∫ ‖φ‖ ^ 2`. -/
 theorem New.RealPlace.lintegral_gramSection_integral_le {I : Type} [Fintype I]
     [DecidableEq I] {P c : ℝ} {D : ENNReal} {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
     {F : 𝔰.G₁ → EuclideanSpace ℂ I} {Z : 𝔰.FrameMatrix} (hP : 8 * 𝔰.r ≤ P)
@@ -814,7 +815,7 @@ theorem New.RealPlace.lintegral_gramSection_integral_le {I : Type} [Fintype I]
     ∫⁻ ω : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) × (𝔰.middleGram (1 : ℂ)).besselU0 in 𝔰.fixerBall (P ^ 20),
         ‖∫ y : 𝔰.G₁, φ y • F (gramSection Z * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹ * y)‖ₑ ^ 2
         ∂𝔰.fixerMeasure c ≤
-      ENNReal.ofReal (P ^ (2000 * 𝔰.n ^ 2)) * D * ∫⁻ y : 𝔰.G₁, ‖φ y‖ₑ ^ 2 := by
+      ENNReal.ofReal (P ^ (482 * 𝔰.n ^ 2)) * D * ∫⁻ y : 𝔰.G₁, ‖φ y‖ₑ ^ 2 := by
   -- The weighted integrals of the derivatives `V w` of `F` form a family of derivatives whose
   -- first member is `g ↦ ∫ φ y • F (g y)`; apply `lintegral_gramSection_le_of_hasDerivWords`.
   have one_le_rank : (1 : ℝ) ≤ 𝔰.r := Nat.one_le_cast.2 card_pos
@@ -866,8 +867,8 @@ theorem New.RealPlace.lintegral_gramSection_integral_le {I : Type} [Fintype I]
       simpa only [W, ψ, convolutionWeight_nil, List.map_nil, ← hF] using
         lintegral_gramSection_le_of_hasDerivWords hP hc h_disc h_cell W_deriv (by positivity)
           letters_le W_meas W_inv schur
-    _ ≤ _ := by
-      grw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← pow_add,
-        show 478 * 𝔰.n ^ 2 + 2 * (2 * 𝔰.n ^ 2) ≤ 2000 * 𝔰.n ^ 2 by omega]
+    _ = _ := by
+      rw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← pow_add,
+        show 478 * 𝔰.n ^ 2 + 2 * (2 * 𝔰.n ^ 2) = 482 * 𝔰.n ^ 2 by omega]
 
 end SobolevCell

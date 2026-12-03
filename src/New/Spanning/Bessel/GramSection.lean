@@ -235,9 +235,9 @@ lemma norm_diagLast_le (s : ℂ) :
     ‖diagLast (𝔰 := 𝔰) s‖ ≤ max 1 ‖s‖ := by
   simp [pi_norm_le_iff_of_nonempty, diagLast, Fin.forall_fin_succ']
 
-/-- If `‖Z⁻¹‖, ‖W⁻¹‖ ≤ P`, then `‖sectionCoeff Z W‖ ≤ 1 + P²`. The last-coordinate factor
-between the two inverses has norm `1/2`, and the factor that doubles the last column has norm
-at most `2`. -/
+/-- If `‖Z⁻¹‖ ≤ P` and `‖W⁻¹‖ ≤ P` (operator norms), then `‖sectionCoeff Z W‖ ≤ 1 + P²`. Here
+`sectionCoeff Z W` is the matrix with last row `(0, …, 0, -1)` and other entries
+`-(W⁻¹)_{a,last} (Z⁻¹)_{last,b}`, halved unless `b` is last. -/
 lemma norm_sectionCoeff_le {Z W : 𝔰.FrameMatrix} {P : ℝ} (hZ : ‖Z⁻¹‖ ≤ P) (hW : ‖W⁻¹‖ ≤ P) :
     ‖sectionCoeff Z W‖ ≤ 1 + P ^ 2 := by
   have hP : 0 ≤ P := (norm_nonneg _).trans hZ

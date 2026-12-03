@@ -144,7 +144,8 @@ variable (S) in
 `S.termDisc γ` replaced by `1` (see `prod_pairingBoundSq_eq`). -/
 noncomputable def pairingBoundConst : ℝ :=
   ∏ v : NumberField.InfinitePlace E,
-    (S.frameBoxRadius ^ (9 * 𝔰.n) / (∏ a : Fin 𝔰.n, S.frameScaleSq v a) ^ 2) ^ (10 ^ 5 * 𝔰.n ^ 4) *
+    (S.frameBoxRadius ^ (9 * 𝔰.n) / (∏ a : Fin 𝔰.n, S.frameScaleSq v a) ^ 2) ^
+        openCellMassExponent 𝔰.n *
       ((card (S.besselSystem v).Index : ℝ) ^ 2 / ((S.besselSystem v).deg * 𝔰.openCellConst *
         ((∏ a : Fin 𝔰.n, S.frameScaleSq v a) ^ 2 / 2) ^ (𝔰.k - 1)))
 
@@ -155,7 +156,7 @@ lemma prod_pairingBoundSq_eq :
     ∏ v : NumberField.InfinitePlace E,
         pairingBoundSq (S.ratToInf γ v) (S.besselSystem v).deg S.frameBoxRadius
           (card (S.besselSystem v).Index) =
-      S.pairingBoundConst / S.termDiscNorm γ ^ (10 ^ 5 * 𝔰.n ^ 4 + (𝔰.k - 1)) := by
+      S.pairingBoundConst / S.termDiscNorm γ ^ (openCellMassExponent 𝔰.n + (𝔰.k - 1)) := by
   rw [pairingBoundConst, termDiscNorm, ← prod_pow, ← prod_div_distrib]
   refine prod_congr rfl fun v _ ↦ ?_
   rw [pairingBoundSq, gramDiscReal_realFrameGram_ratToInf]
@@ -195,29 +196,35 @@ lemma prod_frameScaleSq_bounds [S.IsAdmissible] (v : NumberField.InfinitePlace E
     grw [prod_le_prod₀ (fun a _ ↦ pow_nonneg (h_pos a) _) fun a _ ↦ h_factor a]
     simp [← pow_mul, mul_assoc, ← pow_succ]
 
-/-- For `1000 ≤ n`, the exponent `453 n² · 10⁵ n⁴ + 92 n² + 184 n³` is at most `10⁵ n⁹`, also
-after multiplying both sides by `m`. -/
+/-- For `1000 ≤ n`, the product exponent `453 n² · openCellMassExponent n + 92 n² + 184 n³`
+is at most `10⁵ n⁹`, also after multiplication by `m`. -/
 private lemma exponent_mul_le_ten_pow_five_mul {n m : ℕ} (hn : 1000 ≤ n) :
-    (453 * n ^ 2 * (10 ^ 5 * n ^ 4) + (92 * n ^ 2 + 184 * n ^ 3)) * m ≤ 10 ^ 5 * n ^ 9 * m := by
+    (453 * n ^ 2 * openCellMassExponent n + (92 * n ^ 2 + 184 * n ^ 3)) * m ≤
+      10 ^ 5 * n ^ 9 * m := by
   have h_two : n ^ 2 ≤ n ^ 6 := Nat.pow_le_pow_right (by omega) (by norm_num)
   have h_three : n ^ 3 ≤ n ^ 6 := Nat.pow_le_pow_right (by omega) (by norm_num)
   have h_nine : 1000 * n ^ 6 ≤ n ^ 9 :=
     (Nat.mul_le_mul_right _ (hn.trans (Nat.le_self_pow three_ne_zero _))).trans_eq (by ring)
-  have h_six : 453 * n ^ 2 * (10 ^ 5 * n ^ 4) = 453 * 10 ^ 5 * n ^ 6 := by ring
-  refine Nat.mul_le_mul_right _ ?_
-  rw [h_six]
-  omega
+  have h_mass : openCellMassExponent n ≤ 25337 * n ^ 4 := by
+    have hn₁ : n ≤ n ^ 4 := Nat.le_self_pow four_ne_zero n
+    have hn₂ : n ^ 2 ≤ n ^ 4 := by linarith [Nat.le_self_pow two_ne_zero (n ^ 2)]
+    unfold openCellMassExponent
+    omega
+  have h_six : 453 * n ^ 2 * openCellMassExponent n ≤ 453 * 25337 * n ^ 6 :=
+    (Nat.mul_le_mul_left _ h_mass).trans_eq (by ring)
+  exact Nat.mul_le_mul_right _ (by omega)
 
 /-- For admissible data and an infinite place `v`, the factor of `pairingBoundConst` at `v` is at
-most `2 ^ k b ^ e` times `d_v² / (deg_v c_G Λ_v²)`, where `e = 453 n² · 10⁵ n⁴ + 92 n² + 184 n³`,
+most `2 ^ k b ^ e` times `d_v² / (deg_v c_G Λ_v²)`, with
+`e = 453 n² · openCellMassExponent n + 92 n² + 184 n³`,
 `d_v` and `deg_v` are the dimension and degree of the Bessel system at `v`, and `Λ_v` is the
 factor of `frameScaleProd` at `v`. -/
 private lemma pairingBoundConst_factor_le [S.IsAdmissible] (v : NumberField.InfinitePlace E) :
     (S.frameBoxRadius ^ (9 * 𝔰.n) / (∏ a : Fin 𝔰.n, S.frameScaleSq v a) ^ 2) ^
-        (10 ^ 5 * 𝔰.n ^ 4) *
+        (openCellMassExponent 𝔰.n) *
       ((card (S.besselSystem v).Index : ℝ) ^ 2 / ((S.besselSystem v).deg * 𝔰.openCellConst *
         ((∏ a : Fin 𝔰.n, S.frameScaleSq v a) ^ 2 / 2) ^ (𝔰.k - 1))) ≤
-    2 ^ 𝔰.k * S.b ^ (453 * 𝔰.n ^ 2 * (10 ^ 5 * 𝔰.n ^ 4) + (92 * 𝔰.n ^ 2 + 184 * 𝔰.n ^ 3)) *
+    2 ^ 𝔰.k * S.b ^ (453 * 𝔰.n ^ 2 * openCellMassExponent 𝔰.n + (92 * 𝔰.n ^ 2 + 184 * 𝔰.n ^ 3)) *
       (card (S.besselSystem v).Index ^ 2 / ((S.besselSystem v).deg * 𝔰.openCellConst *
         (∏ a : Fin 𝔰.n, S.frameScaleSq v a ^ (𝔰.k + 2 * (𝔰.ϱ - a))) ^ 2)) := by
   have hb : 1 ≤ S.b := S.one_le_b
@@ -236,12 +243,12 @@ private lemma pairingBoundConst_factor_le [S.IsAdmissible] (v : NumberField.Infi
     exact le_of_eq (by field)
   grw [h_box, h_local]
   calc
-    _ = 2 ^ k₀ * (S.b ^ (453 * 𝔰.n ^ 2)) ^ (10 ^ 5 * 𝔰.n ^ 4) * s ^ 2 *
+    _ = 2 ^ k₀ * (S.b ^ (453 * 𝔰.n ^ 2)) ^ openCellMassExponent 𝔰.n * s ^ 2 *
         (card (S.besselSystem v).Index ^ 2 /
           ((S.besselSystem v).deg * 𝔰.openCellConst * (s ^ 𝔰.k) ^ 2)) := by
       rw [hk₀, Nat.add_sub_cancel, div_pow]
       field
-    _ ≤ 2 ^ 𝔰.k * (S.b ^ (453 * 𝔰.n ^ 2)) ^ (10 ^ 5 * 𝔰.n ^ 4) * (S.b ^ (46 * 𝔰.n ^ 2)) ^ 2 *
+    _ ≤ 2 ^ 𝔰.k * (S.b ^ (453 * 𝔰.n ^ 2)) ^ openCellMassExponent 𝔰.n * (S.b ^ (46 * 𝔰.n ^ 2)) ^ 2 *
         (card (S.besselSystem v).Index ^ 2 /
           ((S.besselSystem v).deg * 𝔰.openCellConst * (s ^ 𝔰.k) ^ 2)) := by
       gcongr
@@ -265,7 +272,7 @@ lemma pairingBoundConst_le_mul [S.IsAdmissible] :
   have h_radius : 0 < S.frameBoxRadius := pow_pos b_pos _
   have h_degree : 0 < ∏ v : NumberField.InfinitePlace E, (S.besselSystem v).deg :=
     S.besselDegree_pos
-  let e : ℕ := 453 * 𝔰.n ^ 2 * (10 ^ 5 * 𝔰.n ^ 4) + (92 * 𝔰.n ^ 2 + 184 * 𝔰.n ^ 3)
+  let e : ℕ := 453 * 𝔰.n ^ 2 * openCellMassExponent 𝔰.n + (92 * 𝔰.n ^ 2 + 184 * 𝔰.n ^ 3)
   have h_exponent : e * numInfPlaces E ≤ 10 ^ 5 * 𝔰.n ^ 9 * numInfPlaces E :=
     exponent_mul_le_ten_pow_five_mul (by linarith [S.ten_pow_five_le_varrho])
   refine (prod_le_prod₀ (fun v _ ↦ by
@@ -387,8 +394,10 @@ lemma prod_pairingBoundSq_le [S.IsAdmissible] (h_one_le : 1 ≤ S.termDiscNorm �
   have h_const : 0 ≤ S.mainSecondMoment /
     (S.pairCountScale * S.M ^ (2 * 𝔰.ϱ * numInfPlaces E * 𝔰.k)) :=
     div_nonneg mainSecondMoment_nonneg (mul_nonneg pairCountScale_pos.le (by positivity))
-  have h_exponent : 𝔰.k ≤ 10 ^ 5 * 𝔰.n ^ 4 + (𝔰.k - 1) := by
-    grind [Nat.pow_pos (n := 4) 𝔰.ϱ.succ_pos]
+  have h_exponent : 𝔰.k ≤ openCellMassExponent 𝔰.n + (𝔰.k - 1) := by
+    have hn : 0 < 𝔰.n := 𝔰.ϱ.succ_pos
+    unfold openCellMassExponent
+    omega
   calc
     _ ≤ (S.unipotentCovolume * S.tailScale ^ 2 / 2) ^ 2 *
         (S.mainSecondMoment / (S.pairCountScale * S.M ^ (2 * 𝔰.ϱ * numInfPlaces E * 𝔰.k))) /

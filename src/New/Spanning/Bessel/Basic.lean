@@ -834,13 +834,18 @@ abbrev InCut (y : 𝔰.G₁) (b : ℝ) : Prop := besselLength y ≤ b ^ (6 * �
 leading principal minor of order ϱ. -/
 def RealPlace.gramDiscReal (Z : 𝔰.FrameMatrix) : ℝ := (frameDisc 1 Z).re
 
-/-- The number (ρ^(9n)/𝗀)^(10⁵n⁴)·d²/(deg·c_G·(𝗀/2)^(k−1)), with n = ϱ+1, k = |κ|,
-c_G = `New.Shape.openCellConst` and 𝗀 = `New.RealPlace.gramDiscReal (New.realFrameGram y)`, taken
-at the matrix of the products h(f_a, y f_b) of the frame with its image under y. It bounds a mass in
+/-- The power of the normalized radius in the open-cell mass estimate for a frame of size `n`.
+The convolution contributes `482 n²` powers of the inner scale, and the two support factors
+contribute another `80 n²`. Translating the inner scale contributes the factor `45 n²`. -/
+def openCellMassExponent (n : ℕ) : ℕ := 25290 * n ^ 4 + 2 * n ^ 2 + 45 * n
+
+/-- The number (ρ^(9n)/𝗀)^e·d²/(deg·c_G·(𝗀/2)^(k−1)), with e = `openCellMassExponent n`,
+n = ϱ+1, k = |κ|, c_G = `New.Shape.openCellConst` and 𝗀 the Gram discriminant of the frame with
+its image under y. It bounds a mass in
 `New.BesselSystem.IsOpenCellBound`, where deg is the degree of a Bessel system, d the dimension of
 its value space and ρ a bound on the lengths of frame vectors. -/
 def pairingBoundSq (y : 𝔰.G₁) (deg ρ d : ℝ) : ℝ :=
-  (ρ ^ (9 * 𝔰.n) / gramDiscReal (realFrameGram y)) ^ (10 ^ 5 * 𝔰.n ^ 4) *
+  (ρ ^ (9 * 𝔰.n) / gramDiscReal (realFrameGram y)) ^ openCellMassExponent 𝔰.n *
     (d ^ 2 / (deg * 𝔰.openCellConst * (gramDiscReal (realFrameGram y) / 2) ^ (𝔰.k - 1)))
 
 /-- The tensor J(γ) = ∫ W(y) ⊗ W(γ⁻¹y)^* dμ(y), with coordinates ∫ W_i(y) conj(W_j(γ⁻¹y)) dμ(y),

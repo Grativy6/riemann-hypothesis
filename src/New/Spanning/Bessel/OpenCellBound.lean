@@ -618,7 +618,7 @@ the ball of radius `(P ^ 6)⁻¹` about `Z`, let `c ≤ gramDiscReal Y` and `IsB
 Let `A` be a compact set of norm at most `P ^ 20` that contains a subset `Ω` of the frame-fixing
 unipotent subgroup `besselU0`, and let `s` and all `t x` lie in the Bessel subgroup. Let `μ` be
 `openCellConst · c ^ (|κ| - 1)` times Haar measure (`fixerMeasure`) on the pairs `x = (h, v)` in
-`U(κ) × besselU0` (`FixerFactors`). Let `K = P ^ (2000 n²) D`.
+`U(κ) × besselU0` (`FixerFactors`). Let `K = P ^ (482 n²) D`.
 
 For `x` drawn from `m`, which is `μ` conditioned on `v ∈ Ω`, put `k_(i,j)(x, y) = W_i (s γ_Z (v h)⁻¹
 y) · conj (W_j (t x * y))`. Then `IsL2Contraction` says that, for bounded measurable `φ`, the mean
@@ -633,7 +633,7 @@ lemma New.BesselSystem.isL2Contraction_gramSection {P c : ℝ}
     {Ω : Set (𝔰.middleGram (1 : ℂ)).besselU0} (hΩ : ∀ v ∈ Ω, (v : 𝔰.G₁) ∈ A) {s : 𝔰.G₁}
     (hs : s ∈ besselS) {t : 𝔰.FixerFactors → 𝔰.G₁} (ht : ∀ x : 𝔰.FixerFactors, t x ∈ besselS)
     {μ : Measure 𝔰.FixerFactors} (hμ : μ = 𝔰.fixerMeasure c)
-    {K : ℝ≥0∞} (hK : K = .ofReal (P ^ (2000 * 𝔰.n ^ 2)) * (.ofReal X.deg⁻¹ * card X.Index)) :
+    {K : ℝ≥0∞} (hK : K = .ofReal (P ^ (482 * 𝔰.n ^ 2)) * (.ofReal X.deg⁻¹ * card X.Index)) :
     IsL2Contraction μ[|.univ ×ˢ Ω] (volume.restrict A)
       (((μ (.univ ×ˢ Ω))⁻¹ * K) •
         volume.withDensity fun y : 𝔰.G₁ ↦ A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2)
@@ -658,18 +658,15 @@ lemma New.BesselSystem.isL2Contraction_gramSection {P c : ℝ}
       fun y hy ↦ hA_norm y (hβ_supp hy)
   exact isL2Contraction_of_columns (X.isCutPair.isBesselFunction .full) hA hs ht hg₀_meas h_schur
 
-/-- For `1 ≤ M`, `M₀ = M ^ (9 n)` and `P = (M₀ ^ 5) ^ n`, the product `P ^ (2000 n²) · M₀ ^
-5 · (M · P ^ 20 · P ^ 20) ^ (2 n²)` equals `M ^ (93600 n⁴ + 2 n² + 45 n)`, hence is at most
-`M ^ (10⁵ n⁴)`. -/
-lemma New.scale_mul_le_pow {R : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
-    {M M₀ P : R} {n : ℕ} (hM : 1 ≤ M) (hM₀ : M₀ = M ^ (9 * n)) (hP : P = (M₀ ^ 5) ^ n) :
-    P ^ (2000 * n ^ 2) * (M₀ ^ 5 * (M * (P ^ 20 * P ^ 20)) ^ (2 * n ^ 2)) ≤
-      M ^ (10 ^ 5 * n ^ 4) := by
-  have h_le_pow_four : n ≤ n ^ 4 := Nat.le_self_pow four_ne_zero n
-  have h_sq_le_pow_four : n ^ 2 ≤ n ^ 4 := by linarith [Nat.le_self_pow two_ne_zero (n ^ 2)]
-  subst hM₀ hP
-  calc _ = M ^ (93600 * n ^ 4 + 2 * n ^ 2 + 45 * n) := by ring
-    _ ≤ M ^ (10 ^ 5 * n ^ 4) := pow_le_pow_right₀ hM (by omega)
+/-- Express the convolution and tube costs in the original radius `M`, with
+`M₀ = M ^ (9 n)` and `P = (M₀ ^ 5) ^ n`. -/
+lemma New.scale_mul_eq_pow {R : Type*} [CommSemiring R] {M M₀ P : R} {n : ℕ}
+    (hM₀ : M₀ = M ^ (9 * n)) (hP : P = (M₀ ^ 5) ^ n) :
+    P ^ (482 * n ^ 2) * (M₀ ^ 5 * (M * (P ^ 20 * P ^ 20)) ^ (2 * n ^ 2)) =
+      M ^ openCellMassExponent n := by
+  subst M₀ P
+  unfold openCellMassExponent
+  ring
 
 /-- Let `a, b, p ≥ 0` and `c, δ > 0` be real, `d` natural. If `m ≤ a ω b d` in `ℝ≥0∞` with `ω`
 finite and nonzero, then `ω` cancels: `(c ω)⁻¹ · (p d / δ) · m ≤ p a b d² / (δ c)` as reals. -/
@@ -750,7 +747,7 @@ lemma New.exists_mul_eq_mul_gramSection_mul {γ : 𝔰.G₁}
 `W = X.besselFn .full` of a Bessel system `X`. The shifts `t x`, with `x` drawn from `m`, fix the
 frame, and the kernels `W (γ t z) ⊗ conj (W (t z))` on the set `A` are bounded on average by the
 measure `ν`. Its mass is at most `pairingBoundSq`, the number
-`(ρ ^ (9 n) / 𝗀) ^ (10⁵ n⁴) |I|² / (X.deg · openCellConst · (𝗀 / 2) ^ (k - 1))` with
+`(ρ ^ (9 n) / 𝗀) ^ (openCellMassExponent n) |I|² / (X.deg · openCellConst · (𝗀 / 2) ^ (k - 1))` with
 `𝗀 = gramDiscReal (realFrameGram γ)`, `n = ϱ + 1`, `k = |κ|` and `I = X.Index`. -/
 structure New.BesselSystem.IsOpenCellBound
     (γ : 𝔰.G₁) (ρ : ℝ) {T : Type*} [MeasurableSpace T] (A : Set 𝔰.G₁) (ν : Measure 𝔰.G₁)
@@ -816,8 +813,9 @@ subgroup `besselS`. For `x = (h, v)` in `U(κ) × besselU0` (`FixerFactors`) put
 `g x = s γ_Z (v h)⁻¹`. There are (`IsKernelBound`) a compact set `A`, a probability measure `m` and
 a finite measure `ν` such that the kernel `W (g x * z) ⊗ conj (W (t x * z))`, integrated against
 volume on `A`, has norm at most one from `L²(ν)` to `L²(m)` (`IsL2Contraction`). The mass of `ν` is
-at most `M ^ (10⁵ n⁴) |I|² / (X.deg · openCellConst · (gramDiscReal Z / 2) ^ (k - 1))`, where
-`k = |κ|` and `openCellConst` is vol U(k) · (2π^k/(k−1)!) / vol U(r), `r` the rank of `G₁`. Almost
+at most `M ^ e |I|² / (X.deg · openCellConst · (gramDiscReal Z / 2) ^ (k - 1))`, where
+`e = openCellMassExponent n`, `k = |κ|` and `openCellConst` is vol U(k) · (2π^k/(k−1)!) / vol U(r),
+with `r` the rank of `G₁`. Almost
 surely `A` contains every `z` with all `‖z⁻¹ f_a‖ ≤ M` and `besselLength (g x * z) ≤ M`. -/
 lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
     (hBM : B ≤ M) (h_disc : M⁻¹ ≤ gramDiscReal Z)
@@ -826,7 +824,7 @@ lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
     (hg_eq : ∀ x : 𝔰.FixerFactors, g x = s * (gramSection Z * (x.2 * embedH x.1)⁻¹)) :
     ∃ (A : Set 𝔰.G₁) (ν : Measure 𝔰.G₁) (m : Measure 𝔰.FixerFactors),
       X.IsKernelBound g t M
-        (M ^ (10 ^ 5 * 𝔰.n ^ 4) *
+        (M ^ openCellMassExponent 𝔰.n *
           (card X.Index ^ 2 / (X.deg * 𝔰.openCellConst * (gramDiscReal Z / 2) ^ (𝔰.k - 1))))
         A ν m := by
   -- Take for `A` a tube over a set `Ω ⊆ besselU0`, for `m` Haar measure conditioned on `v ∈ Ω`, and
@@ -867,7 +865,7 @@ lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
   set c : ℝ := 𝔰.openCellConst * (gramDiscReal Z / 2) ^ (𝔰.k - 1) with hc_def
   have hc : 0 < c := mul_pos 𝔰.openCellConst_pos (pow_pos h_disc_half _)
   let μ : Measure 𝔰.FixerFactors := ENNReal.ofReal c • volume.prod 𝔰.besselHaar₀
-  let K : ℝ≥0∞ := .ofReal (P ^ (2000 * 𝔰.n ^ 2)) * (.ofReal X.deg⁻¹ * card X.Index)
+  let K : ℝ≥0∞ := .ofReal (P ^ (482 * 𝔰.n ^ 2)) * (.ofReal X.deg⁻¹ * card X.Index)
   have hμΩ : μ (.univ ×ˢ Ω) = .ofReal c * 𝔰.besselHaar₀ Ω := by
     rw [smul_apply, smul_eq_mul, Measure.prod_prod, measure_univ, one_mul]
   have hμ_ne_zero : μ (.univ ×ˢ Ω) ≠ 0 := by
@@ -908,9 +906,8 @@ lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
         (mul_nonneg (pow_nonneg (zero_le_one.trans hP_one) 20)
           (pow_nonneg (zero_le_one.trans hP_one) 20))) _)
       hc (pow_nonneg (zero_le_one.trans hP_one) _) h_deg
-      h_tube.measure_ne_zero h_tube.measure_ne_top h_mass).trans ?_
-    exact mul_le_mul_of_nonneg_right (scale_mul_le_pow hM_one hM₀_def hP_def)
-      (div_nonneg (sq_nonneg _) (mul_pos h_deg hc).le)
+      h_tube.measure_ne_zero h_tube.measure_ne_top h_mass).trans_eq ?_
+    rw [scale_mul_eq_pow hM₀_def hP_def]
   · -- since `z = v * (v⁻¹ * z)` and `‖v⁻¹ * z‖ ≤ M₀ ^ 5`, the tube property applies
     have h_cell : IsBoundedInCell Z M₀ := isBoundedInCell_of_inv_le_gramDiscReal h_disc
       ((Nat.cast_succ 𝔰.ϱ).trans_le (by linarith)) hZ
@@ -931,7 +928,7 @@ probability measure `m` on the pairs `FixerFactors`, a measurable map `t` from t
 mean over `m` of the squared Hilbert–Schmidt norm of `∫_A φ z • W (γ t z) ⊗ conj (W (t z))` is at
 most `∫ ‖φ‖ ^ 2 dν` for all bounded measurable `φ`. Almost surely `A` contains every
 `z ∈ frameBox ρ` with `besselLength (γ t z) ≤ ρ`. With `𝗀 = gramDiscReal Z`, `n = ϱ + 1`, `k = |κ|`
-and `I = X.Index`, the number `pairingBoundSq` is `(ρ ^ (9 n) / 𝗀) ^ (10⁵ n⁴)
+and `I = X.Index`, the number `pairingBoundSq` is `(ρ ^ (9 n) / 𝗀) ^ (openCellMassExponent n)
 |I|² / (X.deg · openCellConst · (𝗀 / 2) ^ (k - 1))`. -/
 lemma New.BesselSystem.exists_isOpenCellBound {ρ : ℝ} {γ y : 𝔰.G₁}
     (hγ : 0 < gramDiscReal (realFrameGram γ))
