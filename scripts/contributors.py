@@ -34,8 +34,8 @@ query($owner: String!, $name: String!, $base: String!, $after: String) {
 """
 
 
-def gh_graphql(variables):
-    args = ["gh", "api", "graphql", "-f", f"query={QUERY}"]
+def gh_graphql(variables, query=QUERY):
+    args = ["gh", "api", "graphql", "-f", f"query={query}"]
     for key, value in variables.items():
         if value is not None:
             args += ["-f", f"{key}={value}"]
@@ -67,17 +67,23 @@ def counts(pull_requests):
 
 
 def pending(numbers):
-    for number in numbers:
-        out = subprocess.run(["gh", "pr", "view", str(number), "-R", REPO,
-                              "--json", "number,title,author,state"],
-                             check=True, capture_output=True, text=True)
-        pr = json.loads(out.stdout)
-        if pr["state"] == "CLOSED":
-            continue
-        login = pr["author"]["login"]
-        bot = pr["author"].get("is_bot") or login.endswith("[bot]") or login.startswith("app/")
-        yield {"number": pr["number"], "title": pr["title"],
-               "author": {"__typename": "Bot" if bot else "User", "login": login}}
+    """Fetch the requested pull requests in groups, using the same author data as merged()."""
+    numbers = list(dict.fromkeys(numbers))
+    for start in range(0, len(numbers), 50):
+        batch = numbers[start:start + 50]
+        fields = "\n".join(
+            f"pr{i}: pullRequest(number: {number}) {{ number title state author {{ __typename login }} }}"
+            for i, number in enumerate(batch)
+        )
+        query = ("query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {\n"
+                 + fields + "\n} }")
+        prs = gh_graphql({"owner": OWNER, "name": NAME}, query)["data"]["repository"]
+        for i, number in enumerate(batch):
+            pr = prs[f"pr{i}"]
+            if pr is None:
+                sys.exit(f"Pull request #{number} was not found in {REPO}.")
+            if pr["state"] != "CLOSED":
+                yield pr
 
 
 def main():
@@ -88,7 +94,7 @@ def main():
     for base in ("main", "alpoge"):
         for pr in merged(base):
             seen[pr["number"]] = pr
-    for pr in pending(args.pending):
+    for pr in pending(n for n in args.pending if n not in seen):
         seen.setdefault(pr["number"], pr)
     tally = counts(seen.values())
     lines = [
