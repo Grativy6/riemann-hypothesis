@@ -171,7 +171,8 @@ lemma primeRemainder_sub_le_log_ratio {d q : ℕ} [Fact d.Prime] [NeZero q] {x z
     mul_le_mul_of_nonneg_left (lower n) (lambdaKResidueClass_nonneg d q n)
   linarith
 
-/-- The next integer controls a real upper bound at additive cost at most 1 / x. -/
+/-- For `x > 0`, the remainder at the ceiling `⌈x⌉₊` bounds the remainder at `x` from above
+up to `1 / x`. -/
 lemma primeRemainder_le_ceil_add_inv {d q : ℕ} [Fact d.Prime] [NeZero q] {x : ℝ}
     (hx : 0 < x) :
     primeRemainder d q x ≤ primeRemainder d q ⌈x⌉₊ + 1 / x := by
@@ -186,8 +187,8 @@ lemma primeRemainder_le_ceil_add_inv {d q : ℕ} [Fact d.Prime] [NeZero q] {x : 
     _ = ((⌈x⌉₊ : ℝ) - x) / x := by field
     _ ≤ 1 / x := (div_le_div_iff_of_pos_right hx).2 (by linarith [Nat.ceil_lt_add_one hx.le])
 
-/-- An eventual bound at integer cutoffs with coefficient C and exponent in [-1, 0]
-extends to all real cutoffs with coefficient C + 1. -/
+/-- If `C ≥ 0` and `-1 ≤ t ≤ 0`, an eventual bound `C * n ^ t` at integer cutoffs gives
+the eventual bound `(C + 1) * y ^ t` at real cutoffs. -/
 lemma eventually_primeRemainder_le_of_natCast {d q : ℕ} [Fact d.Prime] [NeZero q] {C t : ℝ}
     (hC : 0 ≤ C) (ht₁ : -1 ≤ t) (ht₀ : t ≤ 0)
     (bound : ∀ᶠ n : ℕ in atTop, primeRemainder d q n ≤ C * (n : ℝ) ^ t) :
