@@ -5,6 +5,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Topology.Algebra.Group.Basic
 public import Lib.PadicHodge.Characters
 public import Lib.Weil.DualPair.FiniteAction
 public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
@@ -118,15 +119,19 @@ def SphericalCompat (N : ℕ) (w : FinPlace E) : Prop :=
 section
 variable {E : Type} [Field E] [CMType E] [Algebra E Ω]
 
+namespace IsCompatibleAt
+
+variable {κ : Weight E} {f : Gf E n → WeylIndex n κ.1 → ℂ} {N : ℕ} {w : FinPlace E}
+  {r : GalRep ℓ E n} {A : ValuationSubring Ω} (h_compat : IsCompatibleAt f N w r A)
+include h_compat
+
 /-- Let `E` be a CM field, `f` a function of weight `κ` on the finite adelic unitary group, `r` an
 `ℓ`-adic representation of `Gal(Ω/E)` and `A` a place of `Ω`. If `r` satisfies the local conditions
 `IsCompatibleAt` for `f` at `A`, then `r` is good at `A` (`IsGoodAt`): it is trivial on the inertia
 group of `A` if `ℓ` is a unit at `A`, and its restriction to the decomposition group of `A` is
 crystalline along every embedding of `Ω` in the algebraic closure of `ℚ_ℓ` that induces `A`
 (`PadicPlaceEmbedding`). The rank `N` and the finite place `w` of `E` play no role here. -/
-lemma IsCompatibleAt.isGoodAt {κ : Weight E} {f : Gf E n → WeylIndex n κ.1 → ℂ} {N : ℕ}
-    {w : FinPlace E} {r : GalRep ℓ E n} {A : ValuationSubring Ω}
-    (h_compat : IsCompatibleAt f N w r A) : IsGoodAt r A :=
+lemma isGoodAt : IsGoodAt r A :=
   h_compat.1
 
 /-- Let `E` be a CM field with a chosen CM type, and let `r` be an `ℓ`-adic representation of
@@ -136,9 +141,7 @@ function `f` of weight `κ` on the unitary group `Gf E n`, in rank `N`. Then `r`
 jumps of `r` at `g`, with multiplicity, are given by the embedding `σ = ιℓ⁻¹ ∘ g⁻¹ ∘ e` of `E` in
 `ℂ`. They are {j − 1 − λ_j} if `σ` is in the CM type and {λ_j + N − j} otherwise (1 ≤ j ≤ N), where
 λ is the highest weight of `κ` at the place of `σ`. -/
-lemma IsCompatibleAt.hasJumpsAt {κ : Weight E} {f : Gf E n → WeylIndex n κ.1 → ℂ} {N : ℕ}
-    {w : FinPlace E} {r : GalRep ℓ E n} {A : ValuationSubring Ω}
-    (h_compat : IsCompatibleAt f N w r A) : HasJumpsAt r A (jumps κ N) := by
+lemma hasJumpsAt : HasJumpsAt r A (jumps κ N) := by
   obtain ⟨-, h_jumps, -⟩ := h_compat
   exact h_jumps
 
@@ -149,13 +152,13 @@ at `A` for the norm `w.q` of `w`, so that `s` is a geometric Frobenius. Then `ι
 `Q` under the fixed isomorphism `ιℓ : ℂ ≃ ℚ̄_ℓ`, kills `s` at `A` for `r` (`PolyKillsAt`):
 `(ιℓ Q)(r s) = 0` if `ℓ` is a unit at `A`, and otherwise the corresponding condition on Weil pairs
 holds. -/
-lemma IsCompatibleAt.polyKillsAt {κ : Weight E} {f : Gf E n → WeylIndex n κ.1 → ℂ} {N : ℕ}
-    {w : FinPlace E} {r : GalRep ℓ E n} {A : ValuationSubring Ω}
-    (h_compat : IsCompatibleAt f N w r A) {hw : star w ≠ w} {Q : Polynomial ℂ}
-    (hQ : HasHeckePolyAt f w hw Q) {s : Gal(Ω/E)} (hs : IsFrob A w.q s⁻¹) :
+lemma polyKillsAt {hw : star w ≠ w} {Q : Polynomial ℂ} (hQ : HasHeckePolyAt f w hw Q)
+    {s : Gal(Ω/E)} (hs : IsFrob A w.q s⁻¹) :
     PolyKillsAt r A s (Q.map ιℓ.toRingHom) := by
   obtain ⟨-, -, h_kills⟩ := h_compat
   exact h_kills hw Q hQ s hs
+
+end IsCompatibleAt
 
 /-- Assume `SphericalCompat E n N w`: every eigenform of any weight on the standard definite unitary
 group has an attached Galois representation, and local conditions hold in rank `N` at places over
@@ -223,18 +226,16 @@ coefficient of `P w`, transported by `ιℓ`, tends to that of the characteristi
 lemma GaloisRep.Attached.tendsto_charpoly_coeff [PadicIso ℓ] (hρ : Attached P ρ j) (x : H) (i : ℕ) :
     Tendsto (fun y : FrobeniusDatum E ↦ ιℓ ((P y.place).coeff i)) (mostFrobeniiAt E (j x))
       (𝓝 ((ρ x).val.charpoly.coeff i)) := by
-  -- Near `j x` a Frobenius element is `j z` with the coefficient at `z` within `η` of that at `x`,
-  -- and `P` is within `η` of the polynomial at `z`; the distance is ultrametric.
+  -- Near `j x` a Frobenius element is `j z` with the coefficient at `z` close to that at `x`,
+  -- and `P` is close to the polynomial at `z`.
   let c (z : H) : PadicAlgCl ℓ := (ρ z).val.charpoly.coeff i
   have hc : Continuous c := (continuous_charpoly_coeff i).comp (continuous_val.comp hρ.continuous)
-  refine nhds_basis_closedBall.tendsto_right_iff.2 fun η hη ↦ ?_
-  have h_nhds : j '' {z : H | c z ∈ closedBall (c x) η} ∈ 𝓝 (j x) :=
-    hρ.isOpenMap.image_mem_nhds (hc.continuousAt (closedBall_mem_nhds _ hη))
-  filter_upwards [mem_inf_of_left (hρ.eventually_norm_coeff_le hη),
-    mem_inf_of_right (map_comap_le h_nhds)] with y h_close ⟨z, hz, hzy⟩
-  have h_dist : ‖c z - ιℓ ((P y.place).coeff i)‖ ≤ η := by simpa [c] using h_close z hzy i
-  -- every point of an ultrametric ball is a centre of it
-  rwa [closedBall_eq_of_mem hz, mem_closedBall_iff_norm']
+  refine TauCeti.tendsto_of_tendsto_map_nhds (frob := FrobeniusDatum.frob)
+    (tendsto_comap.mono_left inf_le_right |>.mono_right (hρ.isOpenMap.nhds_le x))
+    hc.continuousAt fun U hU ↦ ?_
+  obtain ⟨η, hη, hηU⟩ := nhds_basis_closedBall.mem_iff.1 hU
+  filter_upwards [mem_inf_of_left (hρ.eventually_norm_coeff_le hη)] with y h_close z hzy
+  exact hηU (by simpa [c, mem_closedBall_zero_iff] using h_close z hzy i)
 
 /-- As Frobenius elements tend to `j x`, minus the coefficient of degree `card n - 1` of the
 attached Frobenius polynomials tends to the trace of `ρ x`. -/
@@ -378,24 +379,15 @@ structure New.IsRankOneCharacter (κ : InfinitePlace E → ℤ)
     (hx : Valued.v x.val = WithZero.exp (-1)) {Q : Polynomial ℂ} (hQ : HasHeckePolyAt f w hw Q) :
     θ.val.1 (locIdele w x) = -Q.coeff 0
 
-/-- Let `r` be attached to the Hecke polynomials `P` of an eigenform `f` on `U(1)` whose weight is
-the power `κ` of the determinant (`Attached`: their characteristic polynomials approximate `ιℓ P`
-at most Frobenius elements). Then `det r` is the `ℓ`-adic avatar (the associated Galois character)
-of an algebraic Hecke character `θ` whose infinity type and values at split places are read off from
-`κ` and `f` (`New.IsRankOneCharacter`). -/
-lemma New.GaloisRep.Attached.exists_det_eq_avatar {E : Type} [Field E] [CMType E]
-    {κ : InfinitePlace E → ℤ} {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] [Algebra E Ω]
+/-- Every nonzero automorphic form `f` on `U(1)` of weight `(0, κ)` determines an algebraic Hecke
+character `θ` satisfying `New.IsRankOneCharacter κ f θ`, extending the eigenvalues of
+`x ↦ scalarFin (Fin 1) (x / star x)` on `f`. -/
+private lemma New.exists_isRankOneCharacter_of_mem_forms {E : Type} [Field E] [CMType E]
+    {κ : InfinitePlace E → ℤ}
     {f : Gf E (Fin 1) → WeylIndex (Fin 1) (0 : InfinitePlace E → ℕ → ℕ) → ℂ}
-    {P : FinPlace E → Polynomial ℂ} {r : GalRep ℓ E (Fin 1)} (hr : Attached P r)
-    (hf : f ∈ (stdSpace E (Fin 1)).forms (0, κ)) (hf_eig : IsEigenform f P) :
-    ∃ θ : AlgHeckeChar E, IsRankOneCharacter κ f θ ∧
-      ∀ g : Gal(Ω/E), (r g).val.det = θ.avatar g := by
+    (hf : f ∈ (stdSpace E (Fin 1)).forms (0, κ)) (hf_ne : f ≠ 0) :
+    ∃ θ : AlgHeckeChar E, IsRankOneCharacter κ f θ := by
   classical
-  -- Let `χ` extend the scalars by which the elements `z x = x / star x` of `U(1)` act on `f`; it is
-  -- the character of `θ`. On most Frobenius elements the avatar of `θ` is `-ιℓ ((P w)(0))`, which
-  -- approximates the determinant.
-  -- `h_hecke`: at almost all `w` of prime norm, `w` is split with Hecke polynomial `P w`
-  obtain ⟨hf_ne, h_hecke⟩ := hf_eig
   let π := rightRegular ℂ (Gf E (Fin 1)) (WeylIndex (Fin 1) (0 : InfinitePlace E → ℕ → ℕ) → ℂ)
   let z : (𝔸f E)ˣ →* Gf E (Fin 1) := (scalarFin (E := E) (Fin 1)).comp divStar.toMonoidHom
   obtain ⟨χ, hχ⟩ : ∃ χ : (𝔸f E)ˣ →* ℂˣ, ∀ (x : (𝔸f E)ˣ) (c : ℂ), π (z x) f = c • f → χ x = c :=
@@ -414,15 +406,33 @@ lemma New.GaloisRep.Attached.exists_det_eq_avatar {E : Type} [Field E] [CMType E
   have h_loc {w : FinPlace E} (hw : w.IsSplit) (x : (LocField w)ˣ) {c : ℂ}
       (hc : π (ofSplitPlace hw (.scalar (Fin 1) x)) f = c • f) : χ (locIdele w x) = c :=
     hχ _ c (by rwa [← scalarFin_divStar_locIdele hw] at hc)
-  have hθ : IsRankOneCharacter κ f θ :=
-    ⟨fun _ ↦ rfl, h_loc, fun hw x hx _ hQ ↦ h_loc hw x (hQ.rightRegular_ofSplitPlace_scalar hx)⟩
+  exact ⟨θ, fun _ ↦ rfl, h_loc,
+    fun hw x hx _ hQ ↦ h_loc hw x (hQ.rightRegular_ofSplitPlace_scalar hx)⟩
+
+/-- Let `r` be attached to the Hecke polynomials `P` of an eigenform `f` on `U(1)` whose weight is
+the power `κ` of the determinant (`Attached`: their characteristic polynomials approximate `ιℓ P`
+at most Frobenius elements). Then `det r` is the `ℓ`-adic avatar (the associated Galois character)
+of an algebraic Hecke character `θ` whose infinity type and values at split places are read off from
+`κ` and `f` (`New.IsRankOneCharacter`). -/
+lemma New.GaloisRep.Attached.exists_det_eq_avatar {E : Type} [Field E] [CMType E]
+    {κ : InfinitePlace E → ℤ} {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] [Algebra E Ω]
+    {f : Gf E (Fin 1) → WeylIndex (Fin 1) (0 : InfinitePlace E → ℕ → ℕ) → ℂ}
+    {P : FinPlace E → Polynomial ℂ} {r : GalRep ℓ E (Fin 1)} (hr : Attached P r)
+    (hf : f ∈ (stdSpace E (Fin 1)).forms (0, κ)) (hf_eig : IsEigenform f P) :
+    ∃ θ : AlgHeckeChar E, IsRankOneCharacter κ f θ ∧
+      ∀ g : Gal(Ω/E), (r g).val.det = θ.avatar g := by
+  classical
+  -- `h_hecke`: at almost all `w` of prime norm, `w` is split with Hecke polynomial `P w`.
+  -- On most Frobenius elements the avatar of `θ` is `-ιℓ ((P w)(0))`, which approximates `det r`.
+  obtain ⟨hf_ne, h_hecke⟩ := hf_eig
+  obtain ⟨θ, hθ⟩ := exists_isRankOneCharacter_of_mem_forms hf hf_ne
   refine ⟨θ, hθ, fun g ↦ ?_⟩
   -- Along Frobenius elements tending to `g`, `-ιℓ ((P w)(0))` tends to both sides.
   have h_frob : ∀ᶠ y : FrobeniusDatum E in mostFrobenii E,
       (θ.avatar y.frob).val = -ιℓ ((P y.place).coeff 0) := by
     filter_upwards [eventually_mostFrobenii h_hecke fun y h ↦ h y.prime_q,
       θ.eventually_avatar_frob] with y ⟨hw, hQ⟩ h_av
-    have h_coeff : heckeCoeff χ ∅ y.place = -(P y.place).coeff 0 := by
+    have h_coeff : heckeCoeff θ.val.1 ∅ y.place = -(P y.place).coeff 0 := by
       simpa [heckeCoeff] using hθ.apply_uniformizer hw _ (v_uniformizer y.place) hQ
     rw [h_av, h_coeff, map_neg]
   simpa [Matrix.det_fin_one, Matrix.trace_fin_one] using

@@ -59,6 +59,7 @@ namespace New.Floors
 
 open Matrix MeasureTheory Measure ENNReal Fintype FloorGroups ComplexConjugate InnerProductSpace
   PlaceData Finset Function RCLike Place
+open Units (unitOrOne unitOrOne_val)
 
 variable {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] [P : Place A]
   {ι : Type} [Fintype ι] [DecidableEq ι] {m : ℕ} {𝔰 : Shape} (j : ℕ)
@@ -84,21 +85,23 @@ structure Place.IsBessel (η : Aˣ) : Prop extends IsBoundedMeasurable W where
   ψ(η · `simpleRootSum u`). -/
   map_unipotent_mul : ∀ u ∈ T.besselU, ∀ x : T.G, W (u * x) = ψ (η * simpleRootSum u) • W x
 
+namespace PlaceData
+
 /-- W is a cut Bessel function for the place datum: Bessel of frequency `F.levelUnit⁻¹`, and zero at
 x unless ux lies in the box `F.boxSet` for some u in 𝖴 = `T.besselU`. -/
-structure PlaceData.IsCut : Prop extends P.IsBessel W F.levelUnit⁻¹ where
+structure IsCut : Prop extends P.IsBessel W F.levelUnit⁻¹ where
   /-- W vanishes off the translates of the box `F.boxSet` by the Bessel unipotent group. -/
   exists_mul_mem_box : ∀ {x : T.G}, W x ≠ 0 → ∃ u ∈ T.besselU, u * x ∈ F.boxSet
 
 /-- The squared L² norm of the correlation ⟪W x, W y⟫ for the measure `F.quotientMeasureFrom 0` in
 both variables, which stands for integration over 𝖴∖G. -/
-def PlaceData.pairingNormSq : ℝ≥0∞ :=
+def pairingNormSq : ℝ≥0∞ :=
   ∫⁻ x : T.G, ∫⁻ y : T.G, ‖⟪W x, W y⟫_ℂ‖ₑ ^ 2 ∂F.quotientMeasureFrom 0 ∂F.quotientMeasureFrom 0
 
 /-- At the position `x`: the correlation from floor `j` on (`F.partialCorrelation j`) of the kernel
 ⟨W y, W y'⟩ at the points `g`, `g x`, times the conjugate of that of the kernel ⟨W y, W (d y')⟩ at
 `w⁻¹ g`, `w⁻¹ g x`. -/
-def PlaceData.partialCorrelationProduct (d w g : T.G) : ℂ :=
+def partialCorrelationProduct (d w g : T.G) : ℂ :=
   F.partialCorrelation j (frameCorrelation W 1) g (g * x) *
     conj (F.partialCorrelation j (frameCorrelation W d) (w⁻¹ * g) (w⁻¹ * g * x))
 
@@ -106,7 +109,7 @@ def PlaceData.partialCorrelationProduct (d w g : T.G) : ℂ :=
 conj(k'(τw_p⁻¹g, τw_p⁻¹gx)) dθ_j(τ) dθ_j(σ). Here θ_j = `F.floorMeasure j`, w_p = `weylElem j p`,
 and k, k' are the correlations from floor j + 1 on of
 `New.Floors.PlaceData.partialCorrelationProduct` for the twist `weylRatio j p q`. -/
-def PlaceData.formIntegrand (ω : T.G → ℂ) (g : T.G) : ℂ :=
+def formIntegrand (ω : T.G → ℂ) (g : T.G) : ℂ :=
   ∫ σ : T.G, ∫ τ : T.G, ω (σ * τ⁻¹) *
     F.partialCorrelationProduct (j + 1) W x (weylRatio j p q) (σ * weylElem j p * τ⁻¹)
       (σ * g) ∂F.floorMeasure j ∂F.floorMeasure j
@@ -114,7 +117,7 @@ def PlaceData.formIntegrand (ω : T.G → ℂ) (g : T.G) : ℂ :=
 /-- The form 𝓘_j(p, q; ω): the density κ_j = `F.headDensity j p q` times the integral of the double
 integral `New.Floors.PlaceData.formIntegrand` over the position against 𝖬 = `F.groupMeasure` and
 over the point against 𝗆_j = `F.partialGroupMeasure 0 j`. -/
-def PlaceData.floorForm (ω : T.G → ℂ) : ℂ :=
+def floorForm (ω : T.G → ℂ) : ℂ :=
   (F.headDensity j p q).toReal *
     ∫ z : T.G × T.G, F.formIntegrand j p q W z.1 ω z.2 ∂F.groupMeasure.prod
       (F.partialGroupMeasure 0 j)
@@ -122,17 +125,19 @@ def PlaceData.floorForm (ω : T.G → ℂ) : ℂ :=
 /-- The number 𝖥_j(x; ω): at the position x, the integral against 𝗆_j = `F.partialGroupMeasure 0 j`
 of the modulus of the double integral `New.Floors.PlaceData.formIntegrand` that defines
 `F.floorForm`. -/
-def PlaceData.formIntegrandL1Norm (ω : T.G → ℂ) : ℝ≥0∞ :=
+def formIntegrandL1Norm (ω : T.G → ℂ) : ℝ≥0∞ :=
   ∫⁻ g : T.G, ‖F.formIntegrand j p q W x ω g‖ₑ ∂F.partialGroupMeasure 0 j
 
 /-- The majorant of the form at the position `x`: the integral against
 𝗆_j = `F.partialGroupMeasure 0 j` of the product of two factors `F.pivotL1Norm j`, one for each
 kernel, each the integral over floor j of the modulus of the partial correlation from floor j + 1
 on. -/
-def PlaceData.formMajorant : ℝ≥0∞ :=
+def formMajorant : ℝ≥0∞ :=
   ∫⁻ g : T.G, F.pivotL1Norm j (frameCorrelation W 1) g (g * x) *
     F.pivotL1Norm j (frameCorrelation W (weylRatio j p q)) ((weylElem j p)⁻¹ * g)
       ((weylElem j p)⁻¹ * g * x) ∂F.partialGroupMeasure 0 j
+
+end PlaceData
 
 /-- The product of the second moments `F.weightedSquareIntegral` of the two correlations at `x`,
 times the constant made of the squared product of `F.floorModulus a (p a)⁻¹` over a < j and of the
@@ -143,9 +148,11 @@ def Gauge.weightedSquareProduct : ℝ≥0∞ :=
     F.weightedSquareIntegral 0 (frameCorrelation W 1) x * F.weightedSquareIntegral j
       (frameCorrelation W (weylRatio j p q)) x
 
+namespace PlaceData
+
 /-- At the position `x`, the point `y` is active for the heads `p`, `q`: the correlation of `y` and
 `y x` is not zero, and both points are near at `j` after the Weyl elements are undone. -/
-structure PlaceData.IsActive (y : T.G) : Prop where
+structure IsActive (y : T.G) : Prop where
   /-- The correlation of the two points is not zero. -/
   inner_ne_zero : ⟪W y, W (y * x)⟫_ℂ ≠ 0
   /-- The point `w_p⁻¹ y` is near at `j`. -/
@@ -155,7 +162,7 @@ structure PlaceData.IsActive (y : T.G) : Prop where
 
 /-- At the position `x`, every active point `y` has a frame vector e_a with `j ≤ a` whose depth
 `F.depth a y x` is at least `D`. -/
-def PlaceData.HasDeepVector (D : ℝ≥0∞) : Prop :=
+def HasDeepVector (D : ℝ≥0∞) : Prop :=
   ∀ y : T.G, F.IsActive j p q W x y → ∃ a : Fin 𝔰.ϱ, j ≤ a ∧ D ≤ F.depth a y x
 
 variable {j p q W x}
@@ -163,10 +170,12 @@ variable {j p q W x}
 /-- Every active point `y` at the position `x` has a frame vector e_a with `j ≤ a` of depth at least
 `σ⁻¹` if and only if it has such a vector whose set of products `F.stableProducts a y x` has volume
 at most `σ`. -/
-lemma PlaceData.hasDeepVector_inv_iff {σ : ℝ≥0∞} : F.HasDeepVector j p q W x σ⁻¹ ↔
+lemma hasDeepVector_inv_iff {σ : ℝ≥0∞} : F.HasDeepVector j p q W x σ⁻¹ ↔
     ∀ y : T.G, F.IsActive j p q W x y →
       ∃ a : Fin 𝔰.ϱ, j ≤ a ∧ volume (F.stableProducts a y x) ≤ σ := by
   simp only [HasDeepVector, le_depth_iff, inv_inv]
+
+end PlaceData
 
 omit [TopologicalSpace A] [MeasureSpace A] [Place A] [IsHermitianUnit T.splitGram] in
 /-- For b ≤ ϱ, let x be in both R^(b+1) = `partialUnitriangularGroup (b + 1)` and G^(b) =
@@ -177,11 +186,10 @@ theorem frameGram_diag_mul {x : T.G} {b : Fin 𝔰.n}
     T.frameGram (x * y : T.G) b b = T.frameGram y b b ∧
       T.frameGram (y * x : T.G) b b = T.frameGram y b b := by
   -- The entry pairs the orbit points of the factors, and both `x` and `x⁻¹` fix the frame vector.
-  have h_one : orbitPoint b (1 : T.G) = Pi.single (𝔰.besselFrame b) 1 :=
-    orbitPoint_eq_iff.2 (one_mulVec _)
   have h_fix {g : T.G} (hg : g ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b) :
       orbitPoint b g = orbitPoint b (1 : T.G) := by
-    exact ((mem_partialUnitriangularGroup_succ_iff (b := b) (s := g) hg.2).1 hg.1).trans h_one.symm
+    exact ((mem_partialUnitriangularGroup_succ_iff (b := b) (s := g) hg.2).1 hg.1).trans
+      orbitPoint_one.symm
   have entry (g k : T.G) := frameGram_eq_form_orbitPoint (σ := g) (τ := k) (b := b)
   constructor
   · have hxy := entry x y⁻¹
@@ -589,6 +597,37 @@ lemma PlaceData.integrable_and_integral_succ_eq_mul_floorForm {W : T.G → Eucli
       _ = t * F.floorForm b p q W χ := by
         simp only [h_fubini, formTerm, floorForm, formIntegrand]
 
+/-- At a unit `c : Aˣ`, the floor-`(a + 1)` form with `(p, q)` updated to `c` at `a` factors as
+`F.headDensity a p q` times the cell modulus `P.modulus c ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1)))`
+times the integral of `F.partialCorrelationProduct (a + 1)` at `weylElem a p * floorWeyl a c`. -/
+private lemma Gauge.floorForm_succ_update_unit {W : T.G → EuclideanSpace ℂ I} (Γ : Gauge F)
+    (hk : F.IsCut W) (a : Fin 𝔰.ϱ) (c : Aˣ) :
+    F.floorForm (a + 1) (update p a c) (update q a c) W 1 =
+      (F.headDensity a p q * P.modulus (c : A) ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1)))).toReal *
+        ∫ z : T.G × T.G, F.partialCorrelationProduct (a + 1) W z.1 (weylRatio a p q)
+          (weylElem a p * floorWeyl a (c : A)) z.2
+          ∂F.groupMeasure.prod
+            ((heisenbergMeasure a ∗ₘ F.floorMeasure a) ∗ₘ F.partialGroupMeasure 0 a) := by
+  -- The Weyl element of floor `a + 1` is `weylElem a p * floorWeyl a c`, the twist `weylRatio` is
+  -- unchanged, and the new factor of `headDensity` gives the cell density.
+  have h_density : F.headDensity (a + 1) (update p a c) (update q a c) =
+      F.headDensity a p q * P.modulus (c : A) ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) := by
+    simp [headDensity, ← sq, LT.lt.ne, ← rpow_two, -rpow_ofNat, field, prod_range,
+      Fin.prod_univ_castSucc]
+  have h_weyl : (weylElem (a + 1) (update p a c) : T.G) = weylElem a p * floorWeyl a (c : A) := by
+    simp [weylElem_succ, (commute_weylElem _).eq]
+  have h_ratio : (weylRatio (a + 1) (update p a c) (update q a c) : T.G) = weylRatio a p q := by
+    simp [weylRatio, weylElem_succ, mul_assoc]
+  have h_form : F.floorForm (a + 1) (update p a c) (update q a c) W 1 =
+      (F.headDensity (a + 1) (update p a c) (update q a c)).toReal *
+        ∫ z : T.G × T.G, F.partialCorrelationProduct (a + 1) W z.1 (weylRatio a p q)
+          (weylElem a p * floorWeyl a (c : A)) z.2
+          ∂F.groupMeasure.prod (F.partialGroupMeasure 0 (a + 1)) := by
+    simp only [floorForm, ← h_weyl, ← h_ratio, ← partialCorrelationProduct_eq Γ hk]
+  have h_stack : F.partialGroupMeasure 0 (a + 1) =
+      (heisenbergMeasure a ∗ₘ F.floorMeasure a) ∗ₘ F.partialGroupMeasure 0 a := descConv_succ a
+  simp only [h_form, h_density, h_stack]
+
 /-- Descent. Let the place datum F have a gauge, let W be a cut Bessel function, `p q : ℕ → Aˣ`
 sequences of units and a < ϱ. Let the majorant `F.formMajorant a p q W` have a finite integral
 against 𝖬 = `F.groupMeasure`, and let φ be a measurable function on A with |φ| ≤ 1. Then
@@ -617,29 +656,11 @@ theorem Gauge.integral_weight_mul_floorForm_succ {W : T.G → EuclideanSpace ℂ
     (P.measurable_modulus.pow_const _)
   · rintro _ ⟨c, rfl⟩
     simp [Ne.lt_top]
-  · -- At a unit `c` the integrand is the one of `integrable_and_integral_succ_eq_mul_floorForm`:
-    -- the Weyl element of floor `a + 1` is `weylElem a p * floorWeyl a c`, the twist `weylRatio` is
-    -- unchanged, `floorWeyl a c` has Gram entry `c`, and the new factor of `headDensity` gives the
-    -- density `ρ c`.
+  · -- At a unit `c`, `floorForm_succ_update_unit` factors the integrand and `floorWeyl a c` has
+    -- Gram entry `c`.
     rintro _ ⟨c, rfl⟩
-    have h_density : F.headDensity (a + 1) (update p a c) (update q a c) =
-        F.headDensity a p q * P.modulus (c : A) ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) := by
-      simp [headDensity, ← sq, LT.lt.ne, ← rpow_two, -rpow_ofNat, field, prod_range,
-        Fin.prod_univ_castSucc]
-    have h_weyl : (weylElem (a + 1) (update p a c) : T.G) = weylElem a p * floorWeyl a (c : A) := by
-      simp [weylElem_succ, (commute_weylElem _).eq]
-    have h_ratio : (weylRatio (a + 1) (update p a c) (update q a c) : T.G) = weylRatio a p q := by
-      simp [weylRatio, weylElem_succ, mul_assoc]
-    have h_form : F.floorForm (a + 1) (update p a c) (update q a c) W 1 =
-        (F.headDensity (a + 1) (update p a c) (update q a c)).toReal *
-          ∫ z : T.G × T.G, F.partialCorrelationProduct (a + 1) W z.1 (weylRatio a p q)
-            (weylElem a p * floorWeyl a (c : A)) z.2
-            ∂F.groupMeasure.prod (F.partialGroupMeasure 0 (a + 1)) := by
-      simp only [floorForm, ← h_weyl, ← h_ratio, ← partialCorrelationProduct_eq Γ hk]
-    have h_stack : F.partialGroupMeasure 0 (a + 1) =
-        (heisenbergMeasure a ∗ₘ F.floorMeasure a) ∗ₘ F.partialGroupMeasure 0 a := descConv_succ a
-    simp only [Fin.val_castSucc, unitOrOne_val, h_form, h_density, h_stack, frameGram_floorWeyl,
-      Complex.real_smul]
+    simp only [Fin.val_castSucc, unitOrOne_val, Γ.floorForm_succ_update_unit hk a c,
+      frameGram_floorWeyl, Complex.real_smul]
     ring
 
 /-- Descent for a character: the case φ(c) = ψ(ηc) of

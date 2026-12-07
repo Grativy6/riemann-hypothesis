@@ -158,13 +158,18 @@ lemma fourierSqNormLe_floorQuadricMeasure (ξ : Aˣ) {ρ : Measure (𝔰.BesselI
   · -- the outer coordinates and one block cost `Λ ^ (99 n (l + 6))` at size `l + 4`
     grw [volume_pow_mul_le (j := i + 4), volume_pow_mul_le (j := j + 4)]
 
+section CorrelationPlancherel
+
+variable (ht : t ∈ floorGroup b)
+  (h_size : Γ.HasMatrixSize j ((q * x : T.G) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
+  (hk : F.IsPairingKernel b k d) (y : T.G)
+include ht h_size hk
+
 /-- The support of a correlation. Let k be a pairing kernel for the element d (`IsPairingKernel`),
 let t lie in `floorGroup b`, let t⁻¹ q lie in `unipotentBelow b`, and let the matrix q x have
 entries of size j. For almost every σ on floor b at which the correlation from floor b + 1 on at (σ
 x, σ y) is not zero, the vector t σ⁻¹ f_b has size j + 6. -/
-lemma correlation_support (ht : t ∈ floorGroup b)
-    (h_size : Γ.HasMatrixSize j ((q * x : T.G) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
-    (hk : F.IsPairingKernel b k d) (y : T.G) (hq : t⁻¹ * q ∈ unipotentBelow b := by simp) :
+lemma correlation_support (hq : t⁻¹ * q ∈ unipotentBelow b := by simp) :
     ∀ᵐ σ : T.G ∂F.floorMeasure b, F.partialCorrelation (b + 1) k (σ * x) (σ * y) ≠ 0 →
       (t : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ orbitPoint b σ ∈ Γ.vecsOfSize (j + 6) := by
   filter_upwards [ae_floorMeasure_mem] with σ hσ h_ne
@@ -178,6 +183,31 @@ lemma correlation_support (ht : t ∈ floorGroup b)
   rw [h_orbit]
   exact orbitPoint_mem_vecsOfSize (mul_mem hσ (inv_mem ht)) h_size h_near
 
+/-- On `floorMeasure b`, the correlation `σ ↦ F.partialCorrelation (b + 1) k (σ * x) (σ * y)`
+factors a.e. through `σ ↦ t *ᵥ orbitPoint b σ` via a measurable, `floorQuadricMeasure b`-integrable
+function `f` supported on `Γ.vecsOfSize (j + 6)`. -/
+private lemma exists_factor_partialCorrelation (hq : t⁻¹ * q ∈ unipotentBelow b) :
+    ∃ f : (𝔰.BesselIndex → A) → ℂ, Measurable f ∧ Integrable f (F.floorQuadricMeasure b) ∧
+      (∀ w : 𝔰.BesselIndex → A, f w ≠ 0 → w ∈ Γ.vecsOfSize (j + 6)) ∧
+      ∀ᵐ σ : T.G ∂F.floorMeasure b,
+        F.partialCorrelation (b + 1) k (σ * x) (σ * y) = f (t *ᵥ orbitPoint b σ) := by
+  have h_inv : (partialUnitriangularGroup (b + 1) ⊓ floorGroup b).FixesLeft
+      fun σ ↦ F.partialCorrelation (b + 1) k (σ * x) (σ * y) := by
+    simp +contextual [hk.partialCorrelation_mul_left, mul_assoc]
+  obtain ⟨f₀, _, hf₀⟩ := exists_factor_orbitPoint b (by fun_prop) h_inv
+  let f : (𝔰.BesselIndex → A) → ℂ := (Γ.vecsOfSize (j + 6)).indicator fun w ↦ f₀ (t⁻¹ *ᵥ w)
+  have hf_meas : Measurable f := .indicator (by fun_prop) measurableSet_vecsOfSize
+  have h_law := measurePreserving_mulVec_orbitPoint (F := F) b ht
+  have h_eq : ∀ᵐ σ ∂F.floorMeasure b,
+      F.partialCorrelation (b + 1) k (σ * x) (σ * y) = f (t *ᵥ orbitPoint b σ) := by
+    filter_upwards [Γ.correlation_support ht h_size hk y hq, ae_floorMeasure_mem] with σ h_supp hσ
+    revert h_supp
+    simp +contextual [f, indicator, not_imp_comm, hf₀ σ hσ]
+  have hf_int : Integrable f (F.floorQuadricMeasure b) :=
+    (h_law.integrable_comp hf_meas.aestronglyMeasurable).1
+      (hk.integrable_partialCorrelation_succ.congr h_eq)
+  exact ⟨f, hf_meas, hf_int, fun _ hw ↦ mem_of_indicator_ne_zero hw, h_eq⟩
+
 /-- Plancherel's inequality for the amplitude of floor b, that is, the Fourier transform of a
 correlation along the quadric of that floor. Let k be a pairing kernel for the element d at floor b,
 let t lie in `floorGroup b`, let t⁻¹ q lie in `unipotentBelow b`, and let the matrix q x have
@@ -189,10 +219,8 @@ Here ψ is the additive character of the place, ⟨·,·⟩ is the form with Gra
 squared modulus of this transform over the v of size i (`Γ.vecsOfSize i`) is at most Λ^(99 n (i+6))
 Λ^(99 n (j+12)) (c / |ξ|)^(card `F.FreeIndex`) times the squared L² norm of the correlation on floor
 b. -/
-lemma correlation_plancherel (ht : t ∈ floorGroup b)
-    (h_size : Γ.HasMatrixSize j ((q * x : T.G) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
-    (hk : F.IsPairingKernel b k d) (y : T.G) (hq : t⁻¹ * q ∈ unipotentBelow b) (ξ : Aˣ)
-    (v₀ : 𝔰.BesselIndex → A) {ρ : Measure (𝔰.BesselIndex → A)} {i : ℕ}
+lemma correlation_plancherel (hq : t⁻¹ * q ∈ unipotentBelow b) (ξ : Aˣ) (v₀ : 𝔰.BesselIndex → A)
+    {ρ : Measure (𝔰.BesselIndex → A)} {i : ℕ}
     (hρ : ρ = FloorGroups.floorVolume b ∨ ρ = F.floorQuadricMeasure b) :
     ∫⁻ v : 𝔰.BesselIndex → A in Γ.vecsOfSize i,
         ‖∫ σ : T.G, ψ (ξ * star (v + v₀) ⬝ᵥ T.splitGram *ᵥ t *ᵥ orbitPoint b σ) *
@@ -200,31 +228,18 @@ lemma correlation_plancherel (ht : t ∈ floorGroup b)
       Γ.loss ^ (99 * 𝔰.n * (i + 6)) * Γ.loss ^ (99 * 𝔰.n * (j + 12)) *
         (P.kernelBound / P.modulus ξ) ^ Fintype.card F.FreeIndex *
         ∫⁻ σ : T.G, ‖F.partialCorrelation (b + 1) k (σ * x) (σ * y)‖ₑ ^ 2 ∂F.floorMeasure b := by
-  -- On `G^(b)` the correlation is a measurable function `f₀` of `σ⁻¹ f_b`, so a function `f` of
-  -- `t σ⁻¹ f_b` that vanishes off size `j + 6`. The shift by `v₀` multiplies `f` by a phase.
-  have h_inv : (partialUnitriangularGroup (b + 1) ⊓ floorGroup b).FixesLeft
-      fun σ ↦ F.partialCorrelation (b + 1) k (σ * x) (σ * y) := by
-    simp +contextual [hk.partialCorrelation_mul_left, mul_assoc]
-  obtain ⟨f₀, hf₀_meas, hf₀⟩ := exists_factor_orbitPoint b (by fun_prop) h_inv
-  let f : (𝔰.BesselIndex → A) → ℂ := (Γ.vecsOfSize (j + 6)).indicator fun w ↦ f₀ (t⁻¹ *ᵥ w)
+  -- Factor the correlation through `t *ᵥ orbitPoint b σ`; the shift by `v₀` multiplies by a phase.
+  obtain ⟨f, _, hf_int, hf_supp, h_eq⟩ :=
+    Γ.exists_factor_partialCorrelation ht h_size hk y hq
   let φ (w : 𝔰.BesselIndex → A) : ℂ := ψ (ξ * star v₀ ⬝ᵥ T.splitGram *ᵥ w) * f w
-  have hf_meas : Measurable f := .indicator (by fun_prop) measurableSet_vecsOfSize
   have hφ_meas : Measurable φ := by
     unfold φ
     fun_prop
   have h_law := measurePreserving_mulVec_orbitPoint (F := F) b ht
-  have h_eq : ∀ᵐ σ ∂F.floorMeasure b,
-      F.partialCorrelation (b + 1) k (σ * x) (σ * y) = f (t *ᵥ orbitPoint b σ) := by
-    filter_upwards [Γ.correlation_support ht h_size hk y hq, ae_floorMeasure_mem] with σ h_supp hσ
-    revert h_supp
-    simp +contextual [f, indicator, not_imp_comm, hf₀ σ hσ]
-  have hf_int : Integrable f (F.floorQuadricMeasure b) :=
-    (h_law.integrable_comp hf_meas.aestronglyMeasurable).1
-      (hk.integrable_partialCorrelation_succ.congr h_eq)
   have hφ_int : Integrable φ (F.floorQuadricMeasure b) :=
     hf_int.bdd_mul (c := 1) (by fun_prop) (by simp)
   have hφ_supp (w : 𝔰.BesselIndex → A) (hw : φ w ≠ 0) : w ∈ Γ.vecsOfSize (j + 6) :=
-    mem_of_indicator_ne_zero (right_ne_zero_of_mul hw)
+    hf_supp w (right_ne_zero_of_mul hw)
   have h_fourier (v : 𝔰.BesselIndex → A) :
       ∫ σ, ψ (ξ * star (v + v₀) ⬝ᵥ T.splitGram *ᵥ t *ᵥ orbitPoint b σ) *
           F.partialCorrelation (b + 1) k (σ * x) (σ * y) ∂F.floorMeasure b =
@@ -238,6 +253,8 @@ lemma correlation_plancherel (ht : t ∈ floorGroup b)
     exact lintegral_congr_ae (h_eq.mono fun σ hσ ↦ by simp [φ, hσ, ← ofReal_norm])
   simp only [h_fourier, h_norm]
   exact Γ.fourierSqNormLe_floorQuadricMeasure ξ hρ φ hφ_meas hφ_int hφ_supp
+
+end CorrelationPlancherel
 
 /-! ### Correlations along a Heisenberg group -/
 
@@ -343,6 +360,19 @@ private lemma partialCorrelation_conj_heisenbergElem_eq_integral (ξ u : Aˣ) (�
     inclMatrix_mulVec_floor_block a.isLt, inv_mem, ht]
   simp [← inverse_star_unit, star_mulVec_dotProduct, mul_add, mul_assoc]
 
+/-- The Heisenberg measure on floor `a` is invariant under conjugation by `t ∈ floorGroup (a + 1)`
+combined with left translation by `r⁻¹` and right translation by `r * z` for
+`r, z ∈ floorUnipotent a`. -/
+private lemma lintegral_heisenbergMeasure_conj_mul (Φ : T.G → ℝ≥0∞) {t r z : T.G}
+    (ht : t ∈ floorGroup (a + 1)) (hr : r ∈ floorUnipotent a) (hz : z ∈ floorUnipotent a) :
+    ∫⁻ n : T.G, Φ n ∂heisenbergMeasure a =
+      ∫⁻ n : T.G, Φ (r⁻¹ * (t⁻¹ * n * t) * (r * z)) ∂heisenbergMeasure a := by
+  -- the measure is invariant under the group on both sides and under conjugation by `t`
+  obtain ⟨-, h_left⟩ := heisenbergMeasure_mconv_dirac hr
+  obtain ⟨h_right, -⟩ := heisenbergMeasure_mconv_dirac (mul_mem hr hz)
+  rw [lintegral_eq_of_dirac_mconv_eq (h_left.trans h_right.symm),
+    lintegral_eq_of_dirac_mconv_eq (dirac_mconv_heisenbergMeasure_comm ht)]
+
 /-- Parseval's inequality along the Heisenberg group N = `floorUnipotent a` of floor a. Let k be a
 pairing kernel from floor a + 1 on for the element d, and let the characters of the two points
 differ by the invertible frequency ξ on N. For n ∈ N with Φ(n) ≠ 0, let n lie in S and let Φ(n) be
@@ -396,11 +426,8 @@ lemma parseval_heisenbergMeasure_le {S : Set T.G} {i : ℕ} {Φ : T.G → ℝ≥
   -- the measure is invariant under the group on both sides and under conjugation by `t`
   have h_subst : ∫⁻ n, Φ n ∂heisenbergMeasure a =
       ∫⁻ n, Φ ((P.heisenbergElem a w)⁻¹ * (t⁻¹ * n * t) *
-        (P.heisenbergElem a w * P.heisenbergElem a z)) ∂heisenbergMeasure a := by
-    obtain ⟨-, h_left⟩ := heisenbergMeasure_mconv_dirac hr
-    obtain ⟨h_right, -⟩ := heisenbergMeasure_mconv_dirac (mul_mem hr hn₀)
-    rw [lintegral_eq_of_dirac_mconv_eq (h_left.trans h_right.symm),
-      lintegral_eq_of_dirac_mconv_eq (dirac_mconv_heisenbergMeasure_comm ht)]
+        (P.heisenbergElem a w * P.heisenbergElem a z)) ∂heisenbergMeasure a :=
+    lintegral_heisenbergMeasure_conj_mul a Φ ht hr hn₀
   have h_unip : t⁻¹ * (t * P.heisenbergElem a w * q) ∈ unipotentBelow (a + 1) := by
     simpa [mul_assoc] using mul_mem (Subgroup.mem_inf.1 hr).right hq
   rw [h_subst]

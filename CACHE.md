@@ -4,7 +4,7 @@ This branch is the readable edition (`grh/`) of https://github.com/lsernau/grh-l
 72fead102f663d5c7a407964a13dc0cf9d977207, moved to the repository root, plus configuration and
 scripts for a shared build cache. No file under `src`, and no `Challenge.lean`, `comparator.json`,
 `lake-manifest.json` or `lean-toolchain`, is changed. The additions are `CACHE.md`, a note at the
-top of `README.md`, the marked lines in `lakefile.toml`, `Cache.lean`, `lake-cache-get.sh`,
+top of `README.md`, the marked lines in `lakefile.toml`, `Cache.lean`, `lake-cache-get.py`,
 `ci-cache-get.py`, `ci-cache-stage.py`, `publish-ci-cache.py`, `ci-github.py`,
 `fetch-artifacts.py`, `tauceti-cache-get.py`, `cache-baseline.json`, `runner/` and `tests/` in
 `scripts`, and the workflows `.github/workflows/build.yml` and
@@ -179,10 +179,12 @@ cache:
 - stops if `src/Statements.lean`, `src/Main.lean` or `Challenge.lean` imports a Tau Ceti module,
   so that the five statements keep depending on Mathlib alone;
 - downloads Tau Ceti's mappings for the pinned revision (about 135 MB the first time);
-- runs `lake build` on the Tau Ceti modules imported under `src` together with every Tau Ceti
+- runs `lake build` on the Tau Ceti modules imported under `src`, together with every Tau Ceti
   module they import in turn, publicly or privately, which downloads exactly those oleans into
   `.lake/packages/TauCeti`. Lake restores a cached module without the modules it imports only
-  privately, but a later `lake build --no-build` checks them too.
+  privately, but a later `lake build --no-build` checks them too. On Windows it passes the modules
+  in batches of 50, since a few hundred module names exceed Windows' command-line limit; if a
+  batch fails, the later batches still run.
 
 After adding an import of a new Tau Ceti module, rerun `lake exe cache get`; otherwise Lake
 compiles that module and its Tau Ceti dependencies from source. The Tau Ceti and Mathlib pins move

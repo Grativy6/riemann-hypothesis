@@ -42,7 +42,8 @@ namespace New
 
 open Module QZChar Set FinPlace IsGalois
 
-open scoped Pointwise in
+open scoped Pointwise
+
 /-- Pulling back a finite place applies the inverse pointwise action to its prime ideal. -/
 private lemma inverse_smul_asIdeal {K L : Type*} [Field K] [Field L] [Algebra K L]
     (u : FinPlace L) (σ : Gal(L/K)) :
@@ -94,7 +95,6 @@ lemma ncard_above_eq_finrank_of_decompGroup_le (h_dec : decompGroup Γ A ≤ U) 
   simpa only [Subgroup.relIndex_eq_one.mpr h_dec, mul_one] using
     h.ncard_above_mul_relIndex_eq_finrank (L := L) U
 
-open scoped Pointwise in
 /-- Let `L / K` be Galois with `U = Gal(Ω/L)`, and let `A` be a place of `Ω` over `v` whose
 decomposition group lies in `U`. Then `v` splits completely: a place `u` of `L` over `v` has the
 residue cardinality of `v`, and no nontrivial element of `Gal(L/K)` fixes `u`. -/
@@ -221,7 +221,7 @@ lemma QZChar.finite_mulSupport_artinAt (a : (𝔸f K)ˣ) :
 /-- A character `χ` of `Γ` takes the global Artin symbol of a finite idele `a` to the product over
 the finite places `v` of its values on the local symbols of the components of `a`. -/
 @[local simp]
-lemma abelianLift_artinMap_eq_finprod (χ : QZChar Γ) (a : (𝔸f K)ˣ) :
+lemma abelianLift_artinMap_eq_finprod (a : (𝔸f K)ˣ) :
     abelianLift χ (artinMap Γ a) =
       ∏ᶠ v : FinPlace K, abelianLift χ (artinAt Γ v (ideleAt v a)) := by
   -- The product is multiplicative in `χ` and in `a`, so by Pontryagin duality

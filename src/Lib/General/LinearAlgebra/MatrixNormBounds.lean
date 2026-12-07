@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Matrix.Ultra.Mul
 import TauCeti.Analysis.Normed.Module.Bases.Auerbach
 public import Lib.GLn.SchurModule.GramMatrix
 import Lib.GLn.SchurModule.WeylKernel
@@ -14,7 +15,7 @@ This file collects norm estimates for linear maps and matrices.
 * `New.exists_auerbach`: linear forms indexed by a compact space that vanish together only at `0`,
   with images in a normed field depending continuously on the index, contain the coordinate forms
   of a basis on whose vectors all forms of the family take values of image norm at most `1`.
-* `New.norm_mulVec_le_of_nonneg`, `New.norm_mulVec_le`: over an ultrametric non-unital seminormed
+* `New.norm_mulVec_le`: over an ultrametric non-unital seminormed
   ring, a matrix whose entries have norm at most `c ≥ 0` multiplies the sup norm of a vector by at
   most `c`, whatever its size.
 * `New.sqrt_weylNormSq_le_of_dual`: a bound on the Gram norm of Weyl modules by duality.
@@ -26,6 +27,8 @@ Known result: Auerbach's lemma, here for a compact family of linear forms.
 -/
 
 @[expose] public section
+
+namespace New
 
 /-! ## Auerbach's lemma for a compact family of linear forms -/
 
@@ -39,7 +42,7 @@ field, and let `a ↦ φ (ℓ a v)` be continuous for every `v`. Then there are 
 basis `z` such that the coordinates of `z` are the forms `ℓ (S k)` and `‖φ (ℓ a (z k))‖ ≤ 1` for
 all `a`, `k`. The result depends on the basis `b` only through its index type `ι`. The topology
 `topA` of `A` is implicit: it is found from the continuity hypothesis. -/
-lemma New.exists_auerbach {K U A L ι : Type*} [Field K] [AddCommGroup U] [Module K U]
+lemma exists_auerbach {K U A L ι : Type*} [Field K] [AddCommGroup U] [Module K U]
     [Module.Finite K U] {topA : TopologicalSpace A} [CompactSpace A] [NormedField L]
     (b : Basis ι K U) (ℓ : A → Dual K U) (h_sep : ∀ v : U, (∀ a : A, ℓ a v = 0) → v = 0)
     (φ : K →+* L) (hℓ_cont : ∀ v : U, Continuous fun a : A ↦ φ (ℓ a v)) :
@@ -60,27 +63,20 @@ end Auerbach
 
 /-! ## Sup norm bound for matrix–vector products over ultrametric rings -/
 
-/-- Over an ultrametric non-unital seminormed ring, a matrix whose entries have norm at most
-`c ≥ 0` multiplies the sup norm of a vector by at most `c`, whatever the size of the matrix. -/
-lemma New.norm_mulVec_le_of_nonneg {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
-    [Fintype l] [Fintype m] {M : Matrix l m K} {c : ℝ} (hc : 0 ≤ c)
-    (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c) (x : m → K) :
-    ‖M.mulVec x‖ ≤ c * ‖x‖ := by
-  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
-  -- In an ultrametric ring a sum is bounded by its largest term.
-  rw [M.mulVec_apply_eq_sum]
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun j _ ↦ ?_
-  exact (norm_mul_le _ _).trans (mul_le_mul (hM i j) (norm_le_pi_norm x j) (norm_nonneg _) hc)
+section UltrametricMulVec
+
+variable {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
+  [Fintype l] [Fintype m] {M : Matrix l m K} {c : ℝ}
 
 /-- If all entries of a matrix `M` over an ultrametric non-unital seminormed ring have norm at most
-`c`, then `‖M.mulVec x‖ ≤ c * ‖x‖` in the sup norm. This is the form of
-`New.norm_mulVec_le_of_nonneg` for explicit constants: the hypothesis `0 ≤ c` comes last and is
-proved by `simp` when omitted. -/
-lemma New.norm_mulVec_le {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
-    [Fintype l] [Fintype m] {M : Matrix l m K} {c : ℝ} (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c)
-    (x : m → K) (hc : 0 ≤ c := by simp) :
+`c ≥ 0`, then `‖M.mulVec x‖ ≤ c * ‖x‖` in the sup norm. When omitted, the hypothesis
+`0 ≤ c` is proved by `simp`. -/
+lemma norm_mulVec_le (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c) (x : m → K)
+    (hc : 0 ≤ c := by simp) :
     ‖M.mulVec x‖ ≤ c * ‖x‖ :=
-  New.norm_mulVec_le_of_nonneg hc hM x
+  Matrix.norm_mulVec_le_of_norm_le hc hM x
+
+end UltrametricMulVec
 
 /-!
 ## Duality for Gram norms
@@ -91,13 +87,12 @@ matrix `G`. The coordinates are indexed by `New.WeylIndex n κ`: families, one f
 basis tableaux with entries indexed by `n` and column multiplicities `κ τ`.
 -/
 
-namespace New
-
 open Matrix «GL»
 
 variable {T n : Type} [Fintype T] [DecidableEq T] [Fintype n] [DecidableEq n] {κ : T → ℕ → ℕ}
   (σ : ℂ ≃+* ℂ)
 
+omit [DecidableEq n] in
 /-- Duality for the Gram norm `ξ ↦ √(weylNormSq ξ)` after an automorphism `σ` of `ℂ`, on vectors
 indexed by `WeylIndex n κ` (families of basis tableaux): here `weylNormSq ξ` is `Re (ξ* G ξ)` for
 the positive definite integer Gram matrix `G = weylGram n κ` of the Weyl-module basis given by these
@@ -108,6 +103,7 @@ lemma sqrt_weylNormSq_le_of_dual {v : WeylIndex n κ → ℂ} {C : ℝ}
     (h_dual : ∀ c : WeylIndex n κ → ℂ,
       (∀ w : WeylIndex n κ → ℂ, ‖σ (c ⬝ᵥ w)‖ ≤ √(weylNormSq (σ ∘ w))) → ‖σ (c ⬝ᵥ v)‖ ≤ C) :
     √(weylNormSq (σ ∘ v)) ≤ C := by
+  classical
   -- Test with the functional `w ↦ ⟨σ v, σ w⟩ / N` pulled back through `σ`, where `⟨·, ·⟩` is the
   -- Gram pairing and `N = √⟨σ v, σ v⟩`.
   set N : ℝ := √(weylNormSq (σ ∘ v)) with hN
@@ -128,6 +124,7 @@ lemma sqrt_weylNormSq_le_of_dual {v : WeylIndex n κ → ℂ} {C : ℝ}
   refine le_of_eq_of_le ?_ (h_dual c h_norm)
   simp [hc, ← coe_weylNormSq, abs_of_nonneg (weylNormSq_nonneg _), hN]
 
+omit [DecidableEq n] in
 /-- Triangle inequality for the Gram norm `ξ ↦ √(weylNormSq ξ)` on vectors indexed by
 `WeylIndex n κ` (families of basis tableaux, entries in `n`, column multiplicities `κ τ`), where
 `weylNormSq ξ = Re (ξ* G ξ)` for the positive definite integer Gram matrix `G = weylGram n κ`, after

@@ -188,16 +188,23 @@ section
 
 omit [Fintype n]
 
+section IntegralDelta
+
+variable (hδ : (δ : 𝔸f E) ∈ Ô E)
+include hδ
+
 /-- For an integral `δ` the lattice `δ̄ 𝔞₀ⁿ` lies in `𝔞₀ⁿ`. -/
-lemma star_smul_idealLattice_le (hδ : (δ : 𝔸f E) ∈ Ô E) :
+lemma star_smul_idealLattice_le :
     star δ • idealLattice E n ≤ idealLattice E n := by
   rintro - ⟨γ, hγ, rfl⟩
   exact smul_mem_idealLattice (by simpa using star_mem_Ô hδ) hγ
 
 /-- For a nonzero integral `δ` the lattice `𝔞₀ⁿ` lies in `δ⁻¹ 𝔞₀ⁿ`. -/
-lemma idealLattice_le_inv_smul (hδ : (δ : 𝔸f E) ∈ Ô E) (hδ_ne : δ ≠ 0) :
+lemma idealLattice_le_inv_smul (hδ_ne : δ ≠ 0) :
     idealLattice E n ≤ δ⁻¹ • idealLattice E n :=
   fun _ hγ ↦ (AddSubgroup.mem_inv_pointwise_smul_iff₀ hδ_ne _ _).2 (smul_mem_idealLattice hδ hγ)
+
+end IntegralDelta
 
 /-- For `δ δ̄ = N` and `δ ≠ 0`, the index of `δ̄ 𝔞₀ⁿ` in `δ⁻¹ 𝔞₀ⁿ` is that of `N 𝔞₀ⁿ` in `𝔞₀ⁿ`,
 where `𝔞₀ⁿ = idealLattice E n`: multiplication by `δ` carries one pair to the other. -/
@@ -480,6 +487,16 @@ lemma Space.norm_map_finHeisenbergOp_rho_finVec_apply {ε : n → ℤˣ} (V : Sp
     ((ι : ℂ →* R).isOfFinOrder (isOfFinOrder_ψf _)).norm_eq_one
   rw [V.finHeisenbergOp_rho_finVec_apply, map_mul, norm_mul, h_root, one_mul]
 
+/-- If a multiple `c • vac` of the vacuum `V.vacElem` is a sum of translates
+`V.finHeisenbergOp (a j)` of a vector, then its value at a finite point is the sum of their
+values. -/
+lemma Space.mul_vacElem_finVec_of_eq_sum {ε : n → ℤˣ} (V : Space E n ε) {c : ℂ} {J : Type}
+    [Fintype J] {a : J → n → 𝔸f E} {ψ : 𝒮 V}
+    (hc : c • V.vacElem = ∑ j : J, V.finHeisenbergOp (a j) ψ) (x : n → 𝔸f E) :
+    c * V.vacElem (finVec x) = ∑ j : J, V.finHeisenbergOp (a j) ψ (finVec x) := by
+  rw [← V.smul_apply, hc, ← theta_rho]
+  simp only [map_sum, theta_rho]
+
 /-- Let the values of a vector `φ` of `𝒮 V` at the points `finVec x` with infinite part zero be
 integral at `p`, that is, of norm at most `1` under the embedding `ιₚ : ℂ → ℂ_[p]` given by the
 instance `PadicPlace p`. If a multiple `c • vac` of the vacuum `V.vacElem` is a sum of signed
@@ -490,8 +507,7 @@ lemma Space.norm_mul_vacElem_le_one_of_eq_sum {ε : n → ℤˣ} (V : Space E n 
     {c : ℂ} {J : Type} [Fintype J] {a : J → n → 𝔸f E} {b : n → 𝔸f E}
     (hc : c • V.vacElem = ∑ j : J, V.finHeisenbergOp (a j) (V.ϱ (finVec b) φ)) (x : n → 𝔸f E) :
     ‖ιₚ (c * V.vacElem (finVec x))‖ ≤ 1 := by
-  rw [← V.smul_apply, hc, ← theta_rho]
-  simp only [map_sum, theta_rho]
+  rw [V.mul_vacElem_finVec_of_eq_sum hc, map_sum]
   exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg zero_le_one fun j _ ↦
     (V.norm_map_finHeisenbergOp_rho_finVec_apply ιₚ (a j) b x φ).le.trans (hφ _)
 

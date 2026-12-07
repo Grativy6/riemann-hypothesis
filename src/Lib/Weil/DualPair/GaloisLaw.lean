@@ -1,8 +1,8 @@
 module
 
 public import Lib.Weil.DualPair.FiniteAction
-import Lib.Adelic.Witt.WittTheorem
 import Lib.Cohomology.Etale.Basic
+import Lib.GaloisRep.Hilbert90.UnitaryGroups
 
 /-!
 # Semilinear maps intertwining the Weil action up to σΔ/Δ
@@ -207,11 +207,9 @@ cosets of `Λ ∩ g⁻¹ Λ` in `Λ`. Hence it does not change the sum of the tr
 `g q` (`finHeisenbergOp` is the normalised finite Heisenberg operator), `q` running over these
 cosets; this sum is `ω(g) vacElem` up to a scalar (`New.Space.omega_vacElem_sum`). -/
 lemma Space.finsum_finHeisenbergOp_unit_smul (a : (Ô E)ˣ) (g : Gf E n) :
-    ∑ᶠ q : stdLattice E n ⧸
-        ((stdLattice E n).comap g.val.val.mulVecLin).addSubgroupOf (stdLattice E n),
+    ∑ᶠ q : stdLattice E n ⧸ keptBy g,
       V.finHeisenbergOp (a.val.val • g.val.val *ᵥ q.out.val) V.vacElem =
-    ∑ᶠ q : stdLattice E n ⧸
-        ((stdLattice E n).comap g.val.val.mulVecLin).addSubgroupOf (stdLattice E n),
+    ∑ᶠ q : stdLattice E n ⧸ keptBy g,
       V.finHeisenbergOp (g.val.val *ᵥ q.out.val) V.vacElem := by
   let Λ := intVectors (Ô E) n
   let Λ' := (preimageLattice (Ô E) g.val.val).comap Λ.subtype
@@ -276,9 +274,14 @@ lemma omega_inv_comp {u : unitary (𝔸f E)} {a : 𝔸f E} (hL : V.ScalesTransla
     rw [hL.map_rho hf, omega_rho, mulVec_finVec, ← h_scalar]
     rfl
 
+section UnitScale
+
+variable {a : (Ô E)ˣ} (hL : V.ScalesTranslations σ a.val.val L)
+include hL
+
 /-- If `L` scales finite translations by a unit of the ring `Ô` of integral finite adeles, it sends
 the vacuum vector `vacElem` to a multiple of itself. -/
-lemma exists_map_vacElem_of_unit {a : (Ô E)ˣ} (hL : V.ScalesTranslations σ a.val.val L) :
+lemma exists_map_vacElem_of_unit :
     ∃ c : ℂ, L V.vacElem = c • V.vacElem := by
   -- The translations by the lattice fix the vacuum, hence its image.
   have h_fix (y : n → 𝔸f E) (hy : y ∈ stdLattice E n) :
@@ -291,40 +294,45 @@ lemma exists_map_vacElem_of_unit {a : (Ô E)ˣ} (hL : V.ScalesTranslations σ a.
   simpa [Prod.mk_one_one] using exists_eq_smul_omega_vacElem (g := 1)
     (hL.map_mem vacElem_mem_finitePart) (by simpa using h_fix)
 
-/-- If `L` scales finite translations by a unit of `Ô`, then `L ω(g) = (σ (Δ g) / Δ g) ω(g) L` on
-the finite part, the span of the translates of the vacuum. Here `Δ = finMultiplier` is the
-multiplier of the Weil representation `ω`, and `multiplierRatio σ g` is this factor. -/
-lemma map_omega_of_unit {a : (Ô E)ˣ} (hL : V.ScalesTranslations σ a.val.val L) (g : Gf E n)
-    (hf : f ∈ V.finitePart) :
-    L (V.ω (1, g) f) = multiplierRatio σ g • V.ω (1, g) (L f) := by
+/-- If `L` scales finite translations by a unit of `Ô`, then
+`L (V.ω (1, g) V.vacElem) = multiplierRatio σ g • V.ω (1, g) (L V.vacElem)`. -/
+private lemma map_omega_vacElem_of_unit (g : Gf E n) :
+    L (V.ω (1, g) V.vacElem) = multiplierRatio σ g • V.ω (1, g) (L V.vacElem) := by
   obtain ⟨c, hc⟩ := hL.exists_map_vacElem_of_unit
-  -- For the vacuum, expand `ω(g) vacElem` into translates over the finitely many cosets of `Λ'`;
-  -- `L` multiplies their sum by `c`, as `a` permutes the cosets.
-  let Λ : AddSubgroup (n → 𝔸f E) := stdLattice E n
-  let Λ' : AddSubgroup Λ := (Λ.comap g.val.val.mulVecLin).addSubgroupOf Λ
-  have h_finite : Finite (Λ ⧸ Λ') :=
+  -- Expand `ω(g) vacElem` into translates over the finitely many cosets of `keptBy g`; `L`
+  -- multiplies their sum by `c`, as `a` permutes the cosets.
+  have h_finite : Finite (stdLattice E n ⧸ keptBy g) :=
     Nat.finite_of_card_ne_zero (isCompact_stdLattice.relIndex_ne_zero_add
       (isOpen_stdLattice.preimage (f := g.val.val.mulVec) (by fun_prop)))
   have h_term (y : n → 𝔸f E) :
       L (V.finHeisenbergOp y V.vacElem) = c • V.finHeisenbergOp (a.val.val • y) V.vacElem := by
     rw [hL.map_finHeisenbergOp vacElem_mem_finitePart, hc, map_smul]
-  have h_sum : L (∑ᶠ q : Λ ⧸ Λ', V.finHeisenbergOp (g.val.val *ᵥ q.out.val) V.vacElem) =
-      c • ∑ᶠ q : Λ ⧸ Λ', V.finHeisenbergOp (g.val.val *ᵥ q.out.val) V.vacElem := by
+  have h_sum :
+      L (∑ᶠ q : stdLattice E n ⧸ keptBy g, V.finHeisenbergOp (g.val.val *ᵥ q.out.val) V.vacElem) =
+        c • ∑ᶠ q : stdLattice E n ⧸ keptBy g,
+          V.finHeisenbergOp (g.val.val *ᵥ q.out.val) V.vacElem := by
     simp only [map_finsum L (Set.toFinite _), h_term]
     rw [← smul_finsum, finsum_finHeisenbergOp_unit_smul]
-  have h_vac : L (V.ω (1, g) V.vacElem) = multiplierRatio σ g • V.ω (1, g) (L V.vacElem) := by
-    rw [hc, map_smul, omega_vacElem_sum, map_smulₛₗ, h_sum, map_finMultiplier_div_norm_sq, mul_smul,
-      smul_comm c]
+  rw [hc, map_smul, omega_vacElem_sum, map_smulₛₗ, h_sum, map_finMultiplier_div_norm_sq, mul_smul,
+    smul_comm c]
+
+/-- If `L` scales finite translations by a unit of `Ô`, then `L ω(g) = (σ (Δ g) / Δ g) ω(g) L` on
+the finite part, the span of the translates of the vacuum. Here `Δ = finMultiplier` is the
+multiplier of the Weil representation `ω`, and `multiplierRatio σ g` is this factor. -/
+lemma map_omega_of_unit (g : Gf E n) (hf : f ∈ V.finitePart) :
+    L (V.ω (1, g) f) = multiplierRatio σ g • V.ω (1, g) (L f) := by
   -- Both sides turn the translation by `x` into that by `a g x`, and the translates span.
   induction hf using span_induction with
   | mem _ h_gen =>
     obtain ⟨x, rfl⟩ := h_gen
     rw [omega_finHeisenbergOp, hL.map_finHeisenbergOp
-      (omega_mem_finitePart g vacElem_mem_finitePart), h_vac,
+      (omega_mem_finitePart g vacElem_mem_finitePart), hL.map_omega_vacElem_of_unit g,
       hL.map_finHeisenbergOp vacElem_mem_finitePart, omega_finHeisenbergOp, map_smul, mulVec_smul]
   | zero => simp
   | add x y _ _ hx hy => simp [hx, hy]
   | smul r x _ hx => simp [hx, smul_comm (σ r)]
+
+end UnitScale
 
 omit [DecidableEq n] in
 /-- Let `σ` take `selfDualAddChar z` to `selfDualAddChar (a ā z)`, where `a` is `1` on the set `R`
@@ -371,9 +379,12 @@ lemma map_schrodingerOp_of_map_vacElem {a : 𝔸f E} (hL : V.ScalesTranslations 
     simp [funext_iff, ← map_schrodingerAct_boxIndicator hL.map_selfDualAddChar ha]
   simp [h_sum, h_term, Finset.smul_sum, smul_comm c]
 
+variable (hL : V.ScalesTranslations σ b L)
+include hL
+
 /-- For `R` disjoint from its conjugate, the scale `b` is a unitary adele times a unit of `Ô` that
 is `1` on `R`. -/
-lemma exists_eq_unitary_mul_unit (hL : V.ScalesTranslations σ b L) {R : Set (FinPlace E)}
+lemma exists_eq_unitary_mul_unit {R : Set (FinPlace E)}
     (hR : R.IsConjDisjoint) :
     ∃ (u : unitary (𝔸f E)) (a : (Ô E)ˣ), b = u.val * a.val ∧ idem R * a.val = idem R :=
   exists_unitary_mul_unit hR (v_eq_one_of_map_selfDualAddChar hL.map_selfDualAddChar)
@@ -382,7 +393,7 @@ lemma exists_eq_unitary_mul_unit (hL : V.ScalesTranslations σ b L) {R : Set (Fi
 it keeps the finite part spanned by the translates of the vacuum, turns the translation by `x` into
 that by `b x` there, and `σ` acts on `selfDualAddChar` as multiplication by `b b̄` does. Then `b` is
 a unit of the finite adeles. -/
-lemma isUnit (hL : V.ScalesTranslations σ b L) : IsUnit b := by
+lemma isUnit : IsUnit b := by
   obtain ⟨u, a, rfl, -⟩ := hL.exists_eq_unitary_mul_unit (R := ∅) disjoint_bot_left
   exact isUnit_coe.mul (a.isUnit.map (Ô E).subtype)
 
@@ -392,7 +403,7 @@ by `x` into translation by `b x` there, and `σ` acts on `selfDualAddChar` as mu
 `b b̄` does. Then for a finite point `g` and `f` in the finite part,
 `L (ω(1, g) f) = (σ (Δ g) / Δ g) • ω(1, g) (L f)`, where `Δ = finMultiplier` is the multiplier of
 the Weil representation. This is the Galois law for the finite Weil representation. -/
-theorem map_omega (hL : V.ScalesTranslations σ b L) (g : Gf E n) (hf : f ∈ V.finitePart) :
+theorem map_omega (g : Gf E n) (hf : f ∈ V.finitePart) :
     L (V.ω (1, g) f) = multiplierRatio σ g • V.ω (1, g) (L f) := by
   -- Write `b = u a`; the law holds for `ω(u)⁻¹ L`, and `u` is central.
   obtain ⟨u, a, rfl, -⟩ := hL.exists_eq_unitary_mul_unit (R := ∅) disjoint_bot_left
@@ -406,7 +417,7 @@ theorem map_omega (hL : V.ScalesTranslations σ b L) (g : Gf E n) (hf : f ∈ V.
 from its conjugate. There are a number `c` and a unitary adele `u`, acting as a scalar matrix, with
 `L vacElem = c ω(u) vacElem` and `L (Ψ ⊗ vacElem) = c ω(u) ((σ ∘ Ψ) ⊗ vacElem)` for all `Ψ`
 Schwartz–Bruhat above `R`, where `Ψ ⊗` is `V.schrodingerOp R Ψ`. -/
-theorem exists_map_schrodingerOp (hL : V.ScalesTranslations σ b L) {R : Set (FinPlace E)}
+theorem exists_map_schrodingerOp {R : Set (FinPlace E)}
     (hR : R.IsConjDisjoint) :
     ∃ (c : ℂ) (u : unitary (𝔸f E)),
       L V.vacElem = c • V.ω (1, scalarFin n u) V.vacElem ∧

@@ -183,12 +183,14 @@ multipliers.
 
 section FreeWeightDensity
 
+namespace New
+
 open Module Finset IsUltrametricDist Matrix MvPolynomial Submodule Fintype ContinuousMap
 
 variable {X k : Type} [TopologicalSpace X] [CompactSpace X] [NormedField k] [IsUltrametricDist k]
 
 /-- An algebraically closed extension of `ℚ_[l]` has infinite degree over every finite extension. -/
-lemma New.natCast_le_rank_of_isAlgClosed {l : ℕ} [Fact l.Prime] {K : Type*} [Field K]
+lemma natCast_le_rank_of_isAlgClosed {l : ℕ} [Fact l.Prime] {K : Type*} [Field K]
     [Algebra ℚ_[l] K] [IsAlgClosed K] (L : IntermediateField ℚ_[l] K) [Module.Finite ℚ_[l] L]
     (N : ℕ) : N ≤ Module.rank L K := by
   by_contra! rank_lt
@@ -207,7 +209,7 @@ lemma New.natCast_le_rank_of_isAlgClosed {l : ℕ} [Fact l.Prime] {K : Type*} [F
 /-- Natural numbers `y 0, …, y (n - 1)` in which each `y j` is below `y i / (n + 1) ^ 2` for all
 `i < j` give free integers `-y i` (`New.HasNoSmallRelations`: a short sum of them, with its number
 of terms, determines how often each occurs). -/
-lemma New.hasNoSmallRelations_of_lacunary {n : ℕ} (y : Fin n → ℕ)
+lemma hasNoSmallRelations_of_lacunary {n : ℕ} (y : Fin n → ℕ)
     (h_gap : ∀ i : Fin n, ∀ j > i, y j < y i / (n + 1) ^ 2) :
     HasNoSmallRelations fun i : Fin n ↦ -(y i : ℤ) := by
   -- On the vectors `α` of a fixed total `d ≤ (n + 1) ^ 2`, the sum `∑ i, α i * y i` is strictly
@@ -233,12 +235,12 @@ lemma New.hasNoSmallRelations_of_lacunary {n : ℕ} (y : Fin n → ℕ)
 /-- Column multiplicities `κ h` that equal `(N + 1) ^ (4 * (N - h))` for `h ≥ 2` and are at least
 that for `h = 1` give a weight whose shifted entries `-∑_{j < h < N} (κ h + 1)`, `j < N`, are free
 (`New.HasNoSmallRelations`). -/
-lemma New.hasNoSmallRelations_of_rapid_decrease {N : ℕ} {κ : ℕ → ℕ}
+lemma hasNoSmallRelations_of_rapid_decrease {N : ℕ} {κ : ℕ → ℕ}
     (hκ_one : (N + 1) ^ (4 * (N - 1)) ≤ κ 1)
     (hκ : ∀ h ≥ (2 : ℕ), κ h = (N + 1) ^ (4 * (N - h))) :
     HasNoSmallRelations fun j : Fin N ↦ -∑ h ∈ Ioo (j : ℕ) N, (κ h + 1) := by
   let y (j : Fin N) : ℕ := ∑ h ∈ Ioo j.val N, (κ h + 1)
-  refine hasNoSmallRelations_of_lacunary y fun i j hij ↦ ?_
+  refine hasNoSmallRelations_of_lacunary y fun i j _ ↦ ?_
   -- The sum `y j` has at most `N` terms, all small against the term `κ j` of `y i`.
   have term_le (a : ℕ) (ha : a ∈ Ioo j.val N) : κ a + 1 ≤ (N + 1) ^ (4 * (N - j) - 3) := by
     rw [hκ a (by grind), Nat.succ_le_iff]
@@ -254,6 +256,63 @@ lemma New.hasNoSmallRelations_of_rapid_decrease {N : ℕ} {κ : ℕ → ℕ}
     _ ≤ y i / (N + 1) ^ 2 :=
       Nat.div_le_div_right (single_le_sum (f := fun h ↦ κ h + 1) (by simp) (by grind))
 
+/-- The triangular evaluation matrix `y (⟨τ, i⟩, j) = v i` for `j ≤ i` and `0` otherwise. -/
+private abbrev triangularEvalPoint {Φ : Type} {N : ℕ} (v : Fin N → k)
+    (x : (Σ _ : Φ, Fin N) × ℕ) : k :=
+  if x.2 ≤ x.1.2 then v x.1.2 else 0
+
+/-- The rapidly decreasing column multiplicities `(N + 1) ^ (4 * (N - h))` shifted by `d τ` in
+height `1`. -/
+private abbrev shiftedRapidWeight {Φ : Type} (N : ℕ) (d : Φ → ℕ) (τ : Φ) (h : ℕ) : ℕ :=
+  (N + 1) ^ (4 * (N - h)) + if h = 1 then d τ else 0
+
+/-- Evaluate a polynomial `F` along the continuous matrix family `z` at `triangularEvalPoint v`. -/
+private def nablaEvalMap {N : ℕ} {Φ : Type} (z : C(X, Φ → GL (Fin N) k))
+    (v : Fin N → k) (F : MatrixPoly (Σ _ : Φ, Fin N) k) : C(X, k) :=
+  ⟨fun γ ↦ (rowSubst (fun τ ↦ (z γ τ).val) F).eval (triangularEvalPoint v), by
+    simp only [rowSubst, map_aeval, algebraMap_eq, map_sum, smul_eval, eval_X, coe_eval₂Hom,
+      eval₂_eq]
+    fun_prop⟩
+
+/-- The `k`-subspace of `C(X, k)` spanned by the evaluations `nablaEvalMap z v F` of semi-invariant
+polynomials `F` of weights `shiftedRapidWeight N d`. -/
+private abbrev nablaEvalSpan {N : ℕ} {Φ : Type} [Fintype Φ] (z : C(X, Φ → GL (Fin N) k))
+    (v : Fin N → k) : Submodule k C(X, k) :=
+  span k {nablaEvalMap z v F |
+    (d) (F ∈ nabla k Sigma.fst (diagramWeight (fun _ ↦ N + 1) (shiftedRapidWeight N d)))}
+
+omit [CompactSpace X] in
+/-- The left-order multipliers of `nablaEvalSpan z v` contain the first-column coordinate functions,
+and therefore separate the fibres of `z` when `z` has entries in `L` and `v` is linearly
+independent over `L`. -/
+private lemma eq_of_forall_mem_leftOrder_eq {l N : ℕ} {Φ : Type} [Fact l.Prime] [Algebra ℚ_[l] k]
+    [Fintype Φ] (z : C(X, Φ → GL (Fin N) k)) (L : IntermediateField ℚ_[l] k)
+    (hL : ∀ (γ : X) (τ : Φ) (i j : Fin N), z γ τ i j ∈ L)
+    {v : Fin N → k} (hv : LinearIndependent L v) {γ δ : X}
+    (h : ∀ u ∈ (nablaEvalSpan z v).leftOrder, u δ = u γ) : z δ = z γ := by
+  let : DecidableEq Φ := Classical.decEq Φ
+  -- Multiplying by a variable of the first column raises `d τ` by one.
+  have h_mul (τ : Φ) (a : Fin N) :
+      nablaEvalMap z v (.X (⟨τ, a⟩, 0)) ∈ (nablaEvalSpan z v).leftOrder := by
+    refine mem_leftOrder_iff.2 (mem_div_iff_forall_mul_mem.1 ?_)
+    refine mapsTo_span (f := .mulLeft ..) ?_
+    rintro _ ⟨d, F, hF, rfl⟩
+    refine ⟨d + Pi.single τ 1, minor k ![⟨τ, a⟩] * F, ?_, ext (by simp [nablaEvalMap, minor])⟩
+    -- the minor adds one box in column `τ` of height one, which is `κ (d + Pi.single τ 1)`
+    have h_weight : diagramWeight (fun _ ↦ N + 1) (shiftedRapidWeight N (d + Pi.single τ 1)) =
+        (∑ i ∈ range 1, Finsupp.single ((![⟨τ, a⟩] 0 : Σ _ : Φ, Fin N).fst, i) 1) +
+          diagramWeight (fun _ ↦ N + 1) (shiftedRapidWeight N d) := by
+      ext ⟨σ, i⟩
+      simp [diagramWeight_apply, shiftedRapidWeight, Pi.single_apply, sum_add_distrib]
+      grind [a.isLt]
+    rw [h_weight]
+    exact SetLike.mul_mem_graded (minor_mem_nabla (Fin.forall_fin_one.2 rfl)) hF
+  -- That multiplier is `∑ b, z γ τ a b * v b` at `γ`, and `v` is independent over `L`.
+  ext τ a b
+  have h_sum_L : ∑ b, (⟨_, hL δ τ a b⟩ : L) • v b = ∑ b, (⟨_, hL γ τ a b⟩ : L) • v b := by
+    simpa [nablaEvalMap, rowSubst, triangularEvalPoint, Algebra.smul_def] using h _ (h_mul τ a)
+  exact Subtype.mk.inj (linearIndependent_iffₛ.mp hv _ _ h_sum_L b)
+
 /-- Let `k` be an ultrametric normed field over `ℚ_[l]`, `X` compact, `z` a continuous family over
 a finite set `Φ` of invertible `N × N` matrices with entries in an intermediate field `L`, and
 `v : Fin N → k` linearly independent over `L`. Put `y (⟨τ, i⟩, j) = v i` for `j ≤ i` and `0`
@@ -261,8 +320,8 @@ otherwise, and `κ d τ h = (N + 1) ^ (4 * (N - h)) + (if h = 1 then d τ else 0
 continuous `φ : X → k` factoring through `z` lies in the uniform closure (`New.uniformClosure`) of
 the evaluations `γ ↦ (rowSubst (z γ) F).eval y` for semi-invariant polynomials
 `F ∈ nabla k Sigma.fst (diagramWeight (fun _ ↦ N + 1) (κ d))`. -/
-private lemma New.mem_uniformClosure_nablaEval {l N : ℕ} {Φ : Type} [Fact l.Prime] [Algebra ℚ_[l] k]
-    [Fintype Φ] [DecidableEq Φ] (z : C(X, Φ → GL (Fin N) k)) (L : IntermediateField ℚ_[l] k)
+private lemma mem_uniformClosure_nablaEval {l N : ℕ} {Φ : Type} [Fact l.Prime] [Algebra ℚ_[l] k]
+    [Fintype Φ] (z : C(X, Φ → GL (Fin N) k)) (L : IntermediateField ℚ_[l] k)
     (hL : ∀ (γ : X) (τ : Φ) (i j : Fin N), z γ τ i j ∈ L) {φ : X → k} (hφ : Continuous φ)
     (h_factors : φ.FactorsThrough z) {v : Fin N → k} (hv : LinearIndependent L v) :
     φ ∈ uniformClosure
@@ -272,54 +331,28 @@ private lemma New.mem_uniformClosure_nablaEval {l N : ℕ} {Φ : Type} [Fact l.P
             (fun τ h ↦ (N + 1) ^ (4 * (N - h)) + if h = 1 then d τ else 0)) ∧
         ψ = fun γ : X ↦ (rowSubst (fun τ ↦ (z γ τ).val) F).eval
           (fun x ↦ if x.2 ≤ x.1.2 then v x.1.2 else 0)} := by
-  -- Evaluate semi-invariant polynomials `F` at `z γ * y` for the fixed triangular `y`. The
-  -- functions so obtained from the weights `κ d` span a space `S`. The first-column entries
-  -- multiply `S` into itself and determine `z γ`, so the ultrametric Stone–Weierstrass theorem
+  -- Evaluate semi-invariant polynomials `F` at `z γ * y` for the fixed triangular `y`. By
+  -- `eq_of_forall_mem_leftOrder_eq` the multipliers of `nablaEvalSpan z v` determine `z γ`, so the
+  -- ultrametric Stone–Weierstrass theorem
   -- `ContinuousMap.exists_mem_norm_sub_le_of_eq_on_multiplier_fibers` applies.
-  let y (x : (Σ _ : Φ, Fin N) × ℕ) : k := if x.2 ≤ x.1.2 then v x.1.2 else 0
-  let κ (d : Φ → ℕ) (τ : Φ) (h : ℕ) : ℕ := (N + 1) ^ (4 * (N - h)) + if h = 1 then d τ else 0
-  let E (F : MatrixPoly (Σ _ : Φ, Fin N) k) : C(X, k) :=
-    ⟨fun γ ↦ (rowSubst (fun τ ↦ (z γ τ).val) F).eval y, by
-      simp only [rowSubst, map_aeval, algebraMap_eq, map_sum, smul_eval, eval_X, coe_eval₂Hom,
-        eval₂_eq]
-      fun_prop⟩
-  let S : Submodule k C(X, k) :=
-    span k {E F | (d) (F ∈ nabla k Sigma.fst (diagramWeight (fun _ ↦ N + 1) (κ d)))}
-  -- Multiplying by a variable of the first column raises `d τ` by one.
-  have h_mul (τ : Φ) (a : Fin N) : E (.X (⟨τ, a⟩, 0)) ∈ S.leftOrder := by
-    refine mem_leftOrder_iff.2 (mem_div_iff_forall_mul_mem.1 ?_)
-    refine mapsTo_span (f := .mulLeft ..) ?_
-    rintro _ ⟨d, F, hF, rfl⟩
-    refine ⟨d + Pi.single τ 1, minor k ![⟨τ, a⟩] * F, ?_, ext (by simp [E, minor])⟩
-    -- the minor adds one box in column `τ` of height one, which is `κ (d + Pi.single τ 1)`
-    have h_weight : diagramWeight (fun _ ↦ N + 1) (κ (d + Pi.single τ 1)) =
-        (∑ i ∈ range 1, Finsupp.single ((![⟨τ, a⟩] 0 : Σ _ : Φ, Fin N).fst, i) 1) +
-          diagramWeight (fun _ ↦ N + 1) (κ d) := by
-      ext ⟨σ, i⟩
-      simp [diagramWeight_apply, κ, Pi.single_apply, sum_add_distrib]
-      grind [a.isLt]
-    rw [h_weight]
-    exact SetLike.mul_mem_graded (minor_mem_nabla (Fin.forall_fin_one.2 rfl)) hF
-  -- That multiplier is `∑ b, z γ τ a b * v b` at `γ`, and `v` is independent over `L`.
-  have z_eq (γ δ : X) (h : ∀ u ∈ S.leftOrder, u δ = u γ) : z δ = z γ := by
-    ext τ a b
-    -- the multiplier of `h_mul τ a` takes the value `∑ b, z γ τ a b * v b` at `γ`
-    have h_sum_L : ∑ b, (⟨_, hL δ τ a b⟩ : L) • v b = ∑ b, (⟨_, hL γ τ a b⟩ : L) • v b := by
-      simpa [E, rowSubst, y, Algebra.smul_def] using h _ (h_mul τ a)
-    exact Subtype.mk.inj (linearIndependent_iffₛ.mp hv _ _ h_sum_L b)
   -- The product `w` of leading minors does not vanish at `y`. Translating it by `(z γ)⁻¹` and
-  -- scaling gives an element of `S` equal to `φ` on the fibre of `z` through `γ`.
-  let w : MatrixPoly (Σ _ : Φ, Fin N) k :=
-    ∏ τ, tableauPoly (N := N + 1) (k := κ 0 τ) k (Sigma.mk τ) fun h _ ↦ Fin.castLE h.is_le
-  have w_ne : w.eval y ≠ 0 := by
-    simp [w, y, tableauPoly, prod_eq_zero_iff, BlockTriangular, hv.ne_zero,
+  -- scaling gives an element of `nablaEvalSpan z v` equal to `φ` on the fibre of `z` through `γ`.
+  let w : MatrixPoly (Σ _ : Φ, Fin N) k := ∏ τ, tableauPoly (N := N + 1)
+    (k := shiftedRapidWeight N 0 τ) k (Sigma.mk τ) fun h _ ↦ Fin.castLE h.is_le
+  have w_ne : w.eval (triangularEvalPoint v) ≠ 0 := by
+    simp [w, triangularEvalPoint, tableauPoly, prod_eq_zero_iff, BlockTriangular, hv.ne_zero,
       det_of_isLowerTriangular, minor, RingHom.map_det]
-  have h_local (γ : X) : ∃ b ∈ S, ∀ δ : X, (∀ u ∈ S.leftOrder, u δ = u γ) → φ δ = b δ := by
-    refine ⟨E ((φ γ / w.eval y) • rowSubst (fun τ ↦ (z γ τ).val⁻¹) w), subset_span
+  have h_local (γ : X) :
+      ∃ b ∈ nablaEvalSpan z v, ∀ δ : X, (∀ u ∈ (nablaEvalSpan z v).leftOrder, u δ = u γ) →
+        φ δ = b δ := by
+    refine ⟨nablaEvalMap z v ((φ γ / w.eval (triangularEvalPoint v)) •
+      rowSubst (fun τ ↦ (z γ τ).val⁻¹) w), subset_span
       ⟨0, _, smul_mem _ _ (rowSubst_mem_nabla _ prod_tableauPoly_mem_nabla), rfl⟩, fun δ h ↦ ?_⟩
-    simp [E, z_eq γ δ h, h_factors (z_eq γ δ h), rowSubst_rowSubst, w_ne]
+    have hz : z δ = z γ := eq_of_forall_mem_leftOrder_eq z L hL hv h
+    simp [nablaEvalMap, hz, h_factors hz, rowSubst_rowSubst, w_ne]
   refine mem_uniformClosure.2 fun ε hε ↦ ?_
-  obtain ⟨g, hg, h_near⟩ := exists_mem_norm_sub_le_of_eq_on_multiplier_fibers S ⟨φ, hφ⟩ h_local hε
+  obtain ⟨g, hg, h_near⟩ :=
+    exists_mem_norm_sub_le_of_eq_on_multiplier_fibers (nablaEvalSpan z v) ⟨φ, hφ⟩ h_local hε
   refine ⟨g, mapsTo_span (f := coeFnLinearMap k) ?_ hg, (norm_le _ hε.le).mp h_near⟩
   rintro _ ⟨d, F, hF, rfl⟩
   exact ⟨d, F, hF, rfl⟩
@@ -333,7 +366,7 @@ freeness condition at every `τ`. The condition is that the integers
 `α`, `β` are vectors of natural numbers with `∑ α j = ∑ β j ≤ (N + 1) ^ 2` and
 `∑ α j e_j = ∑ β j e_j`, then `α = β` (these `e_j`, `α`, `β` are not the `e`, `β` of the matrix
 coefficients). -/
-lemma New.mem_uniformClosure_weylRep_coeff {l N : ℕ} {Φ : Type} [Fact l.Prime] [Algebra ℚ_[l] k]
+lemma mem_uniformClosure_weylRep_coeff {l N : ℕ} {Φ : Type} [Fact l.Prime] [Algebra ℚ_[l] k]
     [IsAlgClosed k] [Fintype Φ] [DecidableEq Φ] (z : C(X, Φ → GL (Fin N) k))
     (L : IntermediateField ℚ_[l] k) [Module.Finite ℚ_[l] L]
     (hL : ∀ (γ : X) (τ : Φ) (i j : Fin N), z γ τ i j ∈ L) {φ : X → k} (hφ : Continuous φ)
@@ -363,6 +396,8 @@ lemma New.mem_uniformClosure_weylRep_coeff {l N : ℕ} {Φ : Type} [Fact l.Prime
   -- `weylRep (κ d) (fun τ ↦ κ d τ N) (z γ)`.
   simp [y, b, ← hβ, weylRep, mulVec, dotProduct, mul_sum, Units.smul_def, sum_mul, mul_assoc,
     linearCombination_apply]
+
+end New
 
 end FreeWeightDensity
 
@@ -480,7 +515,7 @@ lemma GaloisRep.exists_padicModel_hecke_contraction (j : ℕ) :
     ∑ U ∈ {U : Submodule (ResField w) (Fin N → ResField w) | Module.finrank (ResField w) U = N - j},
       .pi fun (g, i) ↦ ∑ b, Y (some (U, i, b)) • LinearMap.proj (g * γ U, b)
   let c : ℤ := if j ≤ N then (-1) ^ (N - j) * w.q ^ (N - j).choose 2 else 0
-  refine ⟨-(Y y)⁻¹, by simpa using h_pos, fun hl ↦ ?_, c • -(Y y)⁻¹ • T₀, fun φ r hφ z ↦ ?_, ?_⟩
+  refine ⟨-(Y y)⁻¹, by simpa using h_pos, fun _ ↦ ?_, c • -(Y y)⁻¹ • T₀, fun φ r hφ z ↦ ?_, ?_⟩
   · -- If `w ∤ l` the matrices are `1`, so the nonzero `Y y` is `1`.
     cases y with
     | none => simp [Y]
@@ -575,19 +610,23 @@ private lemma padicComponents_apply_mem_iSup_adjoin (T : Set (InfinitePlace E)) 
     (exists_placeOfEmb_extension (weightEmbedding ιℓ.toRingHom τ.val)).choose_spec
   exact mem_of_le_of_mem (le_iSup _ τ) (h_image _)
 
-open scoped Classical in
+section Transporter
+
+open scoped Classical
+
+variable {K : Subgroup (Gf E (Fin N))}
+
 /-- The `l`-adic twist matrix at `c * k` carrying the character `θ k` and the `weylRep` action off
 `T`. -/
-private def offPlaceTwist {K : Subgroup (Gf E (Fin N))} (θ : K →* ℂ) (T : Set (InfinitePlace E))
+private def offPlaceTwist (θ : K →* ℂ) (T : Set (InfinitePlace E))
     (c : Gf E (Fin N)) (k : K) :
     Matrix (WeylIndex (Fin N) κ.1) (WeylIndex (Fin N) κ.1) (PadicAlgCl l) :=
   ιℓ (θ k) • weylRep κ.1 κ.2 (Tᶜ.mulIndicator (padicComponents (c * (k : Gf E (Fin N)))⁻¹))
 
-open scoped Classical in
 /-- The linear operator sending a function `φ : K → PadicAlgCl l` to the transporter sum
 `(g, i) ↦ ∑` over `γ` in `transporter K (stdSpace E (Fin N)).embFin c g` of
 `offPlaceTwist κ θ T c (c⁻¹ * γ * g) i y * φ (c⁻¹ * γ * g)`. -/
-private def transporterLinearMap {K : Subgroup (Gf E (Fin N))} [IsLevel K] (θ : K →* ℂ)
+private def transporterLinearMap [IsLevel K] (θ : K →* ℂ)
     (T : Set (InfinitePlace E)) (c : Gf E (Fin N)) (y : WeylIndex (Fin N) κ.1) :
     (K → PadicAlgCl l) →ₗ[PadicAlgCl l] Gf E (Fin N) × WeylIndex (Fin N) κ.1 → PadicAlgCl l :=
   LinearMap.pi fun x : Gf E (Fin N) × WeylIndex (Fin N) κ.1 ↦
@@ -595,10 +634,9 @@ private def transporterLinearMap {K : Subgroup (Gf E (Fin N))} [IsLevel K] (θ :
       ⟨_, mem_transporter.1 γ.property⟩
     dotProductEquiv _ _ (fun γ ↦ offPlaceTwist κ θ T c (q γ) x.2 y) ∘ₗ .funLeft _ _ q
 
-open scoped Classical in
 /-- `padicModel κ κ 1 f.val` equals a sum over double cosets `StdClasses K` and coordinates `y` of
 `transporterLinearMap` applied to the `T`-component twist of `f`. -/
-private lemma padicModel_eq_sum_transporterLinearMap {K : Subgroup (Gf E (Fin N))} [IsLevel K]
+private lemma padicModel_eq_sum_transporterLinearMap [IsLevel K]
     (θ : K →* ℂ) (T : Set (InfinitePlace E)) (f : (stdSpace E (Fin N)).forms κ) :
     padicModel κ κ 1 f.val = ∑ c : StdClasses K,
       ((transporter K (stdSpace E (Fin N)).embFin c.out c.out).card : PadicAlgCl l)⁻¹ •
@@ -627,12 +665,11 @@ private lemma padicModel_eq_sum_transporterLinearMap {K : Subgroup (Gf E (Fin N)
     h_term, -mem_classAut, -MonoidHom.coe_range, funext_iff, HasFiniteType.finite_aut,
     DoubleCoset.out_eq', Nat.card_pos.ne']
 
-open scoped Classical in
 /-- The image under `transporterLinearMap κ θ T c y` of a matrix coefficient of weight `(a, b)` on
 `T` is `padicModel κ ν M φ` for a weight `ν` equal to `(a, b)` on `T` and `κ` off `T`, an
 intertwining matrix `M`, and a delta form `φ` of level `K` and character `θ`. -/
 private lemma exists_padicModel_eq_transporterLinearMap_weylRep_coeff
-    {K : Subgroup (Gf E (Fin N))} [IsLevel K] {θ : K →* ℂ} (hθ : θ =ᶠ[nhds 1] 1)
+    [IsLevel K] {θ : K →* ℂ} (hθ : θ =ᶠ[nhds 1] 1)
     (T : Set (InfinitePlace E)) (c : Gf E (Fin N)) (y : WeylIndex (Fin N) κ.1)
     (a : T → ℕ → ℕ) (b : T → ℤ) (β ξ : WeylIndex (Fin N) a → PadicAlgCl l) :
     ∃ (ν : Weight E) (φ : levelSpace ((stdSpace E (Fin N)).formTranslation ν) K θ)
@@ -645,15 +682,15 @@ private lemma exists_padicModel_eq_transporterLinearMap_weylRep_coeff
         β ⬝ᵥ weylRep a b (fun τ : T ↦ padicComponents (c * k.val)⁻¹ τ) *ᵥ ξ := by
   let e {α} := Equiv.piEquivPiSubtypeProd (· ∈ T) α
   let ν : Weight E := (e.symm (a, (e κ.1).2), e.symm (b, (e κ.2).2))
-  obtain ⟨ρ, hρ⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T ν.1
+  obtain ⟨ρ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T ν.1
     (e.apply_symm_apply _)
-  obtain ⟨σ, hσ⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T κ.1 rfl
+  obtain ⟨σ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T κ.1 rfl
   -- `M` contracts the `T`-factor with `β`; `φ` is the form on the class of `c` made from `ξ ⊗ e_y`.
   let M : Matrix (WeylIndex (Fin N) κ.1) (WeylIndexFamily (fun _ ↦ Fin N) ν.1) (PadicAlgCl l) :=
     (vecMulVec (col 1 (σ y).1) β ⊗ₖ 1).submatrix σ ρ
   let φ : levelSpace ((stdSpace E _).formTranslation ν) K θ := deltaForm (o := ⟨hθ⟩) _ _ _ c
     (ιℓ.symm ∘ ((replicateCol _ ξ ⊗ₖ 1).submatrix ρ σ *ᵥ Pi.single y 1))
-  refine ⟨ν, φ, M, by simp +contextual [ν, e], by simp +contextual [ν, e], fun x hx ↦ ?_, ?_⟩
+  refine ⟨ν, φ, M, by simp +contextual [ν, e], by simp +contextual [ν, e], fun x _ ↦ ?_, ?_⟩
   · simp [M, ν, e, *, ← Pi.one_def, ← map_mul, Pi.mul_def, ← mul_kronecker_mul]
   · -- Both sides are sums over `transporter K embFin c g` (the model of `φ` by the definition of
     -- `deltaForm`); compare term by term.
@@ -669,6 +706,8 @@ private lemma exists_padicModel_eq_transporterLinearMap_weylRep_coeff
     simp [M, ν, e, *, ← Pi.one_def, -mulVec_mulVec, mul_assoc, offPlaceTwist,
       vecMulVec_mulVec, ← replicateCol_mulVec, ← mul_kronecker_mul, Matrix.one_apply]
     split <;> ring
+
+end Transporter
 
 /-- Let `K` be an open subgroup of `New.stdLevel`, `θ` a character of `K` trivial near `1`, `T` a
 set of infinite places and `f` a form of weight `κ` fixed by every `d ∈ K` whose components
@@ -726,7 +765,7 @@ lemma padicModel_mem_uniformClosure {K : Subgroup (Gf E (Fin N))} (hK : IsLevel 
   -- is bounded by the ultrametric inequality.
   obtain ⟨B, hB, hR_le⟩ := (isCompact_range hR).isBounded.exists_pos_norm_le
   refine map_mem_uniformClosure_of_bound (transporterLinearMap κ θ T c y) hB
-    (fun φ δ hδ hφ x ↦ ?_) ?_
+    (fun φ δ _ hφ x ↦ ?_) ?_
     (mem_uniformClosure_weylRep_coeff z _
       (fun k τ i j ↦ padicComponents_apply_mem_iSup_adjoin T (c * k.val)⁻¹ τ i j)
       hΦ h_factor)

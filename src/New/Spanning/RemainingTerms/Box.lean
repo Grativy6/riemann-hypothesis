@@ -1,6 +1,6 @@
 module
 
-import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
+import TauCeti.MeasureTheory.Group.FundamentalDomain.StandardBorel
 import Mathlib.Tactic.Linter.Style
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.BoundedConjugates
@@ -50,28 +50,8 @@ lemma _root_.New.exists_measurableSet_existsUnique_add_mem {V : Type*} [AddCommG
     [MeasurableSpace V] [StandardBorelSpace V] [MeasurableAdd V] (L : AddSubgroup V) [Countable L]
     {B : Set V} (hB : MeasurableSet B) (h_nonempty : ∀ w : V, ∃ l : L, l.val + w ∈ B)
     (h_finite : ∀ w : V, {l : L | l.val + w ∈ B}.Finite) :
-    ∃ D ⊆ B, MeasurableSet D ∧ ∀ w : V, ∃! l : L, l.val + w ∈ D := by
-  -- In each coset take the point of `B` at which a measurable injection `f` to `ℝ` is least.
-  let f : V → ℝ := MeasureTheory.embeddingReal V
-  have hf : MeasurableEmbedding f := MeasureTheory.measurableEmbedding_embeddingReal V
-  let least (l : L) : Set V := {w : V | l.val + w ∈ B → f w ≤ f (l.val + w)}
-  have h_meas (l : L) : MeasurableSet (least l) :=
-    .imp (measurable_const_add _ hB)
-      (measurableSet_le hf.measurable (hf.measurable.comp (measurable_const_add _)))
-  refine ⟨B ∩ ⋂ l : L, least l, inter_subset_left, hB.inter (.iInter h_meas), fun w ↦ ?_⟩
-  obtain ⟨l₀, hl₀, h_least⟩ :=
-    exists_min_image _ (fun l : L ↦ f (l.val + w)) (h_finite w) (h_nonempty w)
-  refine ⟨l₀, ⟨hl₀, mem_iInter.2 fun l hl ↦ ?_⟩, ?_⟩
-  · -- `l₀ + w` is least in its coset.
-    rw [← add_assoc, ← AddSubgroup.coe_add] at hl ⊢
-    exact h_least (l + l₀) hl
-  · -- Any least point of the coset has the same value of `f`.
-    rintro l ⟨hl, hl_least⟩
-    have h_least_l := mem_iInter.1 hl_least (l₀ - l)
-    simp only [least, mem_ofPred_eq, AddSubgroup.coe_sub, ← add_assoc, sub_add_cancel] at h_least_l
-    have h_eq : l.val + w = l₀.val + w :=
-      hf.injective ((h_least_l hl₀).antisymm (h_least l hl))
-    exact Subtype.ext (add_right_cancel h_eq)
+    ∃ D ⊆ B, MeasurableSet D ∧ ∀ w : V, ∃! l : L, l.val + w ∈ D :=
+  L.exists_measurableSet_subset_existsUnique_add_mem hB h_nonempty h_finite
 
 /-- Few integral vectors have bounded conjugates. If `f` maps `A` injectively to vectors in `E^ι`
 whose entries are algebraic integers of absolute value at most `r` under the embedding `Φ v` of
@@ -83,24 +63,20 @@ lemma encard_le_of_isIntegral_norm_le {α ι E : Type*} [Fintype ι] {A : Set α
     (hf : ∀ a ∈ A, ∀ i : ι, IsIntegral ℤ (f a i) ∧ ∀ v : InfinitePlace E, ‖Φ v (f a i)‖ ≤ r)
     (h_inj : InjOn f A) :
     A.encard ≤ ENNReal.ofReal ((1 + 2 * r) ^ (Fintype.card ι * Core.numInfPlaces E * 2)) := by
-  classical
-  let S : Set (ι → 𝓞 E) := {v | ∀ i (w : InfinitePlace E), w (v i) ≤ r}
-  have hS : ∀ v ∈ S, ∀ i (w : InfinitePlace E), w (v i) ≤ r := fun _ hv ↦ hv
-  let g : α → ι → 𝓞 E := fun a i ↦ if ha : a ∈ A then ⟨f a i, (hf a ha i).1⟩ else 0
-  have h_maps : MapsTo g A S := fun a ha i w ↦ by
-    simp only [g, ha, ↓reduceDIte]
+  let g : A → ι → 𝓞 E := fun a i ↦ ⟨f a i, (hf a a.property i).1⟩
+  have hg : Function.Injective g := fun a b h ↦ Subtype.ext <| h_inj a.property b.property
+    (congrArg (fun v : ι → 𝓞 E ↦ fun i ↦ (v i : E)) h)
+  have h_bound : ∀ v ∈ range g, ∀ i (w : InfinitePlace E), w (v i) ≤ r := by
+    rintro _ ⟨a, rfl⟩ i w
     rw [← PlaceEmbedding.norm_apply]
-    exact (hf a ha i).2 w
-  have h_inj_g : InjOn g A := fun a ha b hb h_eq ↦ h_inj ha hb <| funext fun i ↦ by
-    simpa [g, ha, hb] using congrArg Subtype.val (congrFun h_eq i)
-  have hfin : S.Finite := NumberField.RingOfIntegers.finite_of_forall_infinitePlace_le hS
-  have h_enc : A.encard ≤ S.ncard :=
-    (Set.encard_le_encard_of_injOn h_maps h_inj_g).trans_eq hfin.cast_ncard_eq.symm
-  have h_real : (S.ncard : ℝ) ≤ (1 + 2 * r) ^ (Fintype.card ι * Core.numInfPlaces E * 2) := by
+    exact (hf a a.property i).2 w
+  have h_real : ((range g).ncard : ℝ) ≤
+      (1 + 2 * r) ^ (Fintype.card ι * Core.numInfPlaces E * 2) := by
     simpa only [Nat.card_eq_fintype_card, Core.numInfPlaces, mul_comm, mul_left_comm, mul_assoc]
-      using NumberField.RingOfIntegers.ncard_le_one_add_two_mul_pow hS
-  exact (ENat.toENNReal_le.mpr h_enc).trans <| by
-    simpa [ENat.toENNReal_coe, ENNReal.ofReal_natCast] using ENNReal.ofReal_le_ofReal h_real
+      using NumberField.RingOfIntegers.ncard_le_one_add_two_mul_pow h_bound
+  rw [encard_congr (Equiv.ofInjective g hg),
+    ← (NumberField.RingOfIntegers.finite_of_forall_infinitePlace_le h_bound).cast_ncard_eq]
+  simpa [ENat.toENNReal_coe, ENNReal.ofReal_natCast] using ENNReal.ofReal_le_ofReal h_real
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
   {D : Set (InfinitePlace E → ℂ)}
@@ -170,7 +146,7 @@ lemma exists_isResidueDomain [S.IsAdmissible] :
   have hB : MeasurableSet B := by measurability
   obtain ⟨D, hDB, hD_meas, hD⟩ :=
     exists_measurableSet_existsUnique_add_mem S.levelMultiples hB h_nonempty h_finite
-  exact ⟨D, { measurableSet := hD_meas, norm_le := fun w v hw ↦ hDB hw v,
+  exact ⟨D, { measurableSet := hD_meas, norm_le := fun _ v hw ↦ hDB hw v,
               existsUnique_add_mem := hD }⟩
 
 /-- For any set `D` of tuples over the infinite places, let `S.reducedPoints D` be the set of points

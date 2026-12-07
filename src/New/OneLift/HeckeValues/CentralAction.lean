@@ -83,8 +83,6 @@ lemma inner_normalizedCentralOp (x y : Y.descentPair.FormV) :
   simp only [normalizedCentralOp, LinearMap.smul_apply, inner_smul_left, inner_smul_right, h_adj,
     h_conj]
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- For lift data `Y` and `z`, `g` in `Gf D.E Unit` (the finite adelic `U(1)`), the normalized
 translation `normalizedCentralOp` at `z⁻¹` carries the theta kernel at `g`, as a form on `U(n)`
 (`kernelForm`), to the kernel at `g * z`. -/
@@ -102,10 +100,14 @@ lemma normalizedCentralOp_kernelForm (g : Gf D.E Unit) :
     simp [← hν, pairWeilFinite_scalarFin, χ, Prod.mk_one_one]
   refine Subtype.ext ?_
   ext k : 2
-  change χ • Y.kernelValue 1 Y.descentPair.blockDatum g (k * scalarFin n ν) =
-    Y.kernelValue 1 Y.descentPair.blockDatum (g * z) k
-  simpa [χ, kernelValue, ← mul_apply_eq_comp, ← map_mul, eq_inv_smul_iff₀, smul_mulVec] using
-    congrArg (fun f ↦ Y.kernelValue 1 f.val (g * z) k) h_datum
+  -- The value at `k` of a translated form. It is stated for every form `y`, so that checking it
+  -- does not unfold the kernel.
+  have h_apply (y : Y.descentPair.FormV) :
+      (Y.normalizedCentralOp z⁻¹ y).val.val k = χ • y.val.val (k * scalarFin n ν) :=
+    rfl
+  rw [h_apply]
+  simpa [χ, kernelForm, kernelValue, ← mul_apply_eq_comp, ← map_mul, eq_inv_smul_iff₀,
+    smul_mulVec] using congrArg (fun f ↦ Y.kernelValue 1 f.val (g * z) k) h_datum
 
 /-- The normalized central translations fix the lift of the constant function. -/
 lemma normalizedCentralOp_trivialLift :
@@ -194,6 +196,31 @@ lemma normalizedCentralOp_inv_mem_integralForms {ℓ : ℕ} [Fact ℓ.Prime] (j 
         (weylGauge_mul_of_mem_integralAbove (hk := hk) ..).symm
     _ ≤ 1 := hΞ (g * k)
 
+section Classes
+
+variable (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
+  {s : StdClasses Y.chosenLevel → Gf D.E Unit}
+  (hs : ∀ c : StdClasses Y.chosenLevel,
+    DoubleCoset.mk (stdSpace D.E Unit).Γf Y.chosenLevel (s c) = c)
+include h_aut hs
+
+/-- If all stabilisers `classAut` of `U(1)` at `Y.chosenLevel` are trivial and `s c` represents each
+class `c` modulo `Γf` and `Y.chosenLevel`, then summing the twisted central translates
+`Y.normalizedCentralOp (s c)⁻¹` of `Y.kernelForm g` recovers `Y.trivialLift`. -/
+private lemma sum_normalizedCentralOp_inv_kernelForm
+    (g : Gf D.E Unit) :
+    ∑ c : StdClasses Y.chosenLevel, Y.normalizedCentralOp (s c)⁻¹ (Y.kernelForm g) =
+      Y.trivialLift := by
+  have h_rep (c : StdClasses Y.chosenLevel) : Y.kernelForm c.out = Y.kernelForm (s c) := by
+    simpa [hs] using Y.kernelForm_invariant.elim apply_doubleCoset_out (s c)
+  have h_lift : Y.trivialLift = ∑ c : StdClasses Y.chosenLevel, Y.kernelForm (s c) := by
+    rw [trivialLift, stdClassSum, classSum, finsum_eq_sum_of_fintype]
+    refine Finset.sum_congr rfl fun c _ ↦ ?_
+    rw [h_aut, h_rep]
+    simp
+  rw [← Y.normalizedCentralOp_trivialLift g⁻¹, h_lift, map_sum]
+  simp only [normalizedCentralOp_kernelForm, mul_comm' g]
+
 /-- Let `Y` be data for a theta lift from `U(1)` to the definite `U(n)` over the CM field `D.E`,
 with space of algebraic forms `Y.descentPair.FormV` on `U(n)`, lift `Y.trivialLift`, and
 `T z = Y.normalizedCentralOp z` the translation by the scalar `z ∈ U(1)(𝔸_f) = Gf D.E Unit` times
@@ -203,34 +230,18 @@ and that level. If `y` is orthogonal to `Y.trivialLift`, then the descent
 `Y.descentPair.normalizedDescent` from `U(n)` to `U(1)`, the adjoint of the lift, kills
 `∑ c, T (s c) y`. -/
 lemma sum_normalizedCentralOp_mem_ker_normalizedDescent
-    (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
-    {s : StdClasses Y.chosenLevel → Gf D.E Unit}
-    (hs : ∀ c : StdClasses Y.chosenLevel,
-      DoubleCoset.mk (stdSpace D.E Unit).Γf Y.chosenLevel (s c) = c)
     {y : Y.descentPair.FormV} (hy : y ∈ (ℂ ∙ Y.trivialLift)ᗮ) :
     ∑ c : StdClasses Y.chosenLevel, Y.normalizedCentralOp (s c) y ∈
       Y.descentPair.normalizedDescent.ker := by
   -- At `(x, g)` the descent is the inner product with `Y.kernelForm g`, and the translates of this
   -- kernel add up to `Y.trivialLift`.
   funext ⟨x, g⟩
-  have h_rep (c : StdClasses Y.chosenLevel) : Y.kernelForm c.out = Y.kernelForm (s c) := by
-    simpa [hs] using Y.kernelForm_invariant.elim apply_doubleCoset_out (s c)
-  have h_lift : Y.trivialLift = ∑ c : StdClasses Y.chosenLevel, Y.kernelForm (s c) := by
-    rw [trivialLift, stdClassSum, classSum, finsum_eq_sum_of_fintype]
-    refine Finset.sum_congr rfl fun c _ ↦ ?_
-    rw [h_aut, h_rep]
-    simp
-  have h_translate :
-      ∑ c : StdClasses Y.chosenLevel, Y.normalizedCentralOp (s c)⁻¹ (Y.kernelForm g) =
-        Y.trivialLift := by
-    rw [← Y.normalizedCentralOp_trivialLift g⁻¹, h_lift, map_sum]
-    simp only [normalizedCentralOp_kernelForm, mul_comm' g]
   calc Y.descentPair.normalizedDescent (∑ c, Y.normalizedCentralOp (s c) y) (x, g)
       = inner ℂ (∑ c, Y.normalizedCentralOp (s c)⁻¹ (Y.kernelForm g)) y := by
         simp only [normalizedDescent_eq_inner_kernelForm, inner_sum, sum_inner,
           inner_normalizedCentralOp]
     _ = 0 := by
-        rw [h_translate]
+        rw [Y.sum_normalizedCentralOp_inv_kernelForm h_aut hs g]
         exact mem_orthogonal_singleton_iff_inner_right.1 hy
 
 /-- Let `Y` be data for a theta lift from `U(1)` to the definite `U(n)` over the CM field `D.E`,
@@ -245,10 +256,6 @@ all such `w` for `Z` the kernel of the descent `normalizedDescent` to `U(1)`. Th
 `∑ c, T (s c)⁻¹ Ξ` is orthogonal to them for `Z` the orthogonal complement of the line
 `ℂ ∙ Y.trivialLift`. -/
 lemma isOrthogonalToFalseLifts_sum_normalizedCentralOp_inv
-    (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
-    {s : StdClasses Y.chosenLevel → Gf D.E Unit}
-    (hs : ∀ c : StdClasses Y.chosenLevel,
-      DoubleCoset.mk (stdSpace D.E Unit).Γf Y.chosenLevel (s c) = c)
     {e : MonoidAlgebra ℂ (Y.descentPair.ChosenGL Unit)} {Ξ : Y.descentPair.FormV}
     (hΞ : Y.descentPair.IsOrthogonalToFalseLifts e Y.descentPair.normalizedDescent.ker Ξ) :
     Y.descentPair.IsOrthogonalToFalseLifts e (ℂ ∙ Y.trivialLift)ᗮ
@@ -267,11 +274,47 @@ lemma isOrthogonalToFalseLifts_sum_normalizedCentralOp_inv
       Y.sum_normalizedCentralOp_mem_ker_normalizedDescent h_aut hs hy_orth⟩
   simpa [inner_sum, inner_normalizedCentralOp, ← sum_inner] using h_zero
 
+end Classes
+
 end LValueData
 
 namespace Selmer.DenominatorLe
 
-open scoped Classical in
+open scoped Classical
+
+/-- On a line `ℂ ∙ φ`, a denominator bound `DenominatorLe` at `ι` bounds `‖ι ⟪Ξ, P Ξ''⟫‖ ≤ exp β`
+for any forms `Ξ`, `Ξ''` that are integral above `ℓ` when `Ξ''` is orthogonal to the false lifts in
+`(ℂ ∙ φ)ᗮ`. -/
+private lemma norm_inner_starProjection_le_of_span_singleton {ℓ : ℕ} [Fact ℓ.Prime]
+    {ι : ℂ ≃+* PadicAlgCl ℓ} {e : MonoidAlgebra ℂ (Y.descentPair.ChosenGL Unit)}
+    {φ : Y.descentPair.FormV} {β : ℝ} (h_denom : DenominatorLe ι Y.descentPair e (ℂ ∙ φ) β)
+    {Ξ Ξ'' : Y.descentPair.FormV}
+    (hΞ_int : ∀ j : PadicPlace ℓ, Ξ ∈ LevelPlaces.LevelForm.integralForms j)
+    (hΞ''_int : ∀ j : PadicPlace ℓ, Ξ'' ∈ LevelPlaces.LevelForm.integralForms j)
+    (hΞ''_test : Y.descentPair.IsOrthogonalToFalseLifts e (ℂ ∙ φ)ᗮ Ξ'') :
+    ‖ι (inner ℂ Ξ ((ℂ ∙ φ).starProjection Ξ''))‖ ≤ exp β := by
+  by_cases h_zero : φ = 0
+  · simp [h_zero, exp_nonneg]
+  -- On a line the operator `Λ` that clears the denominators is a number `μ`, its determinant.
+  obtain ⟨Λ, h_det, h_clear⟩ := h_denom
+  have h_rank : Module.finrank ℂ (ℂ ∙ φ) = 1 := finrank_span_singleton h_zero
+  obtain ⟨μ, rfl⟩ : ∃ μ : ℂ, Λ = μ • LinearMap.id :=
+    (Λ.existsUnique_eq_smul_id_of_finrank_eq_one h_rank).exists
+  have hμ : exp (-β) ≤ ‖ι μ‖ := by simpa [h_rank] using h_det
+  obtain ⟨-, h_inner⟩ := h_clear Ξ'' (hΞ''_int _) hΞ''_test
+  have h_one : ‖ι μ‖ * ‖ι (inner ℂ Ξ ((ℂ ∙ φ).starProjection Ξ''))‖ ≤ 1 := by
+    simpa [inner_smul_right] using h_inner Ξ hΞ_int
+  grw [← hμ] at h_one
+  rwa [Real.exp_neg, inv_mul_le_iff₀ (exp_pos β), mul_one] at h_one
+
+variable {ℓ : ℕ} [Fact ℓ.Prime] {ι : ℂ ≃+* PadicAlgCl ℓ} {β : ℝ}
+  (h_denom : DenominatorLe ι Y.descentPair
+    (tupleIdem Unit fun _ : Y.descentPair.ChosenIndex ↦ Polynomial.X - 1) (ℂ ∙ Y.trivialLift) β)
+  (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
+  {Ξ Ξ' : Y.descentPair.FormV} (hΞ : Y.descentPair.IsTestForm ℓ Ξ)
+  (hΞ' : Y.descentPair.IsTestForm ℓ Ξ')
+include h_denom h_aut hΞ hΞ'
+
 /-- Let `Y` be data for a theta lift from `U(1)` to the definite `U(n)` over the CM field `D.E`,
 with space of algebraic forms `Y.descentPair.FormV` on `U(n)` and lift `φ = Y.trivialLift`, let `ℓ`
 be a prime and `ι : ℂ ≃ ℚ̄_ℓ`. Let the projection to the line `ℂ φ` have denominator at most `exp β`
@@ -281,20 +324,12 @@ stabilisers of `U(1)` at the chosen level be trivial. Let `Ξ`, `Ξ'` be integra
 orthogonal to the false lifts in the kernel of the descent (`IsTestForm`). Then the class number of
 `U(1)` at that level times the inner product of `Ξ` with the projection of `Ξ'` to the line has norm
 at most `exp β` under `ι`. -/
-lemma norm_card_mul_inner_starProjection_le {ℓ : ℕ} [Fact ℓ.Prime]
-    {ι : ℂ ≃+* PadicAlgCl ℓ} {β : ℝ}
-    (h_denom : DenominatorLe ι Y.descentPair
-      (tupleIdem Unit fun _ : Y.descentPair.ChosenIndex ↦ Polynomial.X - 1) (ℂ ∙ Y.trivialLift) β)
-    (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
-    {Ξ Ξ' : Y.descentPair.FormV} (hΞ : Y.descentPair.IsTestForm ℓ Ξ)
-      (hΞ' : Y.descentPair.IsTestForm ℓ Ξ') :
+lemma norm_card_mul_inner_starProjection_le :
     ‖ι (Nat.card (StdClasses Y.chosenLevel) *
       inner ℂ Ξ ((ℂ ∙ Y.trivialLift).starProjection Ξ'))‖ ≤ exp β := by
   -- Apply the bound on the line to `Ξ` and to the sum `Ξ''` of the twisted translates of `Ξ'` by
   -- the inverses of scalars `s c`, one for each class of `U(1)`. The twisted translations fix
   -- `Y.trivialLift`, so its pairing with `Ξ''` is the class number times its pairing with `Ξ'`.
-  by_cases h_zero : Y.trivialLift = 0
-  · simp [h_zero, exp_nonneg]
   obtain ⟨s, hs_mk, hs_int⟩ : ∃ s : StdClasses Y.chosenLevel → Gf D.E Unit,
       (∀ c, DoubleCoset.mk (stdSpace D.E Unit).Γf Y.chosenLevel (s c) = c) ∧
         ∀ c, s c ∈ integralAbove Unit ℓ :=
@@ -311,19 +346,9 @@ lemma norm_card_mul_inner_starProjection_le {ℓ : ℕ} [Fact ℓ.Prime]
       (Nat.card (StdClasses Y.chosenLevel) : ℂ) • (ℂ ∙ Y.trivialLift).starProjection Ξ' := by
     simp [Ξ'', inner_sum, inner_normalizedCentralOp, normalizedCentralOp_trivialLift,
       starProjection_singleton ℂ, smul_smul, mul_div_assoc]
-  -- On a line the operator `Λ` that clears the denominators is a number `μ`, its determinant.
-  obtain ⟨Λ, h_det, h_clear⟩ := h_denom
-  have h_rank : Module.finrank ℂ (ℂ ∙ Y.trivialLift) = 1 := finrank_span_singleton h_zero
-  obtain ⟨μ, rfl⟩ : ∃ μ : ℂ, Λ = μ • LinearMap.id :=
-    (Λ.existsUnique_eq_smul_id_of_finrank_eq_one h_rank).exists
-  have hμ : exp (-β) ≤ ‖ι μ‖ := by simpa [h_rank] using h_det
-  obtain ⟨-, h_inner⟩ := h_clear Ξ'' (h_int _) h_test
-  have h_one : ‖ι μ‖ * ‖ι (inner ℂ Ξ ((ℂ ∙ Y.trivialLift).starProjection Ξ''))‖ ≤ 1 := by
-    simpa [inner_smul_right] using h_inner Ξ hΞ_int
-  grw [← hμ] at h_one
-  rwa [Real.exp_neg, inv_mul_le_iff₀ (exp_pos β), mul_one, h_proj, inner_smul_right] at h_one
+  simpa [h_proj, inner_smul_right] using
+    h_denom.norm_inner_starProjection_le_of_span_singleton Y hΞ_int h_int h_test
 
-open scoped Classical in
 /-- Let `Y` be data for a theta lift from `U(1)` to the definite `U(n)` over the CM field `D.E`,
 with space of algebraic forms `Y.descentPair.FormV` on `U(n)` and lift `φ = Y.trivialLift`, let `ℓ`
 be a prime and `ι : ℂ ≃ ℚ̄_ℓ`. Let the projection to the line `ℂ φ` have denominator at most `exp β`
@@ -333,13 +358,7 @@ stabilisers of `U(1)` at the chosen level be trivial. Let `Ξ`, `Ξ'` be integra
 orthogonal to the false lifts in the kernel of the descent (`IsTestForm`). Then the inner product of
 their projections to the line has norm under `ι` at most `exp β` times the `ℓ`-part of the class
 number of `U(1)` at that level. -/
-lemma norm_inner_starProjection_le {ℓ : ℕ} [Fact ℓ.Prime]
-    {ι : ℂ ≃+* PadicAlgCl ℓ} {β : ℝ}
-    (h_denom : DenominatorLe ι Y.descentPair
-      (tupleIdem Unit fun _ : Y.descentPair.ChosenIndex ↦ Polynomial.X - 1) (ℂ ∙ Y.trivialLift) β)
-    (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
-    {Ξ Ξ' : Y.descentPair.FormV} (hΞ : Y.descentPair.IsTestForm ℓ Ξ)
-      (hΞ' : Y.descentPair.IsTestForm ℓ Ξ') :
+lemma norm_inner_starProjection_le :
     ‖ι (inner ℂ ((ℂ ∙ Y.trivialLift).starProjection Ξ) ((ℂ ∙ Y.trivialLift).starProjection Ξ'))‖ ≤
       exp (β + padicValNat ℓ (Nat.card (StdClasses Y.chosenLevel)) * log ℓ) := by
   set N : ℕ := Nat.card (StdClasses Y.chosenLevel)

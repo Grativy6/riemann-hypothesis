@@ -125,6 +125,22 @@ private lemma LineBundle.IsProjEmbedding.isFinite_of_picClass_eq_zero {X Y : Sch
   -- A closed immersion followed by the structure map of affine space is affine.
   infer_instance
 
+/-- If `M` embeds `A` projectively over `f : A ⟶ B` and its Picard class pulls back from `B`, then
+any base change of `f` to the spectrum of a local ring `R` is finite: on the pullback `X`, the
+pulled-back bundle is trivial and still embeds `X` projectively over `Spec R`. -/
+private lemma isFinite_of_isPullback_of_pull_picClass {A B X : Scheme} {R : CommRingCat}
+    [IsLocalRing R] {ι : Type} {c : Pic B} {M : LineBundle A ι} {f : A ⟶ B}
+    (hM : M.IsProjEmbedding f) (hf : Pic.pull f c = M.picClass)
+    {p : X ⟶ A} {s : X ⟶ Spec R} {q : Spec R ⟶ B} (h_pb : IsPullback p s f q) :
+    IsFinite s := by
+  -- The pullback `M.pull p` embeds `X` projectively over `Spec R`.
+  have h_emb : (M.pull p).IsProjEmbedding s := hM.of_isPullback h_pb
+  -- The class of `M.pull p` is pulled back from `Spec R`, whose Picard group is trivial, so it
+  -- vanishes.
+  have h_class : (M.pull p).picClass = 0 := by
+    simpa [c.pull_comp, eq_zero_of_isLocalRing, hf] using congrArg (fun g ↦ Pic.pull g c) h_pb.w
+  exact h_emb.isFinite_of_picClass_eq_zero h_class
+
 /-- Let N be a linear system separating the points of A, proper over S, and let B be separated
 over S. An S-morphism f : A → B with f^*c = m[N] for some c in Pic B and m ≠ 0 is locally
 quasi-finite. -/
@@ -136,26 +152,14 @@ lemma Variety.locallyQuasiFinite_of_pull_picClass [IsSeparated B.hom] {ι : Type
   -- global functions. They embed `X` as a closed subscheme of affine space, so `X` is affine.
   have hN_pow : (N.pow m).IsProjEmbedding A.hom := hN.pow hm
   have hA_proper : IsProper A.hom := hN.isProper
-  have hf_proper : IsProper f.left := by
-    have h_comp : IsProper (f.left ≫ B.hom) := by rwa [f.w]
-    exact IsProper.of_comp f.left B.hom
+  have hf_proper : IsProper f.left := inferInstance
   -- Since `B` is separated over `S`, `N.pow m` is also a projective embedding over `B`.
   have hN_pow_f : (N.pow m).IsProjEmbedding f.left :=
     ⟨hN_pow.isLinearSystem, hf_proper, fun ha hb h_coord h_base ↦
       hN_pow.eq_of_transition_eq ha hb h_coord (by rw [← f.w, reassoc_of% h_base])⟩
   refine locallyQuasiFinite_iff_isFinite_fiber.mpr fun b ↦ ?_
-  suffices h_fibre_finite : ∀ {X : Scheme} {p : X ⟶ A.left} {s : X ⟶ Spec (B.left.residueField b)},
-      IsPullback p s f.left (B.left.fromSpecResidueField b) → IsFinite s from
-    h_fibre_finite (IsPullback.of_hasPullback f.left (B.left.fromSpecResidueField b))
-  intro X p s h_fibre
-  -- The pullback `(N.pow m).pull p` embeds the fiber `X` projectively over the residue field.
-  have h_fibre_emb : ((N.pow m).pull p).IsProjEmbedding s := hN_pow_f.of_isPullback h_fibre
-  -- The class of `N.pow m` on `X` comes from the spectrum of a field, so it vanishes.
-  have h_class : ((N.pow m).pull p).picClass = 0 := by
-    simpa [c.pull_comp, ← picClass_pow, eq_zero_of_isLocalRing, hf] using
-      congrArg (fun g ↦ Pic.pull g c) h_fibre.w
-  -- The trivial projective embedding `(N.pow m).pull p` over `s` makes the fiber finite.
-  exact h_fibre_emb.isFinite_of_picClass_eq_zero h_class
+  exact isFinite_of_isPullback_of_pull_picClass hN_pow_f (by simpa [picClass_pow] using hf)
+    (IsPullback.of_hasPullback f.left (B.left.fromSpecResidueField b))
 
 variable [AddObj A]
   {c : Pic A.left} {S' : Scheme} (b : S' ⟶ S)
@@ -219,10 +223,6 @@ lemma pairing_comm : c.pairing x y = c.pairing y x := by grind [pairing]
 lemma pairing_comp [AddObj B] (f : B ⟶ A) [IsAdditive f] (x y : T ⟶ B) :
     (c.pull f.left).pairing x y = c.pairing (x ≫ f) (y ≫ f) := by
   simp [pairing, Pic.atPoint, ← c.pull_comp, ← comp_left, add_comp]
-
-/-- The product over `S` of two proper schemes over `S` is proper over `S`. -/
-instance [IsProper A.hom] [IsProper B.hom] : IsProper (A ⊗ B).hom := by
-  simpa using (inferInstance : IsProper (Limits.pullback.fst A.hom B.hom ≫ A.hom))
 
 /-- The base change of an abelian scheme along `b : S' → S` is an abelian scheme over `S'`. -/
 noncomputable instance [i : IsAbelianScheme B] : IsAbelianScheme (pullback b B) :=
@@ -307,13 +307,18 @@ variable {k : Type} [Field k]
   {A A₁ A' B B' : Over S} [AddObj A'] [AddObj B] [AddObj B']
   {p : A'.left ⟶ A₀.left} {q : S ⟶ Spec (CommRingCat.of k)}
 
+section PullbackFrame
+
+variable (hp : IsPullback p A'.hom A₀.hom q) {f : A ⟶ A₁} {ι : Type}
+  {L : LineBundle (A₁ ⊗ A').left ι} {u : ι → PointFn (A ⊗ A').left}
+  (hu : (L.pull (f ▷ A').left).IsFrame u)
+include hp hu
+
 /-- Let A' be the base change of an integral abelian variety over a field (`hp`), and let `u` be a
 frame of the pull-back of `L` along `f × 1`. For points `x`, `y` of `A` with `f x = f y`, the
 values of `u` at `(x, a)` and `(y, a)` differ by a factor that does not depend on `a`. -/
-lemma New.Variety.exists_apply_lift_eq_mul_of_isFrame (hp : IsPullback p A'.hom A₀.hom q)
-    {f : A ⟶ A₁} {ι : Type} {L : LineBundle (A₁ ⊗ A').left ι} {u : ι → PointFn (A ⊗ A').left}
-    (hu : (L.pull (f ▷ A').left).IsFrame u) {R : CommRingCat} {s : Spec R ⟶ S} {x y : Over.mk s ⟶ A}
-    (hxy : x ≫ f = y ≫ f) :
+lemma New.Variety.exists_apply_lift_eq_mul_of_isFrame {R : CommRingCat} {s : Spec R ⟶ S}
+    {x y : Over.mk s ⟶ A} (hxy : x ≫ f = y ≫ f) :
     ∃ r : R, ∀ (j : ι) (a : Over.mk s ⟶ A'), LandsIn (lift (y ≫ f) a).left (L.opens j) →
       u j R (lift x a).left = r * u j R (lift y a).left := by
   -- The frames pulled back along `x × 1` and `y × 1` differ by a global function `r` on the base
@@ -348,9 +353,7 @@ For two `Spec R`-points `t` and `t'` of `A ⊗ A'` with the same image under `f 
 image lands in `L.opens i` and its image under `A₁ ◁ 0` lands in `L.opens j`, then
 `u i R t * Ring.inverse (u j R (t ≫ (A ◁ 0).left))` equals
 `u i R t' * Ring.inverse (u j R (t' ≫ (A ◁ 0).left))`. -/
-private lemma New.Variety.mul_inverse_zero_section_eq_of_isFrame
-    (hp : IsPullback p A'.hom A₀.hom q) {f : A ⟶ A₁} {ι : Type} {L : LineBundle (A₁ ⊗ A').left ι}
-    {u : ι → PointFn (A ⊗ A').left} (hu : (L.pull (f ▷ A').left).IsFrame u) {i j : ι}
+private lemma New.Variety.mul_inverse_zero_section_eq_of_isFrame {i j : ι}
     {R : CommRingCat} {t t' : Spec R ⟶ (A ⊗ A').left}
     (same_image : t ≫ (f ▷ A').left = t' ≫ (f ▷ A').left)
     (h₁ : LandsIn (t ≫ (f ▷ A').left) (L.opens i))
@@ -376,6 +379,8 @@ private lemma New.Variety.mul_inverse_zero_section_eq_of_isFrame
   rw [h_zero, h_zero, ratio i z h₁, ratio j 0 h₂, Ring.mul_inverse_rev]
   linear_combination (u i R (lift y z).left * Ring.inverse (u j R (lift y 0).left)) *
     Ring.mul_inverse_cancel r hr_unit
+
+end PullbackFrame
 
 /-- Let A' be the base change along q : S → Spec k of an integral abelian variety A₀ over a field k
 (`hp`), and let f : A → A₁ be flat, surjective and quasi-compact over S. A class in Pic(A₁ × A')

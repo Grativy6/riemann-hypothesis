@@ -54,17 +54,6 @@ variable {G H V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (μ : Measure G) [IsHaarMeasure μ]
   (ν : Measure H) [IsHaarMeasure ν]
 
-private lemma identDistrib_cutoffMeasure_quotMeasure {G Y : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
-    [MeasurableSpace G] [BorelSpace G] [MeasurableSpace Y]
-    {Γ : Subgroup G} [DiscreteTopology Γ] {μ : Measure G} [SFinite μ]
-    [SMulInvariantMeasure Γ G μ] {F : G → Y} (hF : Measurable F) (hF_inv : Γ.FixesLeft F) :
-    IdentDistrib F F (Γ.cutoffMeasure μ) (Γ.quotMeasure μ) := by
-  have : Countable Γ := countable_of_Lindelof_of_discrete
-  have hβ := New.isCutoff_chosenCutoff (count : Measure Γ) (X := G)
-  exact MeasureTheory.IsOrbitCutoff.identDistrib_cutoffMeasure ⟨hβ.1, hβ.2⟩ hF fun γ g ↦
-    hF_inv γ γ.property g
-
 /-- Let `π : H → G` be a continuous surjective homomorphism with `π Λ ≤ Γ` (both discrete), and let
 `μ` and `ν` be Haar measures on `G` and `H` that are also right invariant. There is a real `c` such
 that, for all measurable left `Γ`-invariant `F`, the integral of `F ∘ π` over `Λ \ H` is `c` times
@@ -107,7 +96,7 @@ lemma New.integral_quotMeasure_stages [T2Space H] {Z : Type*} [MeasurableSpace Z
   have h_dist :
       IdentDistrib F (fun p : Z × H ↦ F (i p.2 * T p.1)) (Γ.quotMeasure μ)
         (m.prod (Λ.quotMeasure ν)) :=
-    identDistrib_orbitMeasure_of_unfold (measurePreserving_count e.toEquiv) h_unfold hF
+    identDistrib_orbitMeasure_of_unfold e.toEquiv.measurePreserving_count h_unfold hF
       hT.measurable fun γ ↦ hF_inv γ γ.property
   have h_int := h_dist.integrable_snd hF_int
   exact ⟨h_int.integral_prod_left, h_dist.integral_eq.trans (integral_prod _ h_int)⟩
@@ -121,14 +110,21 @@ noncomputable def New.cosetMeasure (i : H →* G) : Measure G :=
 
 variable [ν.IsMulRightInvariant]
 
+/-- For a closed embedding `i : H →* G`, the left translation action `compHom G i` preserves `μ`,
+is proper, and admits a cutoff function for `ν`. -/
+private lemma New.cosetMeasure_action_props {i : H →* G} (hi : IsClosedEmbedding i) :
+    letI : MulAction H G := compHom G i
+    SMulInvariantMeasure H G μ ∧ ProperSMul H G ∧ HasCutoff ν G := by
+  let : MulAction H G := compHom G i
+  have : ProperSMul H G := properSMul_of_isClosedEmbedding i hi fun _ _ ↦ rfl
+  exact ⟨⟨by simp [compHom_smul_def]⟩, this, hasCutoff_of_proper⟩
+
 /-- For a closed embedding, the coset measure is s-finite and unfolds to Haar measure. -/
 private lemma New.cosetMeasure_unfold {i : H →* G} (hi : IsClosedEmbedding i) :
     SFinite (cosetMeasure μ ν i) ∧ MeasurePreserving (fun p : G × H ↦ i p.2 * p.1)
       ((cosetMeasure μ ν i).prod ν) μ := by
   let : MulAction H G := compHom G i
-  have : SMulInvariantMeasure H G μ := ⟨by simp [compHom_smul_def]⟩
-  have : ProperSMul H G := properSMul_of_isClosedEmbedding i hi fun _ _ ↦ rfl
-  have : HasCutoff ν G := hasCutoff_of_proper
+  obtain ⟨_, _, _⟩ := cosetMeasure_action_props μ ν hi
   exact ⟨inferInstanceAs (SFinite (orbitMeasure ν μ)), measurePreserving_orbitMeasure⟩
 
 /-- Integration in stages. Let `i : H → G` be a closed embedding, `Λ` a discrete subgroup of the
@@ -146,26 +142,31 @@ lemma New.integral_quotMeasure_eq_integral_cosetMeasure [T2Space H] {i : H →* 
   exact integral_quotMeasure_stages Λ ν (T := fun g : G ↦ g) hi.injective h_unfold (hΓ := rfl) hF
     hF_inv hF_int
 
+namespace New
+
+section ZeroIntegral
+
+variable {i : H →* G} (hi : IsClosedEmbedding i)
+
+include hi
+
 /-- Let `i : H → G` be a closed embedding of a unimodular group and `ρ ≥ 0` a function on `G`,
 invariant under left translation by `i(H)`, integrable and with integral zero for the quotient
 measure `New.cosetMeasure` on `i(H) \ G`. Then `ρ` vanishes on a dense set. -/
-lemma New.dense_eq_zero_of_integral_cosetMeasure_eq_zero {i : H →* G}
-    (hi : IsClosedEmbedding i) {ρ : G → ℝ} (hρ_nonneg : 0 ≤ ρ)
+lemma dense_eq_zero_of_integral_cosetMeasure_eq_zero {ρ : G → ℝ} (hρ_nonneg : 0 ≤ ρ)
     (hρ_inv : ∀ (a : H) (g : G), ρ (i a * g) = ρ g) (hρ_int : Integrable ρ (cosetMeasure μ ν i))
     (h_zero : ∫ g : G, ρ g ∂cosetMeasure μ ν i = 0) : Dense {g : G | ρ g = 0} := by
   let : MulAction H G := compHom G i
-  have : SMulInvariantMeasure H G μ := ⟨by simp [compHom_smul_def]⟩
-  have : ProperSMul H G := properSMul_of_isClosedEmbedding i hi fun _ _ ↦ rfl
-  have : HasCutoff ν G := hasCutoff_of_proper
+  obtain ⟨_, _, _⟩ := cosetMeasure_action_props μ ν hi
   exact dense_eq_zero_of_integral_orbitMeasure_eq_zero hρ_nonneg hρ_inv hρ_int h_zero
 
 /-- Let `i : H → G` be a closed embedding of a unimodular group and `ρ ≥ 0` a continuous function
 on `G`, invariant under left translation by `i(H)` and integrable for the quotient measure
 `New.cosetMeasure` on `i(H) \ G`. If its integral is zero, then `ρ = 0`. -/
-lemma New.eq_zero_of_integral_cosetMeasure_eq_zero {i : H →* G}
-    (hi : IsClosedEmbedding i) {ρ : G → ℝ} (hρ_cont : Continuous ρ) (hρ_nonneg : 0 ≤ ρ)
-    (hρ_inv : ∀ (a : H) (g : G), ρ (i a * g) = ρ g) (hρ_int : Integrable ρ (cosetMeasure μ ν i))
-    (h_zero : ∫ g : G, ρ g ∂cosetMeasure μ ν i = 0) : ρ = 0 :=
+lemma eq_zero_of_integral_cosetMeasure_eq_zero {ρ : G → ℝ} (hρ_cont : Continuous ρ)
+    (hρ_nonneg : 0 ≤ ρ) (hρ_inv : ∀ (a : H) (g : G), ρ (i a * g) = ρ g)
+    (hρ_int : Integrable ρ (cosetMeasure μ ν i)) (h_zero : ∫ g : G, ρ g ∂cosetMeasure μ ν i = 0) :
+    ρ = 0 :=
   hρ_cont.ext_on (dense_eq_zero_of_integral_cosetMeasure_eq_zero μ ν hi hρ_nonneg hρ_inv hρ_int
     h_zero) continuous_zero fun _ hg ↦ hg
 
@@ -173,12 +174,16 @@ lemma New.eq_zero_of_integral_cosetMeasure_eq_zero {i : H →* G}
 left translation by `i(H)`, with nonnegative real part, integrable and with integral zero for the
 quotient measure `New.cosetMeasure` on `i(H) \ G`. Then the real part of `ρ` vanishes on a dense
 set. -/
-lemma New.dense_re_eq_zero_of_integral_cosetMeasure_eq_zero {i : H →* G}
-    (hi : IsClosedEmbedding i) {ρ : G → ℂ} (hρ_nonneg : ∀ g : G, 0 ≤ (ρ g).re)
-    (hρ_inv : ∀ (a : H) (g : G), ρ (i a * g) = ρ g) (hρ_int : Integrable ρ (cosetMeasure μ ν i))
-    (h_zero : ∫ g : G, ρ g ∂cosetMeasure μ ν i = 0) : Dense {g : G | (ρ g).re = 0} :=
+lemma dense_re_eq_zero_of_integral_cosetMeasure_eq_zero {ρ : G → ℂ}
+    (hρ_nonneg : ∀ g : G, 0 ≤ (ρ g).re) (hρ_inv : ∀ (a : H) (g : G), ρ (i a * g) = ρ g)
+    (hρ_int : Integrable ρ (cosetMeasure μ ν i)) (h_zero : ∫ g : G, ρ g ∂cosetMeasure μ ν i = 0) :
+    Dense {g : G | (ρ g).re = 0} :=
   dense_eq_zero_of_integral_cosetMeasure_eq_zero μ ν hi (ρ := fun g ↦ (ρ g).re) hρ_nonneg
     (fun a g ↦ by rw [hρ_inv]) hρ_int.re ((integral_re hρ_int).trans (congrArg Complex.re h_zero))
+
+end ZeroIntegral
+
+end New
 
 variable [T2Space H] {L : Type*} [Group L] [TopologicalSpace L] [MeasurableSpace L]
   (κ : Measure L) [κ.IsMulRightInvariant]

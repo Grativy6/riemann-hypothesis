@@ -60,6 +60,8 @@ See `Lib.PadicHodge.BlochKato` and `Lib.ClassField.Places.LocalFields` for sourc
 
 noncomputable section
 
+open TauCeti.OneSidedBound (l₀ towerDeg)
+
 namespace New.Selmer
 
 /-!
@@ -122,11 +124,11 @@ lemma lt_natAbs_of_abs_add_liftWeight_le {D : Data P} {j B : ℕ} {σ : D.E →+
 
 /-- The crystalline loss of three natural numbers h, b, l: the l-adic valuation of the product of
 (2b)! and P^(h³), where P is the product of the natural numbers k with
-max(b − 30h³, 0) < k ≤ b + 30h³. -/
+max(b − 5h³, 0) < k ≤ b + 5h³. -/
 @[irreducible]
 def crystallineLoss (h b l : ℕ) : ℕ :=
   padicValNat l
-    ((2 * b).factorial * (∏ k ∈ Finset.Ioc (b - 30 * h ^ 3) (b + 30 * h ^ 3), k) ^ h ^ 3)
+    ((2 * b).factorial * (∏ k ∈ Finset.Ioc (b - 5 * h ^ 3) (b + 5 * h ^ 3), k) ^ h ^ 3)
 
 /-- The unit at `l` of the bound on the loss of a lift, for the data `D`:
 `10⁶ (m/k) (natB v_l(M) + crystallineLoss halfGap natB l)`, where `v_l` is the `l`-adic valuation
@@ -193,6 +195,38 @@ lemma map_zeta_eq_zpow_cmSign (σ : D.E →+* ℂ) :
     rw [← hσ]
     simp [cmSign, ← RCLike.star_def, ← map_star_complex]
 
+/-- If `z` is a primitive `q`-th root of unity in a field, `m ∣ q` is coprime to `d`,
+`u ^ d = (z ^ d) ^ r`, and `u ^ s = (z ^ s') ^ k` for signs `s, s' : ℤˣ`, then
+`k ≡ s * s' * r (mod m)`. -/
+private lemma natCast_eq_units_mul_of_isPrimitiveRoot {K : Type*} [Field K] {z u : K}
+    {q m d r k : ℕ} [NeZero q] {s s' : ℤˣ} (hz : IsPrimitiveRoot z q) (hm : m ∣ q)
+    (h_coprime : d.Coprime m) (h_act : u ^ d = (z ^ d) ^ r)
+    (h_eq : u ^ s.val = (z ^ s'.val) ^ k) :
+    (k : ZMod m) = (s * s' : ℤ) * r := by
+  -- raise to the power `d`, where `h_act` applies
+  have h_pow : z ^ ((r : ℤ) * s * d) = z ^ ((s' : ℤ) * k * d) :=
+    calc
+      z ^ ((r : ℤ) * s * d) = ((z ^ d) ^ r) ^ s.val := by
+        simp only [← zpow_natCast, ← zpow_mul, mul_rotate (d : ℤ)]
+      _ = (u ^ s.val) ^ d := by
+        rw [← h_act, ← zpow_natCast, ← zpow_natCast, zpow_comm]
+      _ = z ^ ((s' : ℤ) * k * d) := by
+        simp only [h_eq, ← zpow_natCast, ← zpow_mul]
+  have h_dvd : (q : ℤ) ∣ (r * s - s' * k) * d := by
+    have z_ne : z ≠ 0 := hz.ne_zero (NeZero.ne _)
+    rw [← hz.zpow_eq_one_iff_dvd, sub_mul, zpow_sub₀ z_ne, h_pow,
+      div_self (zpow_ne_zero _ z_ne)]
+  -- modulo `m` the factor `d` cancels
+  have h_dvd_sub : (m : ℤ) ∣ r * s - s' * k :=
+    h_coprime.symm.cast.dvd_of_dvd_mul_right (mod_cast hm.natCast.trans h_dvd)
+  have h_mod : ((s' : ℤ) * k : ZMod m) = r * (s : ℤ) :=
+    mod_cast (intCast_eq_intCast_iff_dvd_sub (s' * k) (r * s) m).2 h_dvd_sub
+  -- multiply by the sign `s'`, whose square is `1`
+  calc
+    (k : ZMod m) = (s' : ℤ) * ((s' : ℤ) * k) := by
+      simp [← mul_assoc, ← Int.cast_mul]
+    _ = (s * s' : ℤ) * r := by simp [h_mod, mul_comm, mul_left_comm, mul_assoc]
+
 variable [PadicIso ℓ]
 
 /-- Let `P` be the parameters of the data `D`, `ζ = P.ζ D.towerExp` the root of unity of order `q₁`
@@ -227,29 +261,9 @@ lemma placeClass_eq_cmSign_mul_pow (e : D.E →+* PadicAlgCl ℓ) (g g' : Gp ℓ
   -- carry the equation over to `PadicAlgCl ℓ` by `ιℓ`, then apply `g'`
   have h_padic : (g' * g⁻¹) z ^ s.val = (z ^ s'.val) ^ k := by
     simpa [complexEmbeddingOf] using congrArg (fun w : ℂ ↦ g' (ιℓ w)) h_places
-  -- raise to the power `ℓ ^ a`, where `h_act` applies
-  have h_pow : z ^ ((ℓ : ℤ) ^ n * s * ℓ ^ a) = z ^ ((s' : ℤ) * k * ℓ ^ a) :=
-    calc
-      z ^ ((ℓ : ℤ) ^ n * s * ℓ ^ a) = ((z ^ ℓ ^ a) ^ ℓ ^ n) ^ s.val := by
-        simp only [← zpow_natCast, ← zpow_mul, Nat.cast_pow, mul_rotate ((ℓ : ℤ) ^ a)]
-      _ = ((g' * g⁻¹) z ^ s.val) ^ ℓ ^ a := by
-        rw [← h_act, map_pow, ← zpow_natCast, ← zpow_natCast, zpow_comm]
-      _ = z ^ ((s' : ℤ) * k * ℓ ^ a) := by
-        simp only [h_padic, ← zpow_natCast, ← zpow_mul, Nat.cast_pow]
-  have h_dvd : (P.q₁ D.towerExp : ℤ) ∣ (ℓ ^ n * s - s' * k) * ℓ ^ a := by
-    have z_ne : z ≠ 0 := z_prim.ne_zero (NeZero.ne _)
-    rw [← z_prim.zpow_eq_one_iff_dvd, sub_mul, zpow_sub₀ z_ne, h_pow,
-      div_self (zpow_ne_zero _ z_ne)]
-  -- modulo `m` the factor `ℓ ^ a` cancels
-  have h_dvd_sub : (m : ℤ) ∣ ℓ ^ n * s - s' * k :=
-    h_coprime.symm.cast.dvd_of_dvd_mul_right (mod_cast hm.natCast.trans h_dvd)
-  have h_mod : ((s' : ℤ) * k : ZMod m) = ℓ ^ n * (s : ℤ) :=
-    mod_cast (intCast_eq_intCast_iff_dvd_sub (s' * k) (ℓ ^ n * s) m).2 h_dvd_sub
-  -- multiply by the sign `s'`, whose square is `1`
-  calc
-    (P.placeClass hm y).val = (s' : ℤ) * ((s' : ℤ) * k) := by
-      simp [k, placeClass, unitsMap, ← mul_assoc, ← Int.cast_mul]
-    _ = (s * s' : ℤ) * ℓ ^ n := by simp [h_mod, mul_comm, mul_left_comm, mul_assoc]
+  have h_mod := natCast_eq_units_mul_of_isPrimitiveRoot z_prim hm h_coprime
+    (by rwa [← map_pow]) h_padic
+  simpa [k, placeClass, unitsMap, Nat.cast_pow] using h_mod
 
 /-- Spacing of the b-places `D.bPlaces`, the sparse set of infinite places of `E` of weight `b` in
 the data `D`. Let `e : E → ℚ̄_ℓ` for a prime `ℓ ≤ D.k * D.t = (D.r + 1 - D.m) * (5 * D.r)`, and let
@@ -319,6 +333,33 @@ private lemma cmSign_ne_neg_of_dvd_q₁ {e : D.E →+* PadicAlgCl ℓ} {g g' : G
   have one_le : 1 ≤ ‖x‖ := by simpa [norm_eq] using dist_triangle_max 1 (1 - x) 0
   exact (one_le_mul_of_one_le_of_one_le one_le one_le).not_gt norm_mul_lt
 
+/-- If `ℓ = P.d` does not divide `D.q₁`, then for `e : D.E → ℚ̄_ℓ` and `g`, `g'` in `Gp ℓ` whose
+complex embeddings lie over b-places, `complexEmbeddingOf e g` and `complexEmbeddingOf e g'` do
+not have opposite signs `cmSign`: otherwise the ratio of their places would be both `1` and
+`-d ^ n` modulo `q₀`. -/
+private lemma cmSign_ne_neg_of_eq_d {e : D.E →+* PadicAlgCl ℓ} {g g' : Gp ℓ}
+    (h_mem : NumberField.InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces)
+    (h_mem' : NumberField.InfinitePlace.mk (complexEmbeddingOf e g') ∈ D.bPlaces)
+    (hℓ_q₁ : ¬ℓ ∣ D.q₁) (ℓ_eq : ℓ = P.d) :
+    cmSign (complexEmbeddingOf e g) ≠ -cmSign (complexEmbeddingOf e g') := by
+  intro h_neg
+  -- `g' * g⁻¹` acts on `P.ζ` as some power `d ^ n`, so the ratio of the two places is
+  -- both `-d ^ n` and `1` modulo `q₀` (b-places have class `-1`); but no power of `d` is `-1`.
+  have hζ_pow : (e (P.ζ D.towerExp) ^ ℓ ^ 0) ^ D.q₁ = 1 := by
+    simp [← map_pow, isPrimitiveRoot_zeta.pow_eq_one]
+  obtain ⟨n, hn⟩ : ∃ n : ℕ,
+      (g' * g⁻¹) (e (P.ζ D.towerExp) ^ ℓ ^ 0) = (e (P.ζ D.towerExp) ^ ℓ ^ 0) ^ ℓ ^ n :=
+    exists_apply_eq_pow hℓ_q₁ hζ_pow (g' * g⁻¹)
+  let τ : P.Φ D.towerExp := NumberField.InfinitePlace.mk (complexEmbeddingOf e g)
+  let τ' : P.Φ D.towerExp := NumberField.InfinitePlace.mk (complexEmbeddingOf e g')
+  have hq₀_dvd : P.q₀ ∣ P.q₁ D.towerExp := P.q₀.dvd_mul_right (towerDeg D.towerExp)
+  have h_ratio : (P.placeClass hq₀_dvd (τ / τ')).val =
+      (cmSign (complexEmbeddingOf e g) * cmSign (complexEmbeddingOf e g') : ℤ) * ℓ ^ n :=
+    placeClass_eq_cmSign_mul_pow e g g' 0 n hn P.q₀ hq₀_dvd (by simp) (mul_div_cancel τ' τ)
+  have h_one : (1 : ZMod P.q₀) = -P.d ^ n := by
+    simpa [τ, τ', D.placeClass_of_mem_bPlaces, h_mem, h_mem', h_neg, ℓ_eq] using h_ratio
+  exact P.d_pow_ne_neg_one n (by rw [h_one, neg_neg])
+
 /-- Let the prime `ℓ` divide `D.cyclotomicConductor = q₁ d`, let `e : E → ℚ̄_ℓ`, and let `g`, `g'`
 be in `Gp ℓ = Gal(ℚ̄_ℓ/ℚ_ℓ)`. Suppose the complex embeddings
 `complexEmbeddingOf e g = ι⁻¹ ∘ g⁻¹ ∘ e` and `ι⁻¹ ∘ g'⁻¹ ∘ e`, for the fixed `ι : ℂ ≃ ℚ̄_ℓ`, both
@@ -330,31 +371,16 @@ lemma cmSign_eq_of_mem_bPlaces {e : D.E →+* PadicAlgCl ℓ} {g g' : Gp ℓ}
     (h_mem' : NumberField.InfinitePlace.mk (complexEmbeddingOf e g') ∈ D.bPlaces)
     (hℓ_cond : ℓ ∣ D.cyclotomicConductor) :
     cmSign (complexEmbeddingOf e g) = cmSign (complexEmbeddingOf e g') := by
-  -- Suppose the signs are opposite; the case `ℓ ∣ q₁` is `cmSign_ne_neg_of_dvd_q₁`, and
-  -- otherwise `ℓ = d`.
+  -- Suppose the signs are opposite; either `ℓ ∣ q₁` (`cmSign_ne_neg_of_dvd_q₁`) or `ℓ = d`
+  -- (`cmSign_ne_neg_of_eq_d`).
   by_contra h_ne
   have h_neg : cmSign (complexEmbeddingOf e g) = -cmSign (complexEmbeddingOf e g') :=
     units_ne_iff_eq_neg.1 h_ne
   by_cases hℓ_q₁ : ℓ ∣ D.q₁
   · exact cmSign_ne_neg_of_dvd_q₁ hℓ_q₁ h_neg
-  · -- `ℓ = d`: `g' * g⁻¹` acts on `P.ζ` as some power `d ^ n`, so the ratio of the two places is
-    -- both `-d ^ n` and `1` modulo `q₀` (b-places have class `-1`); but no power of `d` is `-1`.
-    have ℓ_eq : ℓ = P.d :=
+  · have ℓ_eq : ℓ = P.d :=
       (Nat.prime_dvd_prime_iff_eq out out).1 ((hp.out.dvd_mul.1 hℓ_cond).resolve_left hℓ_q₁)
-    have hζ_pow : (e (P.ζ D.towerExp) ^ ℓ ^ 0) ^ D.q₁ = 1 := by
-      simp [← map_pow, isPrimitiveRoot_zeta.pow_eq_one]
-    obtain ⟨n, hn⟩ : ∃ n : ℕ,
-        (g' * g⁻¹) (e (P.ζ D.towerExp) ^ ℓ ^ 0) = (e (P.ζ D.towerExp) ^ ℓ ^ 0) ^ ℓ ^ n :=
-      exists_apply_eq_pow hℓ_q₁ hζ_pow (g' * g⁻¹)
-    let τ : P.Φ D.towerExp := NumberField.InfinitePlace.mk (complexEmbeddingOf e g)
-    let τ' : P.Φ D.towerExp := NumberField.InfinitePlace.mk (complexEmbeddingOf e g')
-    have hq₀_dvd : P.q₀ ∣ P.q₁ D.towerExp := P.q₀.dvd_mul_right (towerDeg D.towerExp)
-    have h_ratio : (P.placeClass hq₀_dvd (τ / τ')).val =
-        (cmSign (complexEmbeddingOf e g) * cmSign (complexEmbeddingOf e g') : ℤ) * ℓ ^ n :=
-      placeClass_eq_cmSign_mul_pow e g g' 0 n hn P.q₀ hq₀_dvd (by simp) (mul_div_cancel τ' τ)
-    have h_one : (1 : ZMod P.q₀) = -P.d ^ n := by
-      simpa [τ, τ', D.placeClass_of_mem_bPlaces, h_mem, h_mem', h_neg, ℓ_eq] using h_ratio
-    exact P.d_pow_ne_neg_one n (by rw [h_one, neg_neg])
+    exact cmSign_ne_neg_of_eq_d h_mem h_mem' hℓ_q₁ ℓ_eq h_neg
 
 end BPlaceSpacing
 
@@ -576,10 +602,12 @@ lemma tateTwist_smul [CMFieldWithRoot5040 E] {O : CoeffRing ℓ} {A : ClosurePla
 
 variable [PadicIso ℓ]
 
+namespace IsCompletionGroup
+
 /-- Let `j : Γ → Gp ℓ` be an open embedding whose image is the group of elements that fix `e E`
 pointwise (`IsCompletionGroup e j`). Then `g` and `g'` give the same complex embedding
 `ι⁻¹ ∘ g⁻¹ ∘ e` if and only if `g * g'⁻¹` is in the image of `j`. -/
-lemma IsCompletionGroup.complexEmbeddingOf_eq_iff (hj : IsCompletionGroup e j) {g g' : Gp ℓ} :
+lemma complexEmbeddingOf_eq_iff (hj : IsCompletionGroup e j) {g g' : Gp ℓ} :
     complexEmbeddingOf e g = complexEmbeddingOf e g' ↔ g * g'⁻¹ ∈ j.range := by
   have h_range : ∀ g : Gp ℓ, g ∈ j.range ↔ ∀ x : E, g (e x) = e x := hj.2
   -- the left side says that `g⁻¹` and `g'⁻¹` agree on `e E`, the right that `g * g'⁻¹` fixes it
@@ -587,7 +615,7 @@ lemma IsCompletionGroup.complexEmbeddingOf_eq_iff (hj : IsCompletionGroup e j) {
 
 /-- Inversion identifies the left cosets of a completion group with the complex embeddings
 at its place. The coset of `g` corresponds to `complexEmbeddingOf e g⁻¹`. -/
-noncomputable def IsCompletionGroup.cosetEquivEmbeddings (hj : IsCompletionGroup e j) :
+noncomputable def cosetEquivEmbeddings (hj : IsCompletionGroup e j) :
     Gp ℓ ⧸ j.range ≃ range (complexEmbeddingOf e) := by
   -- Two elements give the same embedding iff their inverses lie in one coset of `j.range`.
   have h_left (g g' : Gp ℓ) : leftRel j.range g g' ↔ ker (complexEmbeddingOf e) g⁻¹ g'⁻¹ := by
@@ -596,7 +624,7 @@ noncomputable def IsCompletionGroup.cosetEquivEmbeddings (hj : IsCompletionGroup
   exact (Quotient.congr (Equiv.inv (Gp ℓ)) h_left).trans (quotientKerEquivRange _)
 
 /-- Translating a coset by `g` right-multiplies its inverse representative by `g⁻¹`. -/
-lemma IsCompletionGroup.cosetEquivEmbeddings_smul (hj : IsCompletionGroup e j)
+lemma cosetEquivEmbeddings_smul (hj : IsCompletionGroup e j)
     (g : Gp ℓ) (q : Gp ℓ ⧸ j.range) :
     (hj.cosetEquivEmbeddings (g • q) : E →+* ℂ) = complexEmbeddingOf e (q.out⁻¹ * g⁻¹) := by
   conv_lhs => rw [← q.out_eq]
@@ -606,18 +634,20 @@ lemma IsCompletionGroup.cosetEquivEmbeddings_smul (hj : IsCompletionGroup e j)
 /-- Let `j : Γ → Gp ℓ` be an open embedding whose image is the group of elements that fix `e E`
 pointwise. The index of this image is the number of distinct complex embeddings
 `complexEmbeddingOf e g = ι⁻¹ ∘ g⁻¹ ∘ e`, for `g` in `Gp ℓ`. -/
-lemma IsCompletionGroup.index_eq_card_range (hj : IsCompletionGroup e j) :
+lemma index_eq_card_range (hj : IsCompletionGroup e j) :
     j.range.index = Nat.card (range (complexEmbeddingOf e)) :=
   Nat.card_congr hj.cosetEquivEmbeddings
 
 /-- The index of a completion group is at most the degree of the number field, since its orbit
 is a subset of the complex embeddings. -/
-lemma IsCompletionGroup.index_le_finrank [NumberField E] (hj : IsCompletionGroup e j) :
+lemma index_le_finrank [NumberField E] (hj : IsCompletionGroup e j) :
     j.range.index ≤ Module.finrank ℚ E := by
   rw [hj.index_eq_card_range]
   calc
     _ ≤ Nat.card (E →+* ℂ) := Finite.card_subtype_le _
     _ = _ := by simp [NumberField.Embeddings.card]
+
+end IsCompletionGroup
 
 /-- Let `E` be an embedded number field, and `ι : ℂ ≃ ℚ̄_ℓ` the isomorphism fixed by `PadicIso ℓ`.
 Let `v` and `w` be places of `E`

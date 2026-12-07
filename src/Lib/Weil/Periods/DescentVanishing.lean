@@ -23,6 +23,8 @@ import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Unitary.WeakApproximation
 import Lib.Adelic.Witt.WittTheorem
 import Lib.DiscreteSeries.Haar.TotalMass
+import Lib.General.LinearAlgebra.BlockEmbeddings
+import Lib.General.Measure.IntegralOperators
 import Lib.Weil.Construction.CanonicalTheta
 import Lib.Weil.DualPair.FiniteAction
 
@@ -524,9 +526,11 @@ omit [DecidableEq n] [DecidableEq n₁] in
   unfold frameChar
   fun_prop [matrixToVec]
 
+omit [DecidableEq n] [DecidableEq n₁] in
 @[fun_prop] lemma continuous_frameWeight [WeilData E] :
-    Continuous (frameWeight (E := E) (n := n) (n₁ := n₁)) :=
-  (isVacuum_vacuumFn (s := 1).cont.comp (by fun_prop [matrixToVec])).norm.pow 2
+    Continuous (frameWeight (E := E) (n := n) (n₁ := n₁)) := by
+  classical
+  exact (isVacuum_vacuumFn (s := 1).cont.comp (by fun_prop [matrixToVec])).norm.pow 2
 
 omit [DecidableEq n] [DecidableEq n₁] in
 /-- The slice `frameWeight x = vac[α₀ x]` of the vacuum is not zero exactly when all entries of `x`
@@ -536,25 +540,25 @@ lemma frameWeight_ne_zero_iff [WeilData E] {x : Matrix n n₁ (𝔸 E)} :
   classical
   simp [frameWeight, vacuumFn, matrixToVec, val_scaleIdele_snd]
 
-omit [Fintype n₂] [DecidableEq n₂] in
+omit [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂] in
 /-- If the slice `frameWeight` of the vacuum is not zero at the frame `h⁻¹ o₁`, then this frame is
 `γ⁻¹ o₁` for some `γ` whose finite part lies in `stdLevel E n`, the group of integral points. -/
 lemma exists_movedFrame_eq [WeilData E] {h : G E (1 : n → ℤˣ)}
     (h_weight : frameWeight (movedFrame o h) ≠ 0) :
     ∃ γ : G E (1 : n → ℤˣ), γ.2 ∈ stdLevel E n ∧ movedFrame o γ = movedFrame o h := by
+  classical
   obtain ⟨d, hd_mem, hdX⟩ := exists_stdLevel_eq_columns h⁻¹.2
     (Function.Embedding.inl.trans o.toEmbedding) (by
-      simpa [movedFrame, firstFrame, IsIntMatrix, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+      simpa [movedFrame, firstFrame, IsIntMatrix, map_inclMatrix, mul_inclMatrix]
         using frameWeight_ne_zero_iff.1 h_weight)
   -- Take `γ⁻¹` with the infinite part of `h⁻¹` and the finite part `d`.
   let γInv : G E (1 : n → ℤˣ) := (h⁻¹.1, d)
   have h_frame : γInv.adeleMatrix * firstFrame E o = h⁻¹.adeleMatrix * firstFrame E o := by
-    ext i j : 1
-    simpa [firstFrame, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using
-      (show γInv.adeleMatrix i (o (.inl j)) = h⁻¹.adeleMatrix i (o (.inl j)) from
-        Prod.ext rfl (hdX i j))
+    rw [firstFrame, map_inclMatrix, mul_inclMatrix, mul_inclMatrix]
+    exact Matrix.ext fun i j ↦ Prod.ext rfl (hdX i j)
   exact ⟨γInv⁻¹, inv_mem hd_mem, by rw [movedFrame, inv_inv, h_frame, movedFrame]⟩
 
+omit [DecidableEq n] [DecidableEq n₁] in
 /-- The characters `ψ_u` separate frames away from `T` and its conjugates: two frames with the same
 values `frameChar T` agree once their components at these places are removed, that is, after
 multiplying by `1 - idemAdele T.conjClosure`, where `idemAdele T.conjClosure` is `1` at these places
@@ -562,6 +566,7 @@ and `0` elsewhere. -/
 lemma smul_eq_of_frameChar_eq [WeilData E] {T : Set (FinPlace E)} {x x' : Matrix n n₁ (𝔸 E)}
     (h_char_eq : frameChar T x = frameChar T x') :
     (1 - idemAdele T.conjClosure) • x = (1 - idemAdele T.conjClosure) • x' := by
+  classical
   ext p q : 1
   set e : 𝔸 E := 1 - idemAdele T.conjClosure with he
   -- Test with the `u` supported at the entry `(p, q)`, and use that `ψ` is non-degenerate.
@@ -595,7 +600,7 @@ lemma continuous_blockPeriod {Y : G E (1 : n → ℤˣ) → ℂ} (hY_cont : Cont
     (hY_inv : (stdSpace E n).Γ.FixesLeft Y) (h₁ : G E (1 : n₁ → ℤˣ)) :
     Continuous (blockPeriod o Y h₁) := by
   obtain ⟨C, hC⟩ :=
-    (isRapid_of_isCocompact hY_cont hY_inv (stdSpace E n).isCocompact_Gamma).bounded
+    exists_norm_le_of_isCocompact (stdSpace E n).isCocompact_Gamma hY_cont hY_inv
   exact continuous_of_dominated (by fun_prop) (fun h ↦ .of_forall fun h₂ ↦ hC _)
     (integrable_const C) (.of_forall (by fun_prop))
 
@@ -638,8 +643,8 @@ lemma mem_map_Gamma_secondBlock (k : G E (1 : n → ℤˣ)) :
   have h_fix (γ : U (stdSpace E n).J) : (stdSpace E n).ratEmbed γ ∈ (secondBlock o).range ↔
       (γ : Matrix n n E) * inclMatrix E (o ∘ .inl) = inclMatrix E (o ∘ .inl) := by
     rw [mem_range_secondBlock]
-    simp [adeleMatrix_ratEmbed, firstFrame, inclMatrix, Matrix.mul_apply, ← ext_iff,
-      ← (toAdele (E := E)).injective.eq_iff]
+    simp [adeleMatrix_ratEmbed, firstFrame, ← Matrix.map_mul,
+      (Matrix.map_injective (toAdele (E := E)).injective).eq_iff]
   rw [← comap_Gamma_secondBlock o, map_comap_eq, mem_inf]
   constructor
   · rintro ⟨hk, γ, rfl⟩
@@ -742,13 +747,9 @@ lemma DescentsVanish.integral_frameChar_eq_zero {T : Set (FinPlace E)} {Y : G E 
   -- The integral is, up to a nonzero factor, a Fourier coefficient of the descent by a Heisenberg
   -- translate `f` of the vacuum; `f` is vacuum at `T`, so this descent is zero.
   intro x ν
-  let V : Space E n 1 := stdSpace E n
-  let A : (hyperbolicSpace E n₁).Splitting (stdSpace E Empty) n₁ := hyperbolicSplitting E n₁
+  have h_slice := exists_theta_homSlice_eq_mul_frameChar T u
+  extract_lets V A f at h_slice
   let υ : AutChar E := 1 * upsilonU1 ^ Fintype.card n₁
-  let f : 𝒮 ((hyperbolicSpace E n₁).hom V) := ((hyperbolicSpace E n₁).hom V).ϱ
-    (((A.homSource V).kAdelic * (adaptedHomBasis n₁ V).val) *ᵥ
-      (scaleIdele E).val • star ((1 - idemAdele T.conjClosure) • u))
-    ((hyperbolicSpace E n₁).hom V).vacElem
   have hf_vac : projOn ((hyperbolicSpace E n₁).hom V) T f = f := by
     simp +contextual [f, mulVec_smul]
   have h_killed : (fun g : G E (hyperbolicSigns n₁) ↦
@@ -774,7 +775,7 @@ lemma DescentsVanish.integral_frameChar_eq_zero {T : Set (FinPlace E)} {Y : G E 
   obtain ⟨c₂, hc₂_ne, h_theta⟩ : ∃ c₂ ≠ (0 : ℂ), ∀ y : Matrix n n₁ (𝔸 E),
       ((stdSpace E Empty).hom V).θ (A.homSlice V ((scaleIdele E).val • y) f) =
         c₂ * (frameChar T y u * frameWeight y) :=
-    exists_theta_homSlice_eq_mul_frameChar T u
+    h_slice
   -- `c₁` is the scalar by which the Levi element acts in the mixed model.
   let c₁ : ℂ := ((AutChar.spaceChar (1 : AutChar E) (Fintype.card n)).val m.det : ℂ)⁻¹ *
     (√(ideleAbs m.det) : ℝ) ^ Fintype.card n
@@ -882,8 +883,7 @@ continuous `χ` on the product of circles indexed by the adelic `n × n₁` fram
 `α₀ = scaleIdele E`. Here `ψ_u(x) = ψ(δ ∑ u_{ij} x_{ij})`, with `ψ` the standard additive character,
 `δ = invDifferentIdele E`, and the components at the places of `T` and their conjugates set to
 zero. -/
-lemma exists_continuousMap_eq_conj_blockPeriod (o : n₁ ⊕ n₂ ≃ n)
-    {T : Set (FinPlace E)} {Y : G E (1 : n → ℤˣ) → ℂ}
+lemma exists_continuousMap_eq_conj_blockPeriod {T : Set (FinPlace E)} {Y : G E (1 : n → ℤˣ) → ℂ}
     (hY_cont : Continuous Y) (hY_inv : (stdSpace E n).Γ.FixesLeft Y) (h₁ : G E (1 : n₁ → ℤˣ))
     (hY_level : HasLevel Y (stdLevel E n ⊓ supportedOn n T)) :
     ∃ χ : C((n × n₁ → 𝔸 E) → Circle, ℂ), ∀ h : G E (1 : n → ℤˣ),
@@ -954,6 +954,36 @@ lemma integral_continuousMap_frameChar_eq_zero {T : Set (FinPlace E)} {Z : Type}
   have Λ_zero : Λ = 0 := Λ.ext_on dense fun χ ⟨u, hu⟩ ↦ by simpa [Λ_apply, hu] using hw_zero u
   exact ⟨integrable χ, by simp [← Λ_apply, Λ_zero]⟩
 
+/-- If `x` and `I` are continuous and `secondBlock o`-left-invariant, `x g₀ = movedFrame o 1`, and
+`ρ g = frameWeight (x g) * ‖I g‖ ^ 2` is integrable with integral `0` over `blockQuotMeasure o`,
+then `I g₀ = 0`. -/
+private lemma apply_eq_zero_of_integral_frameWeight_mul_sq_eq_zero
+    (o : n₁ ⊕ n₂ ≃ n) {g₀ : G E (1 : n → ℤˣ)}
+    {x : G E (1 : n → ℤˣ) → Matrix n n₁ (𝔸 E)} {I : G E (1 : n → ℤˣ) → ℂ}
+    {ρ : G E (1 : n → ℤˣ) → ℝ} (hρ : ρ = fun g ↦ frameWeight (x g) * ‖I g‖ ^ 2)
+    (hx_cont : Continuous x) (hI_cont : Continuous I)
+    (hx_inv : ∀ (v : G E (1 : n₂ → ℤˣ)) (g : G E (1 : n → ℤˣ)), x (secondBlock o v * g) = x g)
+    (hI_frame : ∀ g₁ g₂, x g₁ = x g₂ → I g₁ = I g₂)
+    (hx₀ : x g₀ = movedFrame o 1)
+    (h_int : Integrable ρ (blockQuotMeasure o))
+    (h_zero : ∫ g, ρ g ∂blockQuotMeasure o = 0) :
+    I g₀ = 0 := by
+  subst hρ
+  have ρ_inv (v : G E (1 : n₂ → ℤˣ)) (g : G E (1 : n → ℤˣ)) :
+      frameWeight (x (secondBlock o v * g)) * ‖I (secondBlock o v * g)‖ ^ 2 =
+        frameWeight (x g) * ‖I g‖ ^ 2 := by
+    simp only [hx_inv v g, hI_frame _ _ (hx_inv v g)]
+  have ρ_zero : (fun g ↦ frameWeight (x g) * ‖I g‖ ^ 2) = 0 :=
+    eq_zero_of_integral_cosetMeasure_eq_zero volume volume
+      (isClosedEmbedding_secondBlock o) (by fun_prop)
+      (fun g ↦ mul_nonneg (sq_nonneg _) (sq_nonneg _)) ρ_inv h_int h_zero
+  -- At `g₀` the frame is `o₁`, which is integral.
+  have weight_ne : frameWeight (x g₀) ≠ 0 := by
+    rw [hx₀]
+    exact frameWeight_ne_zero_iff.2
+      (by simp [movedFrame, firstFrame, inclMatrix, Matrix.one_apply, apply_ite])
+  simpa [weight_ne] using congrFun ρ_zero g₀
+
 /-- From descents to periods. Let `Y` be a continuous function on `[U(n)]` that is right invariant
 (`HasLevel`) under the elements of `stdLevel E n` with component 1 at every place outside `T` and
 its conjugate places, and split the basis as `n₁ ⊕ n₂`. Suppose the integrals over `[U(n)]` of `Y`
@@ -999,23 +1029,14 @@ lemma integral_definiteBlockEmb_eq_zero_of_descentsVanish {T : Set (FinPlace E)}
     · have hχg : χ (frameChar T (x g)) = star (I g) := hχ (g₀⁻¹ * g) hg
       calc F g = frameWeight (x g) • (star (I g) * I g) := by simp only [F, hχg, mul_smul_comm]
         _ = ρ g := by simp [ρ, Complex.conj_mul']
-  have ρ_inv (v : G E (1 : n₂ → ℤˣ)) (g : G E (1 : n → ℤˣ)) :
-      ρ (secondBlock o v * g) = ρ g := by
-    have x_inv : x (secondBlock o v * g) = x g := by
-      simp only [x, g₀, inv_definiteBlockEmb_mul_secondBlock_mul, movedFrame_secondBlock_mul]
-    simp only [ρ, x_inv, I, blockPeriod_eq_of_movedFrame_eq o hY_cont hY_inv h₁ x_inv]
-  have ρ_int : Integrable ρ (blockQuotMeasure o) := by simpa [F_eq] using F_int.re
-  have ρ_integral : ∫ g, ρ g ∂blockQuotMeasure o = 0 := by
-    simpa [F_eq, integral_complex_ofReal] using F_zero
-  have ρ_zero : ρ = 0 := eq_zero_of_integral_cosetMeasure_eq_zero volume volume
-    (isClosedEmbedding_secondBlock o) (by fun_prop)
-    (fun g ↦ mul_nonneg (sq_nonneg _) (sq_nonneg _)) ρ_inv ρ_int ρ_integral
-  -- At `g₀` the frame is `o₁`, which is integral.
-  have weight_ne : frameWeight (x g₀) ≠ 0 := by
-    simp only [x, inv_mul_cancel]
-    exact frameWeight_ne_zero_iff.2
-      (by simp [movedFrame, firstFrame, inclMatrix, Matrix.one_apply, apply_ite])
-  have I_zero : I g₀ = 0 := by simpa [ρ, weight_ne] using congrFun ρ_zero g₀
+  have I_zero : I g₀ = 0 :=
+    apply_eq_zero_of_integral_frameWeight_mul_sq_eq_zero o rfl (by fun_prop) I_cont
+      (fun v g ↦ by
+        simp only [g₀, inv_definiteBlockEmb_mul_secondBlock_mul, movedFrame_secondBlock_mul])
+      (fun _ _ ↦ blockPeriod_eq_of_movedFrame_eq o hY_cont hY_inv h₁)
+      (by simp only [inv_mul_cancel])
+      (by simpa [F_eq] using F_int.re)
+      (by simpa [F_eq, integral_complex_ofReal] using F_zero)
   simpa [I, blockPeriod] using I_zero
 
 end New.SiegelWeil
