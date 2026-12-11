@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WeightBounds
 public import Lib.Weil.DualPair.Defs
 public import New.Derivatives.Field.ChosenPlaces
 import Lib.ClassField.HeckeCharacter.SplitTameCharacters
@@ -112,16 +113,16 @@ lemma shiftedWeight_mem_Icc {i : ℕ} (hi : i ≤ 4 * D.m) (σ : D.Φ) :
   push_cast
   exact ⟨le_add_of_nonneg_right (by positivity), by grw [hi_real, h_gap]⟩
 
-/-- For `i ≤ 4 m` one has `log (D.shiftedWeight i σ) ≤ log κ + 1 / x`. -/
+/-- The shift is at most `x⁴²` and the base weight is at least `x⁴³`, so the relative increase
+is at most `1 / x`. The logarithmic increase satisfies the same bound. -/
 lemma log_shiftedWeight_le {i : ℕ} (hi : i ≤ 4 * D.m) (σ : D.Φ) :
     log (D.shiftedWeight i σ) ≤ log (D.weight σ) + D.x⁻¹ := by
-  have h_pos : (0 : ℝ) < D.weight σ := HasLogBound.pos D
-  have h_pow : D.x ^ 42 ≤ D.weight σ * D.x⁻¹ := D.le_of_hasLogBound
-  obtain ⟨h_lower, h_upper⟩ := D.shiftedWeight_mem_Icc hi σ
-  rw [log_le_iff_le_exp (h_pos.trans_le h_lower), exp_add, exp_log h_pos]
-  calc (D.shiftedWeight i σ : ℝ) ≤ D.weight σ + D.x ^ 42 := h_upper
-    _ ≤ D.weight σ * (D.x⁻¹ + 1) := by linarith
-    _ ≤ D.weight σ * exp D.x⁻¹ := by grw [add_one_le_exp]
+  have h_weight : D.x ^ 43 ≤ D.weight σ := D.le_of_hasLogBound
+  have h_shift := (D.shiftedWeight_mem_Icc hi σ).2
+  rw [Data.x, D.exp_logX] at h_weight h_shift ⊢
+  norm_cast at h_weight h_shift
+  simpa only [shiftedWeight, one_div] using
+    TauCeti.OneSidedBound.log_shiftedWeight_le h_weight (Nat.le_of_add_le_add_left h_shift)
 
 /-- For `j ≤ 2 m` the shifted weight `κ_j = D.liftWeight j σ` is at most `κ + x⁴²`, with
 `κ = D.weight σ`. -/
