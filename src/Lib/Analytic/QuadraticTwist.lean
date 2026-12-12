@@ -1,5 +1,7 @@
 module
 
+import TauCeti.Analysis.MellinTransform.StripBounds
+import TauCeti.NumberTheory.LSeries.GaussianTheta.Mellin
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.NumberTheory.DirichletCharacter.ArithmeticFunction
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Mollifier
@@ -118,7 +120,7 @@ lemma integral_norm_gaussianThetaSeries_div_nonneg {r : ℝ} (hr : 0 ≤ r) :
 lemma mollifier_differentiableOn_and_bounded (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (hT : 0 < T) :
     DifferentiableOn ℂ (mollifier j c T) {z : ℂ | 0 < z.re} ∧
     ∃ G : ℝ, ∀ z : ℂ, z.re ∈ Set.Icc 2⁻¹ 2 → ‖mollifier j c T z‖ ≤ G := by
-  -- It is the Mellin transform of the series cut to `u > 1 / T`, which is `≪ e^(-u)`.
+  -- The positive cutoff makes the Mellin transform entire.
   let f : ℝ → ℂ := (Ioi T⁻¹).indicator (gaussianTheta j fun n : ℕ ↦ c n * μ n)
   have h_sub : Ioi T⁻¹ ⊆ Ioi 0 := Ioi_subset_Ioi (inv_pos.2 hT).le
   have h_mellin : mollifier j c T = mellin f := by
@@ -126,16 +128,12 @@ lemma mollifier_differentiableOn_and_bounded (hc : ∀ n : ℕ, ‖c n‖ ≤ 1)
     rw [mellin, ← indicator_smul, setIntegral_indicator measurableSet_Ioi, inter_eq_right.2 h_sub]
     exact setIntegral_congr_fun measurableSet_Ioi fun u hu ↦
       cpow_smul_gaussianThetaSeries s (h_sub hu)
-  have hf (u : ℝ) (hu : 0 < u) : ‖f u‖ ≤ 3 * T * rexp (-u) := by
-    by_cases h_cut : u ∈ Ioi T⁻¹
-    · calc ‖f u‖ ≤ 3 * rexp (-u) / u := by
-            simpa only [f, indicator_of_mem h_cut] using
-              TauCeti.norm_gaussianTheta_le (fun n ↦ norm_moebius_coeff_le_one hc n) hu
-        _ ≤ 3 * rexp (-u) / T⁻¹ := by gcongr; exact h_cut.out.le
-        _ = 3 * T * rexp (-u) := by field
-    · simpa [f, h_cut] using by positivity
-  simpa only [h_mellin] using mellin_differentiableOn_and_bounded hf
-    (TauCeti.measurable_gaussianTheta.indicator measurableSet_Ioi)
+  have hμ (n : ℕ+) : ‖c n * (μ n : ℂ)‖ ≤ 1 := norm_moebius_coeff_le_one hc n
+  rw [h_mellin]
+  refine ⟨(TauCeti.differentiable_mellin_indicator_Ioi_gaussianTheta j hμ
+    (inv_pos.2 hT)).differentiableOn, ?_⟩
+  apply MellinConvergent.exists_norm_mellin_le_on_strip <;>
+    exact TauCeti.mellinConvergent_indicator_Ioi_gaussianTheta j hμ (inv_pos.2 hT) _
 
 /-- On `re z = 1/2` we have `|∫_r^∞ θ(u) u ^ (z - 1/2) du / u| ≤ ∫_r^∞ |θ(u)| du / u` for `r ≥ 0`,
 as `u ^ (z - 1/2)` has modulus `1`; here `θ` is the theta series of `c`. -/
