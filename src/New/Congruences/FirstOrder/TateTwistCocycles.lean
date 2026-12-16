@@ -24,7 +24,7 @@ It shows that a cocycle that obeys the crystalline relations above `ℓ` vanishe
   (`New.Selmer.IsPrimeTriangle`), and let `e < t`. Let `Z` be a module of cocycles with values in
   `(O/ℓ^ν)(-e)`, unramified off `ℓ`, the `w j` and their conjugates, and let
   `cyclotomicInv g₀ ^ e - 1` kill the value at `g₀` of each member unramified off `ℓ`. Then the
-  triangle cost of `Z` (`New.Selmer.HasTriangleCost`) is bounded by its length relative to the
+  triangle cost of `Z` (`Submodule.HasTriangleCost`) is bounded by its length relative to the
   cocycles obeying the crystalline relations plus the length of the odd classes.
 
 Notions from other files:
@@ -40,7 +40,7 @@ Notions from other files:
   exponents `ty j`. An even class of exponent `ty j` that kills the earlier `τ i`, and the earlier
   `φ i` of the same exponent, has its value at `τ j` killed by `ℓ ^ h`. Finitely many test points
   and `g₀` detect the cocycles unramified off `ℓ`, and `g₀` separates the characters up to `ℓ ^ h`.
-* `New.Selmer.HasTriangleCost Z τ τ' φ φ' I C b`: for the members `Z₀` of `Z` that vanish on some
+* `Submodule.HasTriangleCost Z τ τ' φ φ' I C b`: for the members `Z₀` of `Z` that vanish on some
   set, agreement at the earlier pairs `τ i`, `τ' i` and, for `i ∈ I`, `φ i`, `φ' i` gives agreement
   at `τ j`, `τ' j` up to `C` for `j ∈ I`. The length of `Z / Z₀`, plus the length modulo `C`-torsion
   of any submodule of `Z₀` that is zero at all `τ j`, `τ' j` and agrees at the `φ j`, `φ' j` with
@@ -376,7 +376,7 @@ lemma hasTriangleCost_tateTwist (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h 
     (h_loss_add_shaOdd :
       relLength Z (obeying (crysRelations (tateTwist ℓ E O e)) (QuotSpan (ℓ ^ ν : ↑O))) +
         length O (shaOdd ℓ E O e ν) ≤ b) :
-    HasTriangleCost Z τ (fun j : J ↦ (conjGal (τ j))⁻¹) φ (fun j : J ↦ (conjGal (φ j))⁻¹)
+    Submodule.HasTriangleCost Z τ (fun j : J ↦ (conjGal (τ j))⁻¹) φ (fun j : J ↦ (conjGal (φ j))⁻¹)
       {j : J | (ty j).val = e} (ℓ ^ h) b := by
   -- Take `L = shaLocalSet ℓ E e`. The triangle is `pow_smul_apply_eq_of_isPrimeTriangle`.
   -- Modulo the cocycles vanishing on `L` the cost is at most the local loss, and the rest
@@ -385,15 +385,18 @@ lemma hasTriangleCost_tateTwist (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h 
   have h_coc {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)} (hz : z ∈ Z) :
       ∀ g g' : Gal(Ω/E), z (g * g') = z g + tateTwist ℓ E O e g • z g' :=
     (mem_selmerModule_iff.1 (hZ_sel hz)).1
-  refine ⟨shaLocalSet ℓ E e, fun j hj z ⟨hz, hzL⟩ h_prev ↦
-    pow_smul_apply_eq_of_isPrimeTriangle h_tri (mem_filter.1 hj).2 (hZ_sel hz) hzL h_prev,
-    fun S hS h_van ↦ h_loss_add_shaOdd.trans' (add_le_add ?_ ?_)⟩
+  refine Submodule.hasTriangleCost_iff.mpr ⟨shaLocalSet ℓ E e, fun j hj z ⟨hz, hzL⟩ hτ hφ ↦
+    pow_smul_apply_eq_of_isPrimeTriangle h_tri (mem_filter.1 hj).2 (hZ_sel hz) hzL
+      (fun i hi ↦ ⟨hτ i hi, fun hI ↦ hφ i hI hi⟩),
+    fun S hS hτ hφ ↦ h_loss_add_shaOdd.trans' (add_le_add ?_ ?_)⟩
   · -- The loss: a cocycle that obeys the local crystalline relations vanishes on `L`.
+    change relLength Z _ ≤ _
     exact relLength_anti_right_of_inf_le fun z hz g hg ↦
       apply_eq_zero_of_mem_obeying_crysRelations (h_coc hz.1) hz.2 hg
-  · exact relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero h_tri
+  · rw [← comap_torsionBy S.subtype S.subtype_injective (ℓ ^ h)]
+    exact relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero h_tri
       (fun z hz ↦ hZ_sel (hS hz).1) (fun z hz ↦ (hS hz).2)
-      (fun z hz ↦ hZ_g₀ z (hS hz).1) h_van
+      (fun z hz ↦ hZ_g₀ z (hS hz).1) (fun z hz ↦ ⟨hτ z hz, hφ z hz⟩)
 
 end TateTwistSteps
 

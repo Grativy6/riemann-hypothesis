@@ -5,6 +5,7 @@ import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.Topology.Algebra.Module.Compact
+import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
@@ -80,6 +81,7 @@ section RibetElement
 open Matrix Polynomial Fintype Module Filter ENNReal Finset CoeffRing
 
 open IsDiscreteValuationRing (addVal)
+open Submodule (HasTriangleCost)
 
 section Constants
 
@@ -249,6 +251,10 @@ lemma ribetCocycles.mem_selmerModule [Fintype Y] {u : Y → AbsGal D →* Matrix
     mem_obeying_cocycleRelations.1 hz.1
   refine mem_selmerModule_iff.2 ⟨h_coc, fun g hg ↦ apply_eq_zero hz (h_unr g hg), hzL, ?_⟩
   -- So `z g` depends only on `u g` modulo `b ^ k`, which is locally constant in `g`.
+  have : DiscreteTopology (QuotSpan (b ^ k)) :=
+    QuotientAddGroup.discreteTopology (N := (span {b ^ k} : Ideal O).toAddSubgroup)
+      (IsDedekindDomain.isOpen_of_ne_bot
+        (span_singleton_eq_bot.not.2 (pow_ne_zero _ (NeZero.ne b))))
   have h_red : IsLocallyConstant fun g x ↦ (u x g).map (span {b ^ k}).mkQ := (iff_continuous _).2
     (continuous_pi fun x ↦ (hu_cont x).matrix_map (span {b ^ k}).continuous_mkQ)
   refine (iff_eventually_eq _).2 fun g ↦ (h_red.eventually_eq g).mono fun g' hg' ↦ ?_

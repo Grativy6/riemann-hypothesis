@@ -2,7 +2,7 @@ module
 
 import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.RingTheory.FittingIdeal.Determinant
-import TauCeti.RingTheory.FittingIdeal.TriangleCost
+public import TauCeti.RingTheory.FittingIdeal.TriangleCost
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Algebra.MvPolynomial.Comap -- shake: keep (`open ... hiding comap`)
 public import Mathlib.RingTheory.MvPolynomial.Basic -- shake: keep
@@ -20,7 +20,7 @@ is the value at `τ j` of the sum of a cocycle `c` and its conjugate, an even cl
 
 ## Main definitions and results
 
-* `New.Selmer.HasTriangleCost`, `New.Selmer.exists_mul_prod_X_mem_fittingIdeal`: if the module of
+* `Submodule.HasTriangleCost`, `New.Selmer.exists_mul_prod_X_mem_fittingIdeal`: if the module of
   functions `New.Selmer.formsMod` attached to `N ⊆ R^s`, `R = O[X j]`, satisfies a triangular
   condition along a finite set `I` of indices and a bound on lengths, then the Fitting ideal of
   `R^s / N` contains `∏ j ∈ I, X j` times a polynomial whose constant coefficient has bounded
@@ -45,24 +45,6 @@ open Submodule Finset IsDiscreteValuationRing fittingIdeal MvPolynomial
 
 variable {O G J n : Type} [CommRing O] [DVR O] [LinearOrder J]
   {s : Finset G} {Φ : (n → O) →ₗ[O] s → MvPolynomial J O}
-
-/-- There is a set `L ⊆ G` with two properties, where `Z₀` denotes the functions of `Z` that vanish
-on `L`. (a) Let `j ∈ I` and `c ∈ Z₀`. If `c (τ i) = c (τ' i)` for all `i < j`, and
-`c (φ i) = c (φ' i)` for those `i < j` in `I`, then `C • c (τ j) = C • c (τ' j)`. (b) Let `S ≤ Z₀`
-be a submodule whose members vanish at all `τ j` and `τ' j` and have `c (φ j) = c (φ' j)` for
-`j ∈ I`. Then the length of `Z / Z₀` plus the length of `S` modulo its `C`-torsion is at most
-`b`. Here `relLength S T` is the length of `S / (S ⊓ T)`. -/
-def HasTriangleCost {B : Type*} [AddCommGroup B] [Module O B] (Z : Submodule O (G → B))
-    (τ τ' φ φ' : J → G) (I : Finset J) (C : O) (b : ℕ∞) : Prop :=
-  ∃ L : Set G,
-    -- (a) the triangle along `I`
-    (∀ j ∈ I, ∀ c ∈ Z ⊓ Submodule.pi L ⊥,
-      (∀ i < j, c (τ i) = c (τ' i) ∧ (i ∈ I → c (φ i) = c (φ' i))) →
-      C • c (τ j) = C • c (τ' j)) ∧
-    -- (b) the cost
-    ∀ S ≤ Z ⊓ Submodule.pi L ⊥,
-      (∀ c ∈ S, (∀ j : J, c (τ j) = 0 ∧ c (τ' j) = 0) ∧ ∀ j ∈ I, c (φ j) = c (φ' j)) →
-      relLength Z (Submodule.pi L ⊥) + relLength S (torsionBy O (G → B) C) ≤ b
 
 /-- For a submodule of a finite free coordinate module, its maximal minors generate the
 ideal of square row determinants. -/
@@ -97,7 +79,7 @@ private lemma map_functionModule_eq_formsMod {O R G n ι : Type} [CommRing O] [C
     exact forall_congr' fun g ↦ e.symm_apply_eq.symm
 
 /-- An injective linear map reflects the elements killed by a scalar. -/
-private lemma comap_torsionBy {R M P : Type*} [CommRing R] [AddCommGroup M]
+lemma comap_torsionBy {R M P : Type*} [CommRing R] [AddCommGroup M]
     [Module R M] [AddCommGroup P] [Module R P] (f : M →ₗ[R] P) (hf : Function.Injective f) (r : R) :
     (torsionBy R P r).comap f = torsionBy R M r := by
   ext x
@@ -109,10 +91,10 @@ quotient lengths. -/
 private lemma triangleCost_of_map_equiv {O G J : Type} {B B' : Type*} [CommRing O] [LinearOrder J]
     [AddCommGroup B] [Module O B] [AddCommGroup B'] [Module O B'] (e : B ≃ₗ[O] B')
     {Z : Submodule O (G → B)} {τ τ' φ φ' : J → G} {I : Finset J} {C : O} {b : ℕ∞}
-    (h : New.Selmer.HasTriangleCost (Z.map (e.toLinearMap.compLeft G)) τ τ' φ φ' I C b) :
+    (h : Submodule.HasTriangleCost (Z.map (e.toLinearMap.compLeft G)) τ τ' φ φ' I C b) :
     Submodule.HasTriangleCost Z τ τ' φ φ' I C b := by
   let f := e.toLinearMap.compLeft G
-  obtain ⟨A, htri, hlen⟩ := h
+  obtain ⟨A, htri, hlen⟩ := Submodule.hasTriangleCost_iff.mp h
   have hvan : (pi A (⊥ : G → Submodule O B')).comap f = pi A (fun _ ↦ ⊥) := by
     ext c
     simp [Submodule.mem_pi, f, LinearMap.compLeft]
@@ -122,16 +104,21 @@ private lemma triangleCost_of_map_equiv {O G J : Type} {B B' : Type*} [CommRing 
     rw [map_smul, map_smul]
     have hv : c ∈ (pi A (⊥ : G → Submodule O B')).comap f := hvan.ge hc.2
     exact htri j hj (f c) ⟨mem_map_of_mem (f := f) hc.1, hv⟩
-      fun i hi ↦ ⟨congrArg e (hτ i hi), fun hI ↦ congrArg e (hφ i hI hi)⟩
+      (fun i hi ↦ congrArg e (hτ i hi)) (fun i hI hi ↦ congrArg e (hφ i hI hi))
   · intro S hS hτ hφ
     have hSf : S.map f ≤ Z.map f ⊓ pi A ⊥ :=
       le_inf (map_mono (hS.trans inf_le_left))
         (map_le_iff_le_comap.mpr (hvan ▸ hS.trans inf_le_right))
-    have bound := hlen (S.map f) hSf fun c hc ↦ by
-      obtain ⟨d, hd, rfl⟩ := hc
-      exact ⟨fun j ↦ ⟨e.map_eq_zero_iff.mpr (hτ d hd j).1,
-        e.map_eq_zero_iff.mpr (hτ d hd j).2⟩,
-        fun j hj ↦ congrArg e (hφ d hd j hj)⟩
+    have bound := hlen (S.map f) hSf
+      (fun c hc j ↦ by
+        obtain ⟨d, hd, rfl⟩ := hc
+        exact ⟨e.map_eq_zero_iff.mpr (hτ d hd j).1, e.map_eq_zero_iff.mpr (hτ d hd j).2⟩)
+      (fun c hc j hj ↦ by
+        obtain ⟨d, hd, rfl⟩ := hc
+        exact congrArg e (hφ d hd j hj))
+    rw [← comap_torsionBy _ (subtype_injective (S.map f)) C] at bound
+    change relLength (Z.map f) (pi A ⊥) +
+      relLength (S.map f) (torsionBy O (G → B') C) ≤ b at bound
     rw [← relLength_comap Z f, ← relLength_comap S f, hvan,
       comap_torsionBy f e.injective.comp_left C] at bound
     rwa [← comap_torsionBy S.subtype S.subtype_injective C]
@@ -152,7 +139,7 @@ its `C`-torsion is at most `b`, for every submodule `Z₁ ≤ Z₀` whose member
 lemma exists_mul_prod_X_mem_fittingIdeal [DecidableEq G] {z : G → n → O}
     {N : Submodule (MvPolynomial J O) (s → MvPolynomial J O)} {p : O} {τ τ' φ φ' : J → G}
     {C : O} {I : Finset J} {b : ℕ∞} (hp : p ≠ 0)
-    (h_cost : HasTriangleCost (formsMod Φ z N p) τ τ' φ φ' I C b)
+    (h_cost : Submodule.HasTriangleCost (formsMod Φ z N p) τ τ' φ φ' I C b)
     (hN_smul_p : ∀ v : n → O, Φ (p • v) ∈ N)
     (h_basis : ∀ g : s, Φ (z g) - Pi.single g (1 : MvPolynomial J O) ∈ N)
     (hτ : ∀ j : J, Φ (z (τ j)) - X (R := O) j • Φ (z (φ j)) ∈ N)
