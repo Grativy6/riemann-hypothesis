@@ -263,19 +263,21 @@ lemma lowBoxes_le (hj : j < D.m) (σ : D.Φ) :
           add_assoc]
         exact add_le_add le_rfl D.le_of_hasLogBound
 
-/-- The number `boxes D.columnCount (D.n (j + 1))` of boxes in the columns of height
-below `D.n (j + 1)` equals `D.a` times the number of a-places `D.aPlaces`, plus the sum over `σ` of
-`D.lowBoxes j σ`, the boxes in columns at `σ` of height below `D.n (j + 1)` other than `1`. -/
+/-- Removing the long rows at `S` leaves all low boxes and exactly `a` more boxes for each
+a-place outside `S`. -/
+lemma boxes_eraseHeightOne_eq (S : Finset D.Φ) :
+    (boxes (eraseHeightOne D.columnCount S) (D.n (j + 1)) : ℝ) =
+      #(D.aPlaces \ S) * D.a + ∑ σ : D.Φ, (D.lowBoxes j σ : ℝ) := by
+  rw [boxes_eq_sum]
+  simp only [heightOneColumns_eraseHeightOne, lowBoxCount_eraseHeightOne, sum_add_distrib]
+  simp [longRow, sum_ite_mem, -mem_sdiff, Finset.univ_inter _]
+
+/-- Before any rows are removed, every a-place contributes its long row. -/
 lemma boxes_eq_aPlaces_add_low :
     (boxes D.columnCount (D.n (j + 1)) : ℝ) = #D.aPlaces * D.a + ∑ σ : D.Φ,
       (D.lowBoxes j σ : ℝ) := by
-  have h_one : 1 < D.n (j + 1) := by grind [n]
-  have h_split (σ : D.Φ) (h : ℕ) : h * D.columnCount σ h =
-      (if h = 1 then if σ ∈ D.aPlaces then D.a else 0 else 0) + h * if h = 1 then 0 else
-        D.columnCount σ h := by
-    split_ifs <;> simp_all [columnCount]
-  simp_rw [boxes, h_split, sum_add_distrib]
-  simp [lowBoxes, h_one, Finset.univ_inter _]
+  simpa only [eraseHeightOne_empty, sdiff_empty] using
+    boxes_eraseHeightOne_eq (D := D) (j := j) ∅
 
 /-- The boxes removed with the columns of height one at the places of `S` are the `a`
 boxes at each a-place in `S`. -/
@@ -285,10 +287,8 @@ lemma boxes_sub_boxes_eraseHeightOne (S : Finset D.Φ) :
       #(D.aPlaces ∩ S) * D.a := by
   have h_card : (#D.aPlaces : ℝ) = #(D.aPlaces \ S) + #(D.aPlaces ∩ S) :=
     mod_cast (card_sdiff_add_card_inter D.aPlaces S).symm
-  rw [boxes_eq_aPlaces_add_low]
-  simp [-Nat.cast_sum, boxes_eq_sum, heightOneColumns_eraseHeightOne,
-    lowBoxCount_eraseHeightOne, sum_add_distrib, longRow, h_card, add_mul, sum_ite_mem, -mem_sdiff,
-    Finset.univ_inter _]
+  rw [boxes_eq_aPlaces_add_low, boxes_eraseHeightOne_eq, h_card, add_mul,
+    add_sub_add_right_eq_sub, add_sub_cancel_left]
 
 /-- Let `p` be a prime and `j < m`, the number of lifts. The diagram at an infinite place `τ` of `E`
 has `D.columnCount τ h` columns of height `h`. Let `B` be the number of boxes of these diagrams, at
