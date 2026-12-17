@@ -230,16 +230,9 @@ private lemma card_unitriangular_besselIndex (R : Type*) [CommRing R] :
     rcases i with a | x | a <;> simp [BesselIndex.level]
   rw [h_level]
   have h_group : unitriangular (TauCeti.splitLevel : 𝔰.BesselIndex → ℕ) R =
-      TauCeti.unitriangularSubgroup TauCeti.splitLevel R := by
-    ext g
-    rw [TauCeti.mem_unitriangularSubgroup]
-    refine ⟨fun h ↦ blockUnitriangular_of_apply_eq_one_apply_of_not_lt
-      fun i j hij ↦ h i j (not_lt.mp hij), ?_⟩
-    intro h i j hij
-    rcases lt_or_eq_of_le hij with hlt | heq
-    · have hij_ne : i ≠ j := fun h_eq ↦ hlt.ne (congrArg TauCeti.splitLevel h_eq.symm)
-      rw [h.blockTriangular hlt, Matrix.one_apply_ne hij_ne]
-    · exact h.apply_of_eq heq.symm
+      TauCeti.unitriangularSubgroup TauCeti.splitLevel R :=
+    Subgroup.ext fun _ ↦
+      ((TauCeti.mem_unitriangularSubgroup _).trans blockUnitriangular_iff_forall_le).symm
   rw [h_group]
   exact TauCeti.natCard_unitriangularSubgroup_bessel 𝔰.ϱ 𝔰.κ R
 
