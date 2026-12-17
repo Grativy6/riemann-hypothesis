@@ -268,14 +268,8 @@ end LogOneAdd
 
 /-- If `P` is an orthogonal projection and `X` has Hilbert–Schmidt norm at most `ρ`, then so has
 `P * X`. -/
-lemma norm_proj_mul_le (hP : IsStarProjection P) (hX : ‖X‖ ≤ ρ) : ‖P * X‖ ≤ ρ := by
-  -- `2 * P - 1` is unitary, and `2 • (P * X) = (2 * P - 1) * X + X`.
-  have h_two : (2 : ℝ) • (P * X) = (2 * P - 1) * X + X := by
-    rw [sub_mul, one_mul, sub_add_cancel, two_mul, add_mul, two_smul]
-  have h_sum : 2 * ‖P * X‖ ≤ ‖X‖ + ‖X‖ := by
-    grw [← norm_smul_of_nonneg zero_le_two, h_two, norm_add_le,
-      frobenius_norm_mul_of_unitary hP.two_mul_sub_one_mem_unitary.1]
-  linarith
+lemma norm_proj_mul_le (hP : IsStarProjection P) (hX : ‖X‖ ≤ ρ) : ‖P * X‖ ≤ ρ :=
+  (hP.frobenius_norm_mul_le_left X).trans hX
 
 /-- Conjugating by a sign matrix preserves the Frobenius norm. -/
 lemma norm_signMatrix_conj (ε : n → ℤˣ) (A : Matrix n n ℂ) :
