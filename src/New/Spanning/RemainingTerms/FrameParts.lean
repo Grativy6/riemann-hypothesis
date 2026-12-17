@@ -652,6 +652,10 @@ lemma genIndex_algebraMap_le_pow_of_norm_sq_le {x : E} {e : ℕ}
   grw [genIndex_algebraMap, abs_norm_eq_prod_norm_sq, pow_mul, h_place]
   simp
 
+/-- Turns the Archimedean bound `‖Φ v x‖ ≤ S.M * S.b ^ (270 * 𝔰.n ^ 2)` into
+`genIndex (x : 𝔸f E) ≤ S.b ^ (2 * 𝔰.n ^ 3 * numInfPlaces E)`: using `S.M ≤ S.b ^ 23` and
+`300 * 𝔰.n ^ 2 ≤ 𝔰.n ^ 3` gives `‖Φ v x‖ ^ 2 ≤ S.b ^ (2 * 𝔰.n ^ 3)` at each infinite place,
+and the product formula yields the index bound. -/
 private lemma genIndex_le_of_norm_le_frame_bound {x : E}
     (h : ∀ v : InfinitePlace E, ‖Φ v x‖ ≤ S.M * S.b ^ (270 * 𝔰.n ^ 2)) :
     genIndex (x : 𝔸f E) ≤ S.b ^ (2 * 𝔰.n ^ 3 * numInfPlaces E) := by
