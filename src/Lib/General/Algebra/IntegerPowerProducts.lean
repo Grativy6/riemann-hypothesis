@@ -11,8 +11,6 @@ import TauCeti.Algebra.BigOperators.ZPow
 
 @[expose] public section
 
-open scoped BigOperators
-
 /-- For a nonzero element `s` of a commutative group with zero, a power of `s` whose integer
 exponent is a finite sum is the product of the powers of `s`. -/
 theorem New.DiscreteSeries.zpow_sum_of_ne_zero {ι K : Type*} [CommGroupWithZero K] {s : K}
