@@ -5,6 +5,7 @@ public import New.UpperBound.Divisibility.JetExponent
 public import New.UpperBound.Objects.Columns
 import New.Reduction.Data.Sizes
 import TauCeti.Data.ZMod.DyadicOrder
+import TauCeti.GroupTheory.OrderOfElement.NegOne
 
 /-!
 # Marked primes above `p`, full marks and the scaled Hecke operator
@@ -300,23 +301,27 @@ a-place, and `p` is exceptional, so it is inert in `K` and `-p` has odd order mo
 `inducedPlace σ` or its conjugate lies in `Λ`, then `σ` is not a b-place. -/
 lemma notMem_bPlaces (σ : D.Φ) (hσ : inducedPlace σ ∈ Λ ∨ star (inducedPlace σ) ∈ Λ) :
     σ ∉ D.bPlaces := by
-  intro h_bPlace
-  -- An a-place induces the prime of `σ` or its conjugate, so it lies on the `-p`-orbit of `σ`.
-  obtain ⟨τ, h_aPlace, h_ind⟩ : ∃ τ ∈ D.aPlaces, inducedPlace τ = inducedPlace σ ∨
-      inducedPlace τ = star (inducedPlace σ) := by grind [h.induced_by_aPlace]
+  -- Start the orbit at an a-place. Its class is 1 modulo q₀, and the odd order of -p
+  -- prevents any point on the orbit from having class -1.
+  obtain ⟨τ, hτ, h_ind⟩ : ∃ τ ∈ D.aPlaces, inducedPlace σ = inducedPlace τ ∨
+      inducedPlace σ = star (inducedPlace τ) := by grind [h.induced_by_aPlace, star_star]
   obtain ⟨i, rfl⟩ := (inducedPlace_eq_or_star_iff h.isExceptional.chiK_eq_neg_one).1 h_ind
-  -- Modulo `q₀`, `(-p) ^ i ≡ -1`; raising to the odd order `o₀` of `-p` gives `-1 ≡ 1`.
-  have h_neg : -P.placeClass (P.q₀.dvd_mul_right _) (D.placeOfInt (-p)) ^ i = 1 := by
-    simpa [aPlaces, placeClass_of_mem_bPlaces, h_bPlace] using h_aPlace
-  have h_neg := congrArg (· ^ D.o₀ p) h_neg
-  rw [h.isExceptional.odd_o₀.neg_pow, pow_right_comm, o₀, pow_orderOf_eq_one] at h_neg
-  exact P.d_pow_ne_neg_one 0 (by simpa using congrArg Units.val h_neg.symm)
+  intro h_bPlace
+  exact (P.placeClass (P.q₀_dvd_q₁ D.towerExp)).map_pow_mul_ne_neg_one_of_odd_orderOf
+    P.toTauCeti.units_q₀_neg_one_ne_one h.isExceptional.odd_o₀ (mem_filter.mp hτ).2 i
+    (D.placeClass_of_mem_bPlaces _ h_bPlace)
+
+/-- The marked fiber and its conjugate both avoid the b-places. Before the lift adds
+its shift, both sides therefore have the same integral weight. -/
+lemma weight_eq_offWeight (σ : D.Φ) (hσ : inducedPlace σ ∈ Λ ∨ star (inducedPlace σ) ∈ Λ) :
+    D.weight σ = D.offWeight := by
+  rw [weight_eq_ite, ite_eq_right (h.notMem_bPlaces σ hσ)]
 
 /-- At a place whose induced prime, or its conjugate, lies in a marked set, the weight is `a / x₁`,
 because such a place is not a b-place. -/
 lemma cast_weight_eq (σ : D.Φ) (hσ : inducedPlace σ ∈ Λ ∨ star (inducedPlace σ) ∈ Λ) :
     (D.weight σ : ℝ) = D.a / D.x₁ := by
-  rw [cast_weight, ite_eq_right (h.notMem_bPlaces σ hσ)]
+  rw [h.weight_eq_offWeight σ hσ, cast_offWeight]
 
 /-- A subset of a marked set keeps the local hypotheses and the disjointness from conjugation. -/
 lemma of_subset {S : Finset (FinPlace D.E)} (hs : S ⊆ Λ) : D.IsMarked S where
@@ -339,9 +344,7 @@ lemma sum_placesInducing_eq_sum_placesInducingConj {B : Type*} [AddCommMonoid B]
     simpa using (h.neg_pow_mul_mem_placesInducingConj_iff odd_one).symm
   · intro τ hτ
     have hmem : inducedPlace τ ∈ Λ := by simpa [placesInducing] using hτ
-    have hw : (D.weight τ : ℝ) = D.weight (D.placeOfInt (-(p : ℤ))*τ) := by
-      simp [h.cast_weight_eq, h.inducedPlace_placeOfInt_neg_mul, hmem]
-    simp [liftWeight_eq, Nat.cast_injective hw, h.inducedPlace_placeOfInt_neg_mul]
+    simp [liftWeight_eq, h.weight_eq_offWeight, h.inducedPlace_placeOfInt_neg_mul, hmem]
 
 open scoped Classical in
 /-- For a prime `l` in a marked set, summing `F` of the lift weight over the places inducing
