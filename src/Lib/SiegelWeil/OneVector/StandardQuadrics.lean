@@ -42,6 +42,13 @@ namespace New.Floors
 open Matrix MeasureTheory Measure ProbabilityTheory ENNReal Fintype FloorGroups Place SemilocalField
   Function
 
+/-- If `S` is involutory (`S * S = 1`), then `planeSumGram S` (the block diagonal of the hyperbolic
+plane `!![0, 1; 1, 0]` and `S`) is also involutory. -/
+private lemma planeSumGram_mul_self {A κ : Type} [CommRing A] [Fintype κ] [DecidableEq κ]
+    {S : Matrix κ κ A} (hS_sq : S * S = 1) :
+    planeSumGram S * planeSumGram S = 1 := by
+  simp [fromBlocks_multiply, hS_sq, ← one_fin_two]
+
 section Place
 
 variable {A ι κ : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A]
@@ -59,8 +66,7 @@ lemma Place.isDisintegration_map_quadricMeasure {T : Matrix ι ι A}
     (hS_sq : S * S = 1) :
     P.IsDisintegration volume T
       fun b : skewAdjoint A ↦ (P.quadricMeasure S b).map (B *ᵥ ·) := by
-  have h_plane : planeSumGram S * planeSumGram S = 1 := by
-    simp [fromBlocks_multiply, hS_sq, ← one_fin_two]
+  have h_plane : planeSumGram S * planeSumGram S = 1 := planeSumGram_mul_self hS_sq
   have h_vol : MeasurePreserving (B *ᵥ ·) :=
     P.measurePreserving_mulVec_of_gram_sq h_card hT (by rw [h_gram, sq, h_plane])
   have h_left : planeSumGram S * (Bᴴ * T) * B = 1 := by
@@ -476,8 +482,7 @@ theorem IntegralPlace.exists_kernel_isDisintegration_le {μ r : ℕ}
   have hS : Sᴴ = S := by
     simp [S, conjTranspose_hyperbolicGram]
   have hS_sq : S * S = 1 := by simp [S, hyperbolicGram_mul]
-  have h_plane : planeSumGram S * planeSumGram S = 1 := by
-    simp [fromBlocks_multiply, hS_sq, ← one_fin_two]
+  have h_plane : planeSumGram S * planeSumGram S = 1 := planeSumGram_mul_self hS_sq
   -- The kernel is the image of the measure of the parameters under the flat chart, followed by B.
   obtain ⟨l, h_sfinite, hl⟩ := exists_kernel_eq_map (volume.prod P.skewMeasure)
     (K := fun q : skewAdjoint A ×
