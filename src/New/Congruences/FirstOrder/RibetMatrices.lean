@@ -71,9 +71,8 @@ noncomputable def polyAction (J : Type) {n : Type} [Fintype n] [DecidableEq n]
 lemma polyAction_single {n : Type} [Fintype n] [DecidableEq n] (ρ : G →* Matrix n n O) (g : G)
     (c : MvPolynomial J O) :
     polyAction J ρ (MonoidAlgebra.single g c) =
-      c • (Algebra.ofId O (MvPolynomial J O)).mapMatrix (ρ g) := by
-  simp [polyAction]
-  rfl
+      c • (Algebra.ofId O (MvPolynomial J O)).mapMatrix (ρ g) :=
+  MonoidAlgebra.lift_single _ g c
 
 /-- The action of a polynomial in an element `g` of `G` is that polynomial in the matrix `ρ g`. -/
 lemma polyAction_aeval {n : Type} [Fintype n] [DecidableEq n] (ρ : G →* Matrix n n O) (g : G)
