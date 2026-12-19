@@ -734,7 +734,7 @@ private lemma exists_matrix_of_maps_periodLattice (Y : PeriodMap D g ℓ V)
           ContinuousLinearEquiv.symm_apply_apply] }
   refine ⟨toMatrix' (f₀.extendScalarsOfIsLocalization (nonZeroDivisors (𝓞 E)) E),
     denseRange_toRealVectors.eq fun y ↦ ?_⟩
-  rw [realVecAction_toRealVectors, ← Matrix.toLin'_apply, Matrix.toLin'_toMatrix',
+  rw [realVecAction_toRealVectors, ← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix',
     LinearMap.extendScalarsOfIsLocalization_apply', LinearMap.coe_mk, AddHom.coe_mk, hf,
     ContinuousLinearEquiv.apply_symm_apply]
 
