@@ -21,6 +21,7 @@ import Lib.PadicHodge.Crystalline.HodgeTateForms
 import Lib.PadicHodge.Crystalline.HodgeTateJumps
 import Lib.PadicHodge.Crystalline.Regularity
 import New.OneLift.HeckeValues.TwistedRatio
+import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
 # Lift settings and conjugate self-duality of attached Galois representations
@@ -610,18 +611,9 @@ lemma prod_aroots_dvd_prod_aroots_scaleRoots_comp {F K L : Type*} [Field F] [Fie
     [CommRing L] (φ : K →* L) (p : F[X]) (u : Fˣ) :
     ((p.aroots K).map fun x : K ↦ X - C (φ x)).prod ∣
       (((p.scaleRoots u.val).aroots K).map fun x : K ↦ X - C (φ x)).prod.comp
-        (C (φ (algebraMap F K u.val)) * X) := by
-  have h_roots : (p.scaleRoots u.val).aroots K =
-      (p.aroots K).map fun x : K ↦ algebraMap F K u.val * x := by
-    obtain rfl | hp := eq_or_ne p 0
-    · simp
-    · rw [aroots, map_scaleRoots p u.val _ (by simpa using hp),
-        roots_scaleRoots _ (u.isUnit.map (algebraMap F K)), aroots]
-  rw [h_roots, multiset_prod_comp, Multiset.map_map, Multiset.map_map]
-  -- Factor by factor, `φ u * X - φ (u * x) = (X - φ x) * φ u`.
-  refine Multiset.prod_dvd_prod_of_dvd _ _ fun x _ ↦ ⟨C (φ (algebraMap F K u.val)), ?_⟩
-  simp only [Function.comp_apply, map_mul, sub_comp, mul_comp, X_comp, C_comp]
-  ring
+        (C (φ (algebraMap F K u.val)) * X) :=
+  Polynomial.multiset_prod_X_sub_C_aroots_dvd_multiset_prod_X_sub_C_aroots_scaleRoots_comp
+    φ p (u.isUnit.map (algebraMap F K))
 
 /-- Let `R` be conjugate self-dual of twist `1 - k`, and let `a` be a character of `U(1)` of weight
 `e` with tame part `ψ`. Then the twist of `R` by the `ℓ`-adic avatar of the algebraic Hecke
