@@ -219,6 +219,45 @@ lemma New.Data.CriticalPair.norm_trivialLift_sq_eq_mul_inner {D : Data P}
 
 variable (D : Data P) (n : Type) [Fintype n] [DecidableEq n]
 
+/-- Given lift data `X` and automorphisms `σ, σ' ∈ Gal(ℂ/K)` with `σ' = star ∘ σ ∘ star`, there is
+an automorphic character `ν` of the `placePerm σ`-permuted weight that agrees with both
+`σ ∘ X.u1Char` and `σ' ∘ X.u1Char` on the finite ideles. -/
+private lemma exists_conj_u1Char {D : Data P} {n : Type} [Fintype n] [DecidableEq n]
+    (X : LValueData D.E n) {σ σ' : Gal(ℂ/K P)} (hσ' : ∀ x : ℂ, σ' x = star (σ (star x))) :
+    ∃ ν : AutChar D.E,
+      ν.HasWeight (fun τ ↦ -(X.rowLength ((placePerm D.towerExp σ).symm τ) + card n / 2 : ℕ))
+        (fun w ↦ (X.tamePart w).ringHomComp σ) ∧
+      (∀ v : unitary (𝔸 D.E), v.val.1 = 1 → ν.val v = σ (X.u1Char.val v)) ∧
+      (∀ v : unitary (𝔸 D.E), v.val.1 = 1 → ν.val v = σ' (X.u1Char.val v)) := by
+  obtain ⟨ν, hν_weight, hν : ∀ v : unitary (𝔸 D.E), v.val.1 = 1 → ν.val v = σ (X.u1Char.val v)⟩ :=
+    X.hasWeight.exists_conj (σ := σ) apply_Phi_eq_Phi_placePerm
+  refine ⟨ν, hν_weight, hν, fun v hv ↦ ?_⟩
+  simp [hσ', ← Circle.coe_inv_eq_conj, ← hν, hv]
+
+/-- If `σ` and `σ' = star ∘ σ ∘ star` carry a level form `A` to scalar multiples of
+`multiplierRatio · * ψ` with places permuted by `e`, then the `multiplierRatio` factors cancel in
+the inner product and `σ ⟪A, A⟫ = star c' * c * ⟪ψ, ψ⟫`. -/
+private lemma map_inner_self_eq_of_multiplierRatio {D : Data P} {n : Type} [Fintype n]
+    [DecidableEq n] {S : LevelPlaces D.E}
+    {H : Subgroup (∀ i : S.ChosenIndex ⊕ S.TwistIndex, GL n (ResField (S.placeAt i)))}
+    {χ χ' : H →* ℂ} {κ} {e_wt e'_wt : NumberField.InfinitePlace D.E → ℤ}
+    (e : Equiv.Perm (NumberField.InfinitePlace D.E)) (toPair : Gf D.E n → Gf D.E (n × Unit))
+    {σ σ' : Gal(ℂ/K P)} (hσ' : ∀ x : ℂ, σ' x = star (σ (star x))) {c c' : ℂ}
+    (A : S.LevelForm H χ κ e_wt)
+    {ψ : S.LevelForm H χ' (fun τ ↦ κ (e.symm τ)) e'_wt}
+    (hA : ∀ (h : Gf D.E n) (i : WeylIndex n κ),
+      σ (A h i) = c * multiplierRatio σ (toPair h) * ψ h fun τ ↦ i (e.symm τ))
+    (hA' : ∀ (h : Gf D.E n) (i : WeylIndex n κ),
+      star (σ (star (A h i))) =
+        c' * multiplierRatio σ' (toPair h) * ψ h fun τ ↦ i (e.symm τ)) :
+    σ (inner ℂ A A) = star c' * c * inner ℂ ψ ψ := by
+  -- The factors `multiplierRatio` for `σ` and `σ'` cancel in the inner product.
+  have h_cancel (h : Gf D.E n) :
+      multiplierRatio σ (toPair h) * star (multiplierRatio σ' (toPair h)) = 1 := by
+    simpa [hσ', multiplierRatio, div_mul_div_comm, div_eq_one_iff_eq, finMultiplier_ne_zero] using
+      map_finMultiplier_mul_conj σ (toPair h)
+  exact LevelPlaces.map_inner_self_eq σ A hA hA' h_cancel
+
 /-- Let `σ` be an automorphism of `ℂ` over the imaginary quadratic field `K = ℚ(i√d)` of the
 parameters `P`. There is a constant `a > 0` with the following property. Let `p = (ν, z)` be a pair
 with `card n = 2 z ≥ 4` and `ν` of weight `-p.negWeight`, and let
@@ -248,10 +287,7 @@ lemma New.Data.CriticalPair.exists_norm_map_inner_trivialLift_eq_mul (σ : Gal(�
   refine ⟨‖c'‖ * ‖c‖, by positivity, fun p H ↦ ?_⟩
   intro A
   let X : LValueData D.E n := lValueData H .one
-  obtain ⟨ν, hν_weight, hν : ∀ v : unitary (𝔸 D.E), v.val.1 = 1 → ν.val v = σ (X.u1Char.val v)⟩ :=
-    X.hasWeight.exists_conj (σ := σ) apply_Phi_eq_Phi_placePerm
-  have hν' (v : unitary (𝔸 D.E)) (hv : v.val.1 = 1) : ν.val v = σ' (X.u1Char.val v) := by
-    simp [hσ', ← Circle.coe_inv_eq_conj, ← hν, hv]
+  obtain ⟨ν, hν_weight, hν, hν'⟩ := exists_conj_u1Char X hσ'
   let Y : LValueData D.E n :=
     { toLevelPlaces := X.toLevelPlaces
       rowLength τ := X.rowLength ((placePerm D.towerExp σ).symm τ)
@@ -262,25 +298,12 @@ lemma New.Data.CriticalPair.exists_norm_map_inner_trivialLift_eq_mul (σ : Gal(�
       unramified w hw := by simp [X.unramified w hw] }
   let toPair (h : Gf D.E n) : Gf D.E (n × Unit) :=
     (G.onHom (s := X.descentPair.signs) (s' := 1) (1, 1, h)).2
-  have h_map (h : Gf D.E n) (i : WeylIndex n X.descentPair.columnCount) :
-      σ (A h i) = t ^ p.rowLengthSum * (c * Y.descentPair.charV.val u) *
-        multiplierRatio σ (toPair h) *
-        Y.trivialLift h fun τ ↦ i ((placePerm D.towerExp σ).symm τ) :=
-    h_law hν_weight Y.unramified rfl H.1 rfl hν h i
-  have h_map' (h : Gf D.E n) (i : WeylIndex n X.descentPair.columnCount) :
-      star (σ (star (A h i))) =
-        t' ^ p.rowLengthSum * (c' * Y.descentPair.charV.val u') * multiplierRatio σ' (toPair h) *
-          Y.trivialLift h fun τ ↦ i ((placePerm D.towerExp σ).symm τ) :=
-    (hσ' _).symm.trans (h_law' hν_weight Y.unramified rfl H.1 h_perm hν' h i)
-  -- The factors `multiplierRatio` for `σ` and `σ'` cancel in the inner product.
-  have h_cancel (h : Gf D.E n) :
-      multiplierRatio σ (toPair h) * star (multiplierRatio σ' (toPair h)) = 1 := by
-    simpa [hσ', multiplierRatio, div_mul_div_comm, div_eq_one_iff_eq, finMultiplier_ne_zero] using
-      map_finMultiplier_mul_conj σ (toPair h)
   have h_inner : σ (inner ℂ A A) = star (t' ^ p.rowLengthSum * (c' * Y.descentPair.charV.val u')) *
-      (t ^ p.rowLengthSum * (c * Y.descentPair.charV.val u)) * inner ℂ Y.trivialLift
-        Y.trivialLift :=
-    LevelPlaces.map_inner_self_eq σ A h_map h_map' h_cancel
+      (t ^ p.rowLengthSum * (c * Y.descentPair.charV.val u)) *
+        inner ℂ Y.trivialLift Y.trivialLift :=
+    map_inner_self_eq_of_multiplierRatio (placePerm D.towerExp σ) toPair hσ' A
+      (fun h i ↦ h_law hν_weight Y.unramified rfl H.1 rfl hν h i)
+      (fun h i ↦ (hσ' _).symm.trans (h_law' hν_weight Y.unramified rfl H.1 h_perm hν' h i))
   refine ⟨Y, rfl, fun τ ↦ by simp [Y, X], ?_⟩
   simp only [h_inner, norm_mul, norm_star, norm_pow, ht, ht', Circle.norm_coe]
   ring
