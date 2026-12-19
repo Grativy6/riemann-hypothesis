@@ -1101,7 +1101,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **ThetaNormality**: Integral theta functions and their good reduction
 
-- `Lib/Shimura/ThetaNormality/NormalGeneration` (444): Orthogonality of theta translates and balls of integral theta functions
+- `Lib/Shimura/ThetaNormality/NormalGeneration` (437): Orthogonality of theta translates and balls of integral theta functions
 - `Lib/Shimura/ThetaNormality/RiemannRelation` (494): Riemann's theta relation and the reduction of theta functions at a valuation
 
 **TraceFormula**: Trace formula on the definite side and its comparison
