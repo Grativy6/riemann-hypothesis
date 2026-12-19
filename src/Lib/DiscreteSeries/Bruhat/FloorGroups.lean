@@ -642,7 +642,7 @@ then applying `s`. -/
 lemma inclMatrix_mulVec_floor_block (hl : l ≤ 𝔰.ϱ) (hs : s ∈ floorGroup l)
     (u : {i : 𝔰.BesselIndex // l ≤ floorOf i} → A) :
     inclMatrix A Subtype.val *ᵥ
-        s.val.val.toSquareBlockProp (fun i : 𝔰.BesselIndex ↦ l ≤ floorOf i) *ᵥ u =
+        s.val.val.toBlock (fun i : 𝔰.BesselIndex ↦ l ≤ floorOf i) (l ≤ floorOf ·) *ᵥ u =
       s.val.val *ᵥ inclMatrix A Subtype.val *ᵥ u := by
   rw [mulVec_mulVec, mulVec_mulVec, mul_inclMatrix]
   congr 1
