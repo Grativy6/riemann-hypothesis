@@ -75,6 +75,14 @@ is the entry of `y ^ j` at the place `a i`. -/
 noncomputable abbrev powMinor (m : ℕ) (a : Fin m → N × N) : R :=
   (of (flip (fun j : Fin m ↦ uncurry (y ^ j.val)) ∘ a)).det
 
+/-- Transpose the columns of powers to match Tau Ceti's rows. -/
+private lemma powMinor_eq_matrix_powMinor (a : Fin m → N × N) :
+    powMinor y m a = y.powMinor m a := by
+  rw [Matrix.powMinor_def, ← det_transpose ((y.powRows m).submatrix id a)]
+  apply congrArg Matrix.det
+  ext i j : 1
+  simp [Matrix.powRows_apply, flip, uncurry]
+
 /-- An algebra map `φ` takes `powMinor y m a` to `powMinor (φ.mapMatrix y) m a`. -/
 @[simp]
 lemma map_powMinor (a : Fin m → N × N) (φ : R →ₐ[A] S) :
@@ -315,15 +323,12 @@ minors `powMinor (φ M) m a` vanish, for any `K`-algebra map `φ` into the matri
 private lemma powMinor_eq_zero_of_aeval_eq_zero (φ : Matrix N N K →ₐ[K] Matrix N N k)
     {M : Matrix N N K} {p : K[X]} (hp : p ≠ 0) (h_root : p.aeval M = 0)
     (h_deg : p.natDegree < m) : powMinor (φ M) m = 0 := by
-  -- The coefficients of `p` give a relation among the first `m` powers of `φ M`.
-  have h_sum : ∑ i : Fin m, p.coeff i • φ M ^ (i : ℕ) = 0 := by
-    rw [Fin.sum_univ_eq_sum_range (fun i ↦ p.coeff i • φ M ^ i), ← aeval_eq_sum_range' h_deg,
-      aeval_algHom_apply, h_root, map_zero]
-  have h_dep : ¬LinearIndependent K fun i : Fin m ↦ φ M ^ (i : ℕ) :=
-    not_linearIndependent_iff.mpr ⟨fun i ↦ p.coeff i, h_sum, ⟨_, h_deg⟩, by simpa using hp⟩
-  exact funext (TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mpr fun h_ind ↦
-    h_dep ((h_ind.restrict_scalars' K).of_comp
-      (LinearEquiv.curry (R := K) (M := k) (V := N) (V₂ := N)).symm.toLinearMap))
+  have h_map_root : (p.map (algebraMap K k)).aeval (φ M) = 0 := by
+    rw [Polynomial.aeval_map_algebraMap k, aeval_algHom_apply, h_root, map_zero]
+  funext a
+  rw [powMinor_eq_matrix_powMinor]
+  exact Matrix.powMinor_eq_zero_of_aeval_eq_zero (Polynomial.map_ne_zero hp)
+    h_map_root (by rwa [natDegree_map_eq_of_injective (algebraMap K k).injective]) a
 
 /-- Let `N` have `n ≥ 1` elements and let a monic polynomial `P` of degree `n` kill the matrix `M`
 over `K`. If some minor `powMinor (φ M) n a` is nonzero, for a `K`-algebra map `φ` into the
@@ -396,14 +401,8 @@ private lemma exists_surjective_comp_eq_of_powMinor_diagonal_eq_zero (he_inj : e
       powMinor (diagonal (T ∘ κ) : Matrix N N k[T;T⁻¹]) (n + 1) a = 0) :
     ∃ c : N → Fin n, Surjective c ∧ e ∘ c = κ := by
   refine Matrix.exists_surjective_comp_eq_of_powMinor_diagonal_single_eq_zero (R := k) he_inj hκ ?_
-  -- `powMinor` lists the powers in columns, Tau Ceti's `Matrix.powMinor` in rows.
   rw [Fintype.card_fin]
-  intro a
-  rw [Matrix.powMinor_def, ← det_transpose, ← h_minor a]
-  congr 1
-  ext i j : 1
-  rw [transpose_apply, submatrix_apply, Matrix.powRows_apply]
-  rfl
+  simpa only [powMinor_eq_matrix_powMinor, LaurentPolynomial.T, Function.comp_def] using h_minor
 
 /-- If a polynomial relation on `Q * r g` near `1` extends to `diagonal (T ∘ κ) * Q` over
 `k[T;T⁻¹]`, and the `m`-th power minors of `φ (r g) = Q * r g * Q⁻¹` vanish on a neighbourhood of
