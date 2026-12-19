@@ -1,14 +1,8 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Analysis.Fourier.AddCircleMulti
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Data.Finset.CastCard
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import Mathlib.LinearAlgebra.Matrix.Permutation
-import Mathlib.RingTheory.PicardGroup
-import Mathlib.Topology.Algebra.Group.Matrix
-import Mathlib.Topology.UniformSpace.Uniformizable
 import TauCeti.Analysis.Fourier.Torus.FiniteCharacter
 public import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 public import Lib.GLn.SchurModule.SchurMatrix
