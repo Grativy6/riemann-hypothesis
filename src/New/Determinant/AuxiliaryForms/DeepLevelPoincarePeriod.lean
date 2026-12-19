@@ -1,13 +1,6 @@
 module
 
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Data.Rat.Cast.OfScientific
-import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.MeasureTheory.Integral.Pi
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
-import Mathlib.Topology.UniformSpace.Uniformizable
-import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Instances.Matrix
 import New.Appendix.DiscreteSeries.Periods
 public import New.Appendix.DiscreteSeries.SteepParameters
 public import New.UpperBound.Objects.Parameters
