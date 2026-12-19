@@ -1,13 +1,8 @@
 module
 
-import Mathlib.Algebra.AffineMonoid.Basic
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Tactic.Linter.Style
 public import Lib.GLn.Branching.NormBound
 public import Lib.GLn.SchurModule.SchurMatrix
 import Lib.General.Analysis.HolomorphicIntegrals
