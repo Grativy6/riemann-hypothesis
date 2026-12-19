@@ -284,8 +284,7 @@ noncomputable def adjointIsometry (I : Type) [Fintype I] :
 private lemma pairKernel_eq_adjointIsometry (σ : FullOrCut) (γ y : ι → 𝔰.G₁) :
     pairKernel X σ γ y = adjointIsometry ((v : ι) → (X v).Index) (piKernel X σ γ⁻¹ y) := by
   ext
-  simp [adjointIsometry, pairKernel, piKernel]
-  exact Finset.prod_congr rfl fun _ _ ↦ mul_comm _ _
+  simp [adjointIsometry, pairKernel, piKernel, mul_comm]
 
 /-- Inverting a group element `g : 𝔰.G₁` preserves `gramDiscReal (realFrameGram g)`. -/
 private lemma gramDiscReal_realFrameGram_inv (g : 𝔰.G₁) :
