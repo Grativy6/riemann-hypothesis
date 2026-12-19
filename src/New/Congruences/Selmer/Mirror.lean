@@ -71,10 +71,6 @@ lemma isTameGeneratorFor_conjGal_inv {E : Type} [Field E]
       simp [← map_cyclotomicCharMod_mul, isComplexConj_cmConj.cyclotomicCharMod_eq_neg_one]
     rw [h_back, ← neg_sub, ← map_sub, hδr, h_inv, neg_neg]
 
-/-- The sum of two characters `f`, `f'` of `X` is evaluated pointwise: `(f + f') u = f u + f' u`. -/
-lemma characterModule_add_apply {X : Type*} [AddCommGroup X] (f f' : CharacterModule X) (u : X) :
-    (f + f') u = f u + f' u := rfl
-
 /-- A character `f : X → ℚ/ℤ` of an `O`-module `X` that kills all scalar multiples of the members of
 a spanning set is zero. -/
 lemma characterModule_eq_zero_of_span {O X : Type*} [Semiring O] [AddCommGroup X] [Module O X]
@@ -569,7 +565,7 @@ lemma mirrorForm_add_swap_eq_zero (t : O) {h h' : Gal(Ω/E)} (hh : h ∈ T.sahGr
       mirrorForm z y t h h + mirrorForm z y t h' h' +
         (mirrorForm z y t h h' + mirrorForm z y t h' h) := by
     simp only [mirrorForm, map_mul, hz_mul hU, hz_mul hU_conj, hy.map_mul _ hU _ hU',
-      hy.map_mul _ hU_conj _ hU'_conj, smul_add, map_add, characterModule_add_apply]
+      hy.map_mul _ hU_conj _ hU'_conj, smul_add, map_add, add_apply]
     abel
   simpa [mirrorForm_self_eq_zero hy hz hz_frobInTameImage t, hh, hh', mul_mem] using h_expand.symm
 
