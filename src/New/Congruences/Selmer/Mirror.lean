@@ -369,6 +369,19 @@ lemma apply_conj_of_mem_dualSelmer (g : Gal(Ω/E)) {u : Gal(Ω/E)} (hu : u ∈ T
   rw [h_cyc, map_nsmul]
   exact hy.map_conj g u hu m
 
+/-- For `u ∈ U = T.reductionKer M N`, conjugating `u` by `T.γ` cancels the scalar `T.ζ` on the
+argument of a dual Selmer element `y`: `y (T.γ * u * T.γ⁻¹) (T.ζ • b) = y u b`. -/
+private lemma apply_conj_γ_smul_of_mem_dualSelmer {u : Gal(Ω/E)} (hu : u ∈ T.reductionKer M N)
+    (b : n → QuotSpan a) :
+    y (T.γ * u * T.γ⁻¹) (T.ζ • b) = y u b := by
+  calc y (T.γ * u * T.γ⁻¹) (T.ζ • b)
+      = y u ((cyclotomicCharIn O Ω ℓ T.γ : O) • T.ρ T.γ⁻¹ • T.ρ T.γ • b) := by
+        rw [T.ρ_γ, smul_one_smul]
+        exact apply_conj_of_mem_dualSelmer hy T.γ hu _
+    _ = y u b := by
+        rw [← mul_smul (T.ρ T.γ⁻¹), ← map_mul, inv_mul_cancel]
+        simp [T.cyclotomicChar_γ]
+
 /-- A member `y` of the dual Selmer group is unramified at the first prime `P₀` of `J` and at its
 conjugate, so it vanishes at the tame generator `γ₀ = (x P₀).1.tameGenerator` and at
 `γ₀^c = conjGal γ₀`. -/
@@ -392,13 +405,9 @@ lemma eq_zero_of_mem_dualSelmer_of_forall_sahGroup (hH : ∀ h ∈ T.sahGroup, y
     have h_same : y g = y (T.γ * g * T.γ⁻¹) := by
       simpa only [h_mul, hH _ h_comm, zero_add] using
         hy.map_mul _ (T.mem_reductionKer_of_mem_sahGroup h_comm) _ h_conj
-    have h_val (m : n → QuotSpan a) : y g (T.ρ T.γ • m) = y g m :=
-      calc y g (T.ρ T.γ • m) = y (T.γ * g * T.γ⁻¹) (T.ρ T.γ • m) := by rw [← h_same]
-        _ = y g ((cyclotomicCharIn O Ω ℓ T.γ : O) • T.ρ T.γ⁻¹ • T.ρ T.γ • m) :=
-          apply_conj_of_mem_dualSelmer hy T.γ hg _
-        _ = y g m := by
-          rw [← mul_smul (T.ρ T.γ⁻¹), ← map_mul, inv_mul_cancel]
-          simp [T.cyclotomicChar_γ]
+    have h_val (m : n → QuotSpan a) : y g (T.ρ T.γ • m) = y g m := by
+      rw [T.ρ_γ, smul_one_smul]
+      exact (congrArg (· (T.ζ • m)) h_same).trans (apply_conj_γ_smul_of_mem_dualSelmer hy hg m)
     -- So `y(g)` kills the image of `γ_* - 1`, which is all of `(O / a) ^ n`.
     ext b
     obtain ⟨m, rfl⟩ := T.bijective_γ_smul_sub.surjective b
@@ -596,26 +605,17 @@ lemma mirrorForm_conj_γ_left (hz_coc : ∀ g g' : Gal(Ω/E), z (g * g') = z g +
 lemma mirrorForm_conj_γ_right (hz_coc : ∀ g g' : Gal(Ω/E), z (g * g') = z g + T.ρ g • z g') (t : O)
     {h : Gal(Ω/E)} (hh : h ∈ T.reductionKerInfConj M N) (h' : Gal(Ω/E)) :
     mirrorForm z y (T.ζ * t) h' (T.γ * h * T.γ⁻¹) = mirrorForm z y t h' h := by
-  have h_inv {g : Gal(Ω/E)} (hg : T.ρ g = T.ζ • 1) (b : n → QuotSpan a) :
-      T.ρ g⁻¹ • T.ζ • b = b := by
-    rw [← smul_one_smul (Matrix n n O) T.ζ b, ← hg, ← mul_smul, ← map_mul, inv_mul_cancel,
-      map_one, one_smul]
-  have hy_conj (b : n → QuotSpan a) : y (T.γ * h * T.γ⁻¹) (T.ζ • b) = y h b := by
-    calc y (T.γ * h * T.γ⁻¹) (T.ζ • b)
-        = y h ((cyclotomicCharIn O Ω ℓ T.γ : O) • T.ρ T.γ⁻¹ • T.ζ • b) :=
-          apply_conj_of_mem_dualSelmer hy _ hh.1 _
-      _ = y h b := by simp [h_inv T.ρ_γ, T.cyclotomicChar_γ]
-  have hz_conj : T.ζ • z (conjGal (T.γ * h * T.γ⁻¹)) = z (conjGal h) :=
-    calc T.ζ • z (conjGal (T.γ * h * T.γ⁻¹)) = T.ζ • T.ρ (conjGal T.γ) • z (conjGal h) := by
-          rw [map_mul, map_mul, map_inv,
-            cocycle_conj_eq_smul hz_coc (T.smul_eq_self_of_mem_reductionKer ha hh.2 _)]
-      _ = T.ρ (conjGal T.γ)⁻¹⁻¹ • T.ζ • z (conjGal h) := by rw [inv_inv, smul_comm]
-      _ = z (conjGal h) := h_inv T.ρ_conjGal_γ_inv _
+  have hz_conj : T.ζ • z (conjGal (T.γ * h * T.γ⁻¹)) = z (conjGal h) := by
+    rw [map_mul, map_mul, map_inv,
+      cocycle_conj_eq_smul hz_coc (T.smul_eq_self_of_mem_reductionKer ha hh.2 _),
+      ← smul_one_smul (Matrix n n O) T.ζ, ← T.ρ_conjGal_γ_inv, ← mul_smul, ← map_mul,
+      inv_mul_cancel, map_one, one_smul]
   calc mirrorForm z y (T.ζ * t) h' (T.γ * h * T.γ⁻¹)
       = y (T.γ * h * T.γ⁻¹) (T.ζ • t • z h') -
           y (conjGal h') (t • T.ζ • z (conjGal (T.γ * h * T.γ⁻¹))) := by
         rw [mirrorForm, mul_smul, mul_comm T.ζ, mul_smul]
-    _ = mirrorForm z y t h' h := by rw [hy_conj, hz_conj, mirrorForm]
+    _ = mirrorForm z y t h' h := by
+        rw [apply_conj_γ_smul_of_mem_dualSelmer hy hh.1, hz_conj, mirrorForm]
 
 include hz hz_frobInTameImage in
 /-- Let `y` lie in the dual Selmer group and `z` in the tied Selmer group. Suppose that at every new
