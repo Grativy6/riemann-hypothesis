@@ -1,12 +1,6 @@
 module
 
-import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Data.Finset.CastCard
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.SimpleZero
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
