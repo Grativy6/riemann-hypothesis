@@ -5,6 +5,7 @@ public import TauCeti.LinearAlgebra.Matrix.GramSize.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GramSize.Determinant
+import TauCeti.LinearAlgebra.Matrix.GramSize.Lengths
 
 /-!
 # Sizes, lengths and balanced frames
@@ -476,10 +477,8 @@ def IsHead (j : ℕ) (p : ℕ → Aˣ) : Prop :=
 
 /-- If the head `p` of length `j` is adapted to the sizes `S` (the inverses of the products p₀ ⋯
 p_(l-1), l ≤ j, have size 1), so is the head `star p` of its conjugates. -/
-lemma IsHead.star_head (hp : S.IsHead j p) : S.IsHead j (star p) := by
-  intro l hl
-  have h := S.neg_mem_iff_and_star_mem_iff.right.mpr (hp l hl)
-  rwa [← Units.coe_star, star_inv, star_prod] at h
+lemma IsHead.star_head (hp : S.IsHead j p) : S.IsHead j (star p) :=
+  S.toGramSize.isHead_iff.mp (S.toGramSize.isHead_iff.mpr hp).star
 
 /-- A number of size i has every larger size. -/
 lemma mem_ofSize_mono (h : α ∈ S.ofSize i) (hij : i ≤ j := by lia) : α ∈ S.ofSize j :=
