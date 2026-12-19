@@ -285,7 +285,7 @@ private lemma mul_mul_mem_partialCosets {l : GL (Fin N) (LocField w)}
   -- Every term of the entry `(i, b)` of `g⁻¹ * k⁻¹` is integral, for a column `b < m`.
   have h_term (i c : Fin N) : v (g⁻¹ i c) * v (k⁻¹ c b) ≤ 1 := by
     by_cases hc : c.val < m
-    · exact mul_le_one' (hg_cols c i hc) (hk_int.isIntMatrix_inv c b)
+    · exact mul_le_one (hg_cols c i hc) (hk_int.isIntMatrix_inv c b)
     · -- Here `v (g⁻¹ i c) ≤ exp 1` only, but `k⁻¹ c b` lies in the maximal ideal as `b < m ≤ c`.
       have h_small : v (k⁻¹ c b) < 1 := (mem_blockParahoric.mp (inv_mem hk)).2 c b (by lia)
       obtain ⟨-, hg_inv_le, -⟩ := hg_basic
