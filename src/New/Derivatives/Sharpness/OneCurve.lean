@@ -1,11 +1,9 @@
 module
 
-import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 import TauCeti.RingTheory.MvPowerSeries.MonomialSelection
 import TauCeti.RingTheory.PowerSeries.MaxDerivNorm
 public import Lib.CM.FormalGroup.FormalParameter
-import Lib.General.Algebra.SeriesBounds
 import New.Derivatives.FormalGroup.ThetaProducts
 
 /-!
