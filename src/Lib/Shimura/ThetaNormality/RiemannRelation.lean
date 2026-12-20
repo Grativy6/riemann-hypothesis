@@ -597,8 +597,8 @@ private lemma range_aeval_thetaCoord_eq_normBall
       HasGoodReduction.normBall (D.paddedNorm ^ j • x.automorphyForm)
         (x.multiplier ^ D.paddedNorm ^ j) v
         (x.thetaCoord c ^ D.paddedNorm ^ j) := by
-  rw [LinearMap.range_domRestrict, map_homogeneousSubmodule_eq_formSpan,
-    x.formSpan_eq_normBall v h_good]
+  rw [LinearMap.range_domRestrict, TauCeti.map_homogeneousSubmodule_aeval_eq_span_range_pow]
+  exact x.formSpan_eq_normBall v h_good c j
 
 /-- Under good reduction, multiplying a degree-`r ^ j` form `f` by `X c ^ e` to reach degree
 `r ^ (j + 1)` preserves smallness at chart `c`, because both norm and radius scale by
