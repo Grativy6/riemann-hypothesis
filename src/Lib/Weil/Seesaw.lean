@@ -116,13 +116,15 @@ abbrev pairTransposedLift (S : Space E n s) (T : Space E n' s') (a b : AutChar E
 datum of the polynomial P and Ψ mod 𝔪. It is a chosen linear map (`formLift`) that equals the lift
 integral whenever the lifts are forms of type e′. -/
 abbrev modLift (e : GInf E s → ℂ) (e' : GInf E s' → ℂ) : S.Form e →ₗ[ℂ] T.Form e' :=
-  -- Elaborate through to `formLift` so unfolding exposes the finite datum.
+  -- `delta%` unfolds `pairLift`, so the body is the same `formLift` term as before, and proofs
+  -- that unfold `modLift` still see `modDatum`.
   delta% pairLift S T (a n) (a n') P Ψ e e'
 
 /-- The transposed lift of forms of type e′ on T to forms of type e on S, for the same kernel and
 datum as `New.Exchange.modLift`. No complex conjugation enters. -/
 abbrev modTransposedLift (e' : GInf E s' → ℂ) (e : GInf E s → ℂ) : T.Form e' →ₗ[ℂ] S.Form e :=
-  -- Unfold to `formLift` with the transposed finite datum.
+  -- `delta%` unfolds `pairTransposedLift`, so the body is the same transposed `formLift` term as
+  -- before, and proofs that unfold `modTransposedLift` still see `modDatum`.
   delta% pairTransposedLift S T (a n) (a n') P Ψ e' e
 
 variable {S T P Ψ} {I : Type*} (a : I → ∀ (n : Type) [Fintype n], AutChar E)
