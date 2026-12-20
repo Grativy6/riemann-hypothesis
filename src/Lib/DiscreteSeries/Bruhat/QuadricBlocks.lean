@@ -3,6 +3,7 @@ module
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import Mathlib.Probability.Kernel.Deterministic
 import TauCeti.Probability.Kernel.Randomization
+import TauCeti.Logic.Equiv.Set
 public import Lib.General.Measure.QuadricDisintegration
 public import Lib.DiscreteSeries.Bruhat.FloorGroups -- shake: keep (`open FloorGroups`)
 import Lib.Adelic.QuotientMeasure.Basic
@@ -64,11 +65,9 @@ lemma volume_coordinateBox (κ : Type) [Fintype κ] (S : Set A) :
 its source with a finite type. -/
 lemma exists_equiv_comp_inr_eq {α κ : Type} [Finite κ] {j : α → κ} (hj : Injective j) :
     ∃ (η : Type) (_ : Fintype η) (e : η ⊕ α ≃ κ), e ∘ inr = j := by
-  classical
   -- The bijection is the inclusion off the range of `j`, and `j` itself on α.
-  let e : {k : κ // k ∉ range j} ⊕ α ≃ κ := (Equiv.sumComm _ α).trans
-    (((Equiv.ofInjective j hj).sumCongr (.refl _)).trans (.sumCompl (· ∈ range j)))
-  exact ⟨{k : κ // k ∉ range j}, .ofFinite _, e, funext fun _ ↦ rfl⟩
+  let e := (Equiv.sumComm _ α).trans (Equiv.ofInjectiveSumCompl j hj)
+  exact ⟨_, .ofFinite _, e, funext fun _ ↦ by simp [e]⟩
 
 /-- The images of an s-finite measure under a measurable family of maps form an s-finite kernel. -/
 lemma exists_kernel_eq_map {X Y Z : Type*} [MeasurableSpace X] [MeasurableSpace Y]
