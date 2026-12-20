@@ -664,7 +664,9 @@ lemma raiseCosetRep_apply_lineLower [Fintype (ResField w)] [DecidableEq (ResFiel
     ρ (raiseCosetRep i ξ) (lineLower i ρ y) =
       ∑ z : n → ResField w with ξ ⬝ᵥ z = 1, lineTranslate i ρ y z := by
   set b : localIntGL n w := liftMatrix (updateRow 1 i ξ) with hb
-  have h_lower := apply_lineElement_lineLower hy
+  have h_lower : ρ (lineElement w i) (lineLower i ρ y) =
+      ∑ z : n → ResField w with z i = 1, lineTranslate i ρ y z :=
+    apply_lineElement_lineLower hy
   have h_move : ρ b.val (∑ z : n → ResField w with ξ ⬝ᵥ z = 1, lineTranslate i ρ y z) =
       ∑ z : n → ResField w with z i = 1, lineTranslate i ρ y z := by
     refine apply_sum_lineTranslate hy b (by simp) fun z ↦ ?_
