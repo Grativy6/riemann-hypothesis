@@ -200,7 +200,9 @@ private lemma mem_span_fixed_coordAction_of_eventually {ι : Type*} [Fintype ι]
   -- `v` is fixed by all `g` with `toGp g` in an open subgroup `V`. Being closed, `V` is the
   -- fixer of its fixed field in `PadicAlgCl p`, over which the descent takes place.
   obtain ⟨V, hV⟩ := is_nonarchimedean t ht_nhds
-  have h_semilinear := coordAction_smul_padicAlgCl (ρ := ρ) e
+  have h_semilinear (g : Γ) (a : PadicAlgCl p) (x : ι → BdR) :
+      coordAction ρ e g (a • x) = (toGp g • a) • coordAction ρ e g x :=
+    coordAction_smul_padicAlgCl (ρ := ρ) e g a x
   exact span_subset_span (PadicAlgCl p) BdR _ (mem_span_fixed toGp _ h_semilinear
     (fun g hg ↦ ht_sub (hV hg)) (InfiniteGalois.fixingSubgroup_fixedField ⟨_, V.isClosed⟩).le)
 
