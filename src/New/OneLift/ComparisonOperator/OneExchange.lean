@@ -185,7 +185,7 @@ lemma isRapid_modKernel (S : Space E n s)
 
 /-- A matrix `y` with rows indexed by `m ⊕ k` whose top block `y.toRows₁` (the rows in `m`) has unit
 determinant has a left inverse (`HasLeftInv`), namely `(y.toRows₁⁻¹ 0)`. -/
-lemma hasLeftInv_of_isUnit_det_toRows₁ {R m k : Type} [CommRing R] [Fintype m] [DecidableEq m]
+lemma hasLeftInv_of_isUnit_det_toRows₁ {R m k : Type*} [CommRing R] [Fintype m] [DecidableEq m]
     [Fintype k] {y : Matrix (m ⊕ k) m R} (hy : IsUnit y.toRows₁.det) :
     HasLeftInv y := by
   refine ⟨fromCols y.toRows₁⁻¹ 0, ?_⟩
