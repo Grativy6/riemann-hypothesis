@@ -456,8 +456,8 @@ lemma IsEigenQuotient.exists_sum_baseChange_eq_zero_of_jump_eq_zero [Fintype ι]
     -- Both sides apply the same form to `x` moved by `T j s` and `T j t`, which commute.
     ext i f j x
     exact congrArg _ (LinearMap.congr_fun (hTT j s t).eq.symm x)
-  obtain ⟨c, h_one, h_kill⟩ := exists_words_comb_eq_zero Φ (fun s L ↦ by simp [Φ]; rfl) h_comm
-    h_no_eigen
+  obtain ⟨c, h_one, h_kill⟩ := exists_words_comb_eq_zero Φ
+    (fun s L ↦ by ext i f j x; simp [Φ, hodgeTateMaps.pull]) h_comm h_no_eigen
   refine ⟨c, h_one, fun i y hy ↦
     sum_baseChange_eq_zero_of_kill_hodgeTateMaps (hρ i) (hTρ i) (fun f ↦ ?_) hy⟩
   have h_eval := congrFun (LinearMap.congr_fun h_kill (Pi.single i f)) i
