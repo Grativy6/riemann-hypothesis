@@ -1,5 +1,7 @@
 module
 
+import Mathlib.RingTheory.Ideal.Int
+import TauCeti.NumberTheory.RamificationInertia.Tower
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
 public import Lib.General.Algebra.FittingIdealsAndLengths
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
@@ -62,9 +64,9 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
   (E : Type) [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E] {C : Type*} [CommMonoid C]
 
 /-- `E` is a CM number field with an embedding into the algebraic closure `Ω` of `ℚ`, and it
-contains a primitive root of unity of order `7! = 5040` (`New.HasPrimitiveRoot5040`). -/
+contains a primitive root of unity of order `7! = 5040` (`HasEnoughRootsOfUnity E 5040`). -/
 class CMFieldWithRoot5040 (E : Type*) [Field E] extends EmbeddedNumberField E,
-  NumberField.IsCMField E, HasPrimitiveRoot5040 E
+  NumberField.IsCMField E, HasEnoughRootsOfUnity E 5040
 
 /-! ### Places and complex conjugation -/
 
@@ -82,6 +84,16 @@ def placesDividing (N : ℕ) : Set (FinPlace E) := {v : FinPlace E | ↑N ∈ v.
 
 /-- Only finitely many places of `E` divide the prime `ℓ`. -/
 instance : Fintype (placesDividing E ℓ) := (finite_natCast_mem ℓ).fintype
+
+open NumberField Ideal IsDedekindDomain.HeightOneSpectrum in
+/-- A number field `K` has at most `[K : ℚ]` places above a prime `l`. -/
+lemma ncard_placesDividing_le_finrank (K : Type) [Field K] [EmbeddedNumberField K] (l : ℕ)
+    [ThePrime l] : (placesDividing K l).ncard ≤ Module.finrank ℚ K := by
+  have hl : span {(l : ℤ)} ≠ ⊥ := by simp [NeZero.ne l]
+  grw [← RingOfIntegers.rank,
+    ← TauCeti.RamificationInertia.ncard_primesOver_le_finrank (span {(l : ℤ)})]
+  refine (Set.ncard_congr' (.trans (.subtypeEquivRight fun P ↦ ?_) (equivPrimesOver _ hl))).le
+  simp [placesDividing, map_span]
 
 variable {E} {G O O' n : Type _} [CommRing O] [CommRing O'] [Fintype n] [DecidableEq n] [Monoid G]
 
@@ -103,7 +115,8 @@ lemma cmConj_algebraMap (x : E) : cmConj (algebraMap E Ω x) = algebraMap E Ω (
 /-- The endomorphism `g ↦ c g c` of `Gal(Ω/E)`, where `c` is the chosen complex conjugation
 `New.cmConj`. -/
 def conjGal : Gal(Ω/E) →* Gal(Ω/E) :=
-  MonoidHom.mk' (fun g ↦ { cmConj * g.restrictScalars ℚ * cmConj with commutes' := by simp })
+  MonoidHom.mk' (fun g ↦ .ofCommutes (cmConj * g.restrictScalars ℚ * cmConj).toRingEquiv
+    fun _ ↦ by simp)
     (by aesop)
 
 /-! ### Characters that come from the norm-one torus -/
@@ -135,7 +148,8 @@ variable (ρ : Gal(Ω/E) → Matrix n n O) (S : Set (FinPlace E)) (L : Set (Gal(
 
 /-- The O-submodule of functions from a topological space G to an O-module B consisting of the
 locally constant functions. -/
-def locConst [TopologicalSpace G] : Submodule O (G → B) where
+def locConst {G O : Type*} [Semiring O] [TopologicalSpace G] (B : Type*) [AddCommMonoid B]
+    [Module O B] : Submodule O (G → B) where
   carrier := {f | IsLocallyConstant f}
   add_mem' hf hg := hf.add hg
   zero_mem' := IsLocallyConstant.const 0
@@ -229,8 +243,8 @@ def _root_.New.cyclotomicPowDirichlet : Gal(Ω/ℚ) →* Oˣ :=
 
 /-- The O-module of locally constant maps x : Gal(Ω/ℚ) → B with x(gh) = x(g) + χ(g)x(h) (cocycles
 for the character χ) that vanish on the set s. -/
-def vanishingCocycles (χ : Gal(Ω/ℚ) →* Oˣ) (B : Type*) [AddCommGroup B] [Module O B]
-    (s : Set Gal(Ω/ℚ)) : Submodule O (Gal(Ω/ℚ) → B) :=
+def vanishingCocycles {O : Type*} [CommSemiring O] (χ : Gal(Ω/ℚ) →* Oˣ) (B : Type*)
+    [AddCommMonoid B] [Module O B] (s : Set Gal(Ω/ℚ)) : Submodule O (Gal(Ω/ℚ) → B) :=
   locConst B ⊓
     { carrier := {x : Gal(Ω/ℚ) → B |
         (∀ g h : Gal(Ω/ℚ), x (g * h) = x g + (χ g).val • x h) ∧ ∀ g ∈ s, x g = 0}

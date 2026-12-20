@@ -1,9 +1,10 @@
 module
 
-public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle
-public import New.UpperBound.Objects.RowChain
+public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle.Basic
+public import Lib.General.Groups.BesselGroups
+public import Lib.General.LinearAlgebra.TensorChains
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 
 /-!
 # Orders of block triangular groups and commutation along chains
@@ -28,8 +29,6 @@ and `d` stands for the adjoint of the map that adds the least element.
 
 * `New.exists_card_parabolic_blockNumber_eq`: the order of the group of block triangular matrices
   `New.parabolic (New.blockNumber j)`.
-* `New.Exchange.exists_modulus_chainCommutes`: square moduli and nonzero weights suffice for
-  commutation along a chain, without the remaining triangle axioms.
 
 The triangle, weighted chain and Gram form theorems are in
 `TauCeti.Analysis.InnerProductSpace.ArrowTriangle`.
@@ -73,6 +72,27 @@ private def blockFiberLast (j : ℕ) :
 
 variable (N T) [Fintype N] [Fintype T] [DecidableEq T] [DecidableEq N]
 
+/-- The product of the orders of the diagonal `GL` blocks of `blockNumber j` over a commutative
+ring `R` is `#GL N R * (#GL T R) ^ j`. -/
+private lemma prod_card_gl_blockNumber.{u} (R : Type u) [CommRing R] (j : ℕ) :
+    (∏ a : Fin (j + 1), Nat.card (GL {i : BlockIndex N T j // blockNumber j i = a} R)) =
+      Nat.card (GL N R) * Nat.card (GL T R) ^ j := by
+  have card_reindex {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
+      (e : α ≃ β) : Nat.card (GL α R) = Nat.card (GL β R) :=
+    Nat.card_congr (GeneralLinearGroup.reindex (R := R) e).toEquiv
+  induction j with
+  | zero =>
+    rw [Fin.prod_univ_one, pow_zero, mul_one]
+    exact card_reindex (Equiv.subtypeUnivEquiv fun _ ↦ rfl)
+  | succ j ih =>
+    let G {m : ℕ} (k : Fin (m + 1)) := GL {a : BlockIndex N T m // blockNumber m a = k} R
+    have h_prev (k : Fin (j + 1)) : Nat.card (G k.castSucc) = Nat.card (G k) :=
+      card_reindex (blockFiberCastSucc k)
+    have h_last : Nat.card (G (Fin.last (j + 1))) = Nat.card (GL T R) :=
+      card_reindex (blockFiberLast j)
+    dsimp [G] at h_prev h_last
+    simp only [Fin.prod_univ_castSucc, h_prev, h_last, ih, pow_succ, mul_assoc]
+
 /-- The group `parabolic (blockNumber j)` of invertible block upper triangular matrices with one
 diagonal block indexed by `N` and `j` diagonal blocks indexed by `T` has order
 `#GL N R * (#GL T R) ^ j * #R ^ k`, with `k` independent of the commutative ring `R`. -/
@@ -80,32 +100,12 @@ lemma exists_card_parabolic_blockNumber_eq.{u} (j : ℕ) :
     ∃ k : ℕ, ∀ (R : Type u) [CommRing R],
       Nat.card (parabolic (R := R) (blockNumber (R := N) (T := T) j)) =
         Nat.card (GL N R) * Nat.card (GL T R) ^ j * Nat.card R ^ k := by
-  suffices h_blocks : ∀ (R : Type u) [CommRing R],
-      (∏ a : Fin (j + 1), Nat.card (GL {i : BlockIndex N T j // blockNumber j i = a} R)) =
-        Nat.card (GL N R) * Nat.card (GL T R) ^ j by
-    let b := blockNumber (R := N) (T := T) j
-    refine ⟨Nat.card {p : BlockIndex N T j × BlockIndex N T j // b p.1 < b p.2}, fun R _ ↦ ?_⟩
-    have h_group : parabolic (R := R) b = TauCeti.blockTriangularGroup R b := by
-      ext g
-      exact TauCeti.mem_blockTriangularGroup_iff.symm
-    rw [h_group, TauCeti.natCard_blockTriangularGroup, h_blocks R]
-  intro R _
-  induction j with
-  | zero =>
-    rw [Fin.prod_univ_one, pow_zero, mul_one]
-    exact Nat.card_congr
-      (GeneralLinearGroup.reindex (R := R) (Equiv.subtypeUnivEquiv fun _ ↦ rfl)).toEquiv
-  | succ j ih =>
-    rw [Fin.prod_univ_castSucc]
-    have h_prev (k : Fin (j + 1)) :
-        Nat.card (GL {a : BlockIndex N T (j + 1) // blockNumber (j + 1) a = k.castSucc} R) =
-          Nat.card (GL {a : BlockIndex N T j // blockNumber j a = k} R) :=
-      Nat.card_congr (GeneralLinearGroup.reindex (R := R) (blockFiberCastSucc k)).toEquiv
-    have h_last :
-        Nat.card (GL {a : BlockIndex N T (j + 1) // blockNumber (j + 1) a = Fin.last (j + 1)} R) =
-          Nat.card (GL T R) :=
-      Nat.card_congr (GeneralLinearGroup.reindex (R := R) (blockFiberLast (N := N) j)).toEquiv
-    simp only [h_prev, h_last, ih, pow_succ, mul_assoc]
+  let b := blockNumber (R := N) (T := T) j
+  refine ⟨Nat.card {p : BlockIndex N T j × BlockIndex N T j // b p.1 < b p.2}, fun R _ ↦ ?_⟩
+  have h_group : parabolic (R := R) b = TauCeti.blockTriangularGroup R b := by
+    ext g
+    exact TauCeti.mem_blockTriangularGroup_iff.symm
+  rw [h_group, TauCeti.natCard_blockTriangularGroup, prod_card_gl_blockNumber]
 
 end New
 
@@ -128,26 +128,5 @@ lemma weightedChain_eq_compUpTo (t : I) (i n : ℕ) :
   induction n with
   | zero => ext y; simp [compUpTo_zero_apply]
   | succ n ih => ext y; simp [compUpTo_succ_apply, ih]
-
-/-- Take weights `w t n ≠ 0`, arrows `a t i n : F i n → F i (n + 1)` and maps
-`d t i n : F i (n + 1) → F (i + 1) n`, with a parameter `t : I`. Suppose that the relation `M c f`,
-read "`c` has modulus `f`", is unital and multiplicative and that for `i + n + 2 ≤ m` the square
-`w n • a ∘ d = (w (n + 2) / conj β') • d ∘ a` on `F i (n + 1)` holds with some `β'` of modulus
-`L (i + 1) (i + n + 2)` (part of `HasSquareModuli`). Let `X i n` be the weighted composite of the
-first `n` arrows of row `i`. For `i + n < m` some `β` whose modulus is the product of the
-`L (i + 1) k` over `i + 1 < k ≤ i + 1 + n` satisfies
-`X (i + 1) n ∘ d ∘ a = (w (n + 1) / (w 1 * w 0 * conj β)) • d ∘ X i (n + 1)` (`ChainCommutes`). -/
-lemma exists_modulus_chainCommutes (hw : ∀ t n, w t n ≠ 0)
-    (h_moduli : HasSquareModuli m w M L a d) (i n : ℕ) (hi : i + n < m) :
-    ∃ β : I → ℂ, M β (∏ k ∈ Ioc (i + 1) (i + 1 + n), L (i + 1) k) ∧ ChainCommutes w a d i n β := by
-  induction n with
-  | zero => exact ⟨1, by simpa [Ioc_self] using h_moduli.modulus_one, chainCommutes_zero hw i⟩
-  | succ n ih =>
-    obtain ⟨β, hβ, h_chain⟩ := ih (by lia)
-    obtain ⟨β', hβ', h_square⟩ := h_moduli.exists_modulus_commutes i n hi
-    refine ⟨β * β', ?_, h_chain.succ h_square⟩
-    -- The product of the moduli gains the factor of the new square.
-    rw [← add_assoc, prod_Ioc_succ_top (by lia)]
-    exact h_moduli.modulus_mul hβ hβ'
 
 end New.Exchange
