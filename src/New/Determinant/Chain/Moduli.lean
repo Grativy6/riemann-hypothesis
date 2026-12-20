@@ -58,6 +58,8 @@ section Moduli
 
 variable {f f' : D.MFoldTwist → ℝ}
 
+section Pair
+
 variable (p : D.CriticalPair)
 
 variable (D) in
@@ -199,6 +201,8 @@ lemma CriticalPair.hasAbsUpToNormPower_of_norm_sq_eq_lValueProd (e : ℕ)
     p.lValueProd_mul_inv_eq (ϑ.pow n)
   rw [hc, places_twistModulus, h_prod, zpow_natCast]
   ring
+
+end Pair
 
 variable (D) in
 /-- `F` is the product of the ratios of Hecke values of a ramified pair at the `n`-th powers of the
