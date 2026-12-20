@@ -2,7 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Rat.Cast.OfScientific
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WeightBounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Bounds
 public import Lib.Weil.DualPair.Defs
 public import New.Derivatives.Field.ChosenPlaces
 import Lib.ClassField.HeckeCharacter.SplitTameCharacters
