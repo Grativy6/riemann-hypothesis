@@ -240,11 +240,11 @@ lemma norm_coeff_comp_sub_charpoly_smul_lt_one {K n : Type*} [NormedField K] [Fi
     ← div_eq_mul_inv, (eq_div_iff (pow_ne_zero i hu_ne)).2 h_coeff, ← sub_div, ← mul_sub]
   simpa [norm_div, norm_mul, norm_pow, hu, norm_sub_rev] using h_lt
 
-/-- If `S : K[X]` mapped by an injective ring homomorphism `φ : K →+* L` annihilates a matrix
+/-- If `S : K[X]` mapped by a ring homomorphism `φ : K →+* L` annihilates a matrix
 `M : Matrix n n L`, and `(u • M).charpoly` has `1` as a root where `u : Lˣ` equals `φ a⁻¹`, then
 `a` is a root of `S`. -/
 private lemma isRoot_of_aeval_map_eq_zero_of_isRoot_charpoly_smul {K L n : Type*}
-    [Field K] [Field L] [Fintype n] [DecidableEq n] {φ : K →+* L} (hφ : Function.Injective φ)
+    [Field K] [Field L] [Fintype n] [DecidableEq n] {φ : K →+* L}
     {M : Matrix n n L} {S : K[X]} {u : Lˣ} {a : K} (hu : (u : L) = φ a⁻¹)
     (h_kill : aeval M (S.map φ) = 0) (h_one : ((u : L) • M).charpoly.IsRoot 1) :
     S.IsRoot a := by
@@ -254,7 +254,7 @@ private lemma isRoot_of_aeval_map_eq_zero_of_isRoot_charpoly_smul {K L n : Type*
   have h_root_twist := isRoot_of_isRoot_charpoly h_kill_twist h_one
   rw [hu, IsRoot, eval_comp, eval_smul, eval_X, smul_eq_mul, mul_one, map_inv₀, inv_inv]
     at h_root_twist
-  exact .of_map h_root_twist hφ
+  exact .of_map h_root_twist φ.injective
 
 /-- If s⁻¹ is an arithmetic Frobenius at a place `A` of `Ω` over w ∤ ℓ, that is, s is a geometric
 one, then χ(s) = ι(X₀⁻¹), where X₀ = `O.charW.frobValue r w` and ι = `ιℓ` is the fixed isomorphism
@@ -302,7 +302,7 @@ lemma isRoot_hecke_chain {w : FinPlace D.E} {hw : star w ≠ w} {S : ℂ[X]} {i 
   have h_kill : aeval (x.galRep s⁻¹).val (S.map ιℓ.toRingHom) = 0 :=
     (h_compat.polyKillsAt hS (s := s⁻¹) hs_inv).1 (hA.valuation_natCast_eq_one_iff.2 hℓ)
   have h_root : S.IsRoot (O.charW.frobValue r w) :=
-    isRoot_of_aeval_map_eq_zero_of_isRoot_charpoly_smul ιℓ.toRingHom.injective
+    isRoot_of_aeval_map_eq_zero_of_isRoot_charpoly_smul
       (normalizingAvatar_eq_of_isFrob O hA hℓ hs_inv) h_kill (h_one s⁻¹)
   have h_norm : ‖O.charW.frobValue r w‖ ^ 2 * w.q ^ O.rankDiff = w.q ^ card n := by
     simp [AutChar.frobValue, sq, ← mul_pow, ← pow_add, O.rank_lt.le]
