@@ -32,6 +32,7 @@ import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.TestRing
 import TauCeti.Topology.LocallyConstant.CompactSupport
+import TauCeti.Algebra.Category.Grp.Adjunctions
 public import Lib.General.Algebra.AbsIntegrallyClosed
 
 /-!
@@ -1043,12 +1044,10 @@ lemma freeAb.desc_of (s : (A : C) → Y.obj A → F.obj A)
   change FreeAddCommGroup.lift (s A) (FreeAddCommGroup.of y) = s A y
   exact FreeAddCommGroup.lift_apply_of (s A) y
 
-/-- Two maps ℤ[Y] → F agree if they agree on every generator [y]. -/
+/-- Maps out of ℤ[Y] are determined objectwise by their values on the free generators. -/
 lemma freeAb.hom_ext {z z' : freeAb Y ⟶ F}
-    (h : ∀ (A : C) (y : Y.obj A), z A (.of y) = z' A (.of y) := by tauto) : z = z' := by
-  ext A : 2
-  -- at `A` both maps are additive maps out of a free abelian group, so generators decide
-  exact AddCommGrpCat.hom_ext (FreeAddCommGroup.lift_ext _ _ (h A))
+    (h : ∀ (A : C) (y : Y.obj A), z A (.of y) = z' A (.of y) := by tauto) : z = z' :=
+  free_natTrans_ext (F := Y) (H := F) (α := z) (β := z') fun A y ↦ freeMk_eq_of y ▸ h A y
 
 /-- `freeAb.map u` on the generator of `y` is the generator of `u A y`. -/
 @[simp]
