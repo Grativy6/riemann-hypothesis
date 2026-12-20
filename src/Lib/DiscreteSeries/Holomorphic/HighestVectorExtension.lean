@@ -6,9 +6,9 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Basic
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.MeasureTheory.Integral.CurveIntegral.Basic
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.Analysis.Calculus.FDeriv.Rays
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -270,27 +270,16 @@ private lemma diagChar_one (w : n → ℤ) : diagChar w (1 : Matrix n n ℂ) = 1
 private lemma isBorelMatrix_one : IsBorelMatrix o (1 : Matrix n n ℂ) :=
   ⟨blockTriangular_one, by rw [det_one]; exact one_ne_zero⟩
 
-/-- Let `D` be a continuous family of `ℂ`-linear maps from `E` to a Banach space `X`. If
+/-- Let `D` be a continuous family of `ℂ`-linear maps from `E` to `X`. If
 `t ↦ f (t • Y)` has derivative `D (t • Y) Y` at every real `t`, for all `Y`, then `f` is complex
 differentiable at `0` with derivative `D 0`. -/
-theorem hasFDerivAt_of_rays [CompleteSpace X]
+theorem hasFDerivAt_of_rays
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] (f : E → X)
     (D : E → E →L[ℂ] X) (hD_cont : Continuous D)
     (h_ray : ∀ (Y : E) (t : ℝ), HasDerivAt (fun s : ℝ ↦ f (s • Y)) (D (t • Y) Y) t) :
-    HasFDerivAt f (D 0) 0 := by
-  -- `f Y - f 0` is the integral of the form `D` along the segment from `0` to `Y`.
-  have ftc (Y : E) : ∫ t in (0 : ℝ)..1, D (t • Y) Y = f ((1 : ℝ) • Y) - f ((0 : ℝ) • Y) :=
-    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ h_ray Y t)
-      (((hD_cont.comp (continuous_id.smul continuous_const)).clm_apply
-        continuous_const).intervalIntegrable 0 1)
-  have integral_eq (Y : E) : ∫ᶜ Z in .segment 0 Y, D Z = f Y - f 0 := by
-    rw [curveIntegral_segment]
-    simp only [AffineMap.lineMap_apply_module, smul_zero, zero_add, sub_zero, ftc, one_smul,
-      zero_smul]
-  have h := (HasFDerivAt.curveIntegral_segment_source (a := 0) hD_cont).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun Y ↦ (integral_eq Y).symm)
-  exact (h.add_const (f 0)).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun Y ↦ (sub_add_cancel (f Y) (f 0)).symm)
+    HasFDerivAt f (D 0) 0 :=
+  HasFDerivAt.of_rays hD_cont.continuousAt <| Filter.Eventually.of_forall fun Y t _ ↦ by
+    simpa only [zero_add] using (h_ray Y t).hasDerivWithinAt
 
 /-- The product of principal minors `weightMinors w` is continuous along a continuous family of
 invertible matrices. -/
@@ -567,8 +556,6 @@ theorem diagChar_smul_coeffMap_eq {h h' : USign ε} {b b' : Matrix n n ℂ} (hb 
 end CoeffMap
 
 end HCParam.IsKHighest
-
-variable [CompleteSpace X]
 
 /-- The exponential of `lowerLiePart ε ε' o 0 Z = N - J Nᴴ J` is block diagonal for `ε'`. Here
 `J = diag ε` and `N` is the part of `Z` below the diagonal for `o` inside the blocks of `ε'`. -/
