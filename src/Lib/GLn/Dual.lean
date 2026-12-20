@@ -397,6 +397,26 @@ structure GL.IsDualIsometry (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
     schur κ (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) * J.map (Int.cast : ℤ → R) =
       J.map (Int.cast : ℤ → R) * weylRep κ' (fun τ : Φ ↦ -(∑ h ∈ Ico 1 (rankAt n τ), κ τ h : ℕ)) g
 
+/-- If integer matrices `J` and `K` satisfy opposite duality intertwining rules on complex
+evaluation vectors with matching determinant exponents `d`, then `J * K = 1`. -/
+private lemma mul_eq_one_of_int_duality_matrix {κ₁ κ₂ : Φ → ℕ → ℕ}
+    {e₁ e₂ : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ)} {d : Φ → ℕ}
+    {J : Matrix (WeylIndexFamily n κ₁) (WeylIndexFamily n κ₂) ℤ}
+    {K : Matrix (WeylIndexFamily n κ₂) (WeylIndexFamily n κ₁) ℤ}
+    (hJ : ∀ (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ), (∀ τ : Φ, IsUnit (g τ).det) →
+      J.map (Int.cast : ℤ → ℂ) *ᵥ schur κ₂ g *ᵥ weylEval n κ₂ (permArray e₁) =
+        (∏ τ : Φ, (g τ).det ^ d τ) •
+          schur κ₁ (fun τ : Φ ↦ (g τ)⁻¹ᵀ) *ᵥ weylEval n κ₁ (permArray e₂))
+    (hK : ∀ (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ), (∀ τ : Φ, IsUnit (g τ).det) →
+      K.map (Int.cast : ℤ → ℂ) *ᵥ schur κ₁ g *ᵥ weylEval n κ₁ (permArray e₂) =
+        (∏ τ : Φ, (g τ).det ^ d τ) •
+          schur κ₂ (fun τ : Φ ↦ (g τ)⁻¹ᵀ) *ᵥ weylEval n κ₂ (permArray e₁)) :
+    J * K = 1 := by
+  -- Identities of integer matrices are checked over `ℂ`.
+  refine map_injective (Int.cast_injective (α := ℂ)) (toLin'.injective (ext_schur_weylEval e₂ ?_))
+  simp +contextual [map_mul_intCast, hJ, hK,
+    GeneralLinearGroup.det_ne_zero, transpose_nonsing_inv, prod_eq_zero_iff]
+
 /-- Suppose `κ' τ h = κ τ (|n_τ| - h)` for `1 ≤ h < |n_τ|` at every place `τ`. Then for every
 enumeration `e` of the rows there is an integer matrix `J`, from coordinates of weight `κ'` to those
 of weight `κ`, with the properties `New.GL.IsDualIsometry`. That is, `J` is unimodular and isometric
@@ -420,15 +440,10 @@ lemma exists_isDualIsometry (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
     simp [diagramWeight_apply, ← Ico_add_one_left_eq_Ioo]
   have h_exp' (τ : Φ) : diagramWeight (rankAt n) κ' (τ, 0) = ∑ h ∈ Ico 1 (rankAt n τ), κ τ h := by
     simp +contextual [diagramWeight_apply, ← Ico_add_one_left_eq_Ioo, hκ, sum_Ico_reflect]
-  -- Identities of integer matrices are checked over `ℂ`.
-  have hJK : J * K = 1 := by
-    refine map_injective (Int.cast_injective (α := ℂ)) (toLin'.injective (ext_schur_weylEval e' ?_))
-    simp +contextual [map_mul_intCast, hJ, hK, h_exp, h_exp',
-      GeneralLinearGroup.det_ne_zero, transpose_nonsing_inv, prod_eq_zero_iff]
-  have hKJ : K * J = 1 := by
-    refine map_injective (Int.cast_injective (α := ℂ)) (toLin'.injective (ext_schur_weylEval e ?_))
-    simp +contextual [map_mul_intCast, hJ, hK, h_exp, h_exp',
-      GeneralLinearGroup.det_ne_zero, transpose_nonsing_inv, prod_eq_zero_iff]
+  have hJK : J * K = 1 :=
+    mul_eq_one_of_int_duality_matrix (by simpa [h_exp] using hJ ℂ) (by simpa [h_exp'] using hK ℂ)
+  have hKJ : K * J = 1 :=
+    mul_eq_one_of_int_duality_matrix (by simpa [h_exp'] using hK ℂ) (by simpa [h_exp] using hJ ℂ)
   have h_ev (R : Type) [Field R] :
       J.map (Int.cast : ℤ → R) *ᵥ weylEval n κ' (permArray e) = weylEval n κ (permArray e') := by
     simpa using hJ R 1
