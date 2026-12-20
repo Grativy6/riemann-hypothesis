@@ -1,9 +1,6 @@
 module
 
-import Mathlib.Algebra.Order.Ring.Opposite
-import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.TrivSqZeroExt.Basic
-import Mathlib.Data.Finset.Slice
 public import Lib.GLn.SchurModule.Basic
 import Lib.GLn.SchurModule.MinorBasis
 import Lib.General.Groups.CongruenceSubgroups
