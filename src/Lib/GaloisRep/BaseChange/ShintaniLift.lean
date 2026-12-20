@@ -104,7 +104,9 @@ private lemma heckeFun_inflateConj_eq_sum {V : Type*} [AddCommGroup V] [Module �
       inflateConj χ (g * k) = inflateConj χ g := by
     simp +contextual [inflateConj, mem_localCongruence_zero, mul_mem_cancel_right,
       ← MulMemClass.mk_mul_mk]
-  have h_inj := reduceGLLift_injOn_quotient (n := n) (w := w)
+  have h_inj : Set.InjOn (fun x ↦ (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0))
+      (SetLike.coe (⊤ : Finset (GL n (ResField w)))) :=
+    reduceGLLift_injOn_quotient
   have h_cover : ∀ g : GL n (LocField w), inflateConj χ g ≠ 0 →
       ∃ x ∈ (⊤ : Finset (GL n (ResField w))),
         (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0) = g := by
