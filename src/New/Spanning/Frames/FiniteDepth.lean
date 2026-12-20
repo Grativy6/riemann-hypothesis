@@ -199,11 +199,8 @@ theorem exists_unit_mem_stableProducts (a : Fin 𝔰.ϱ) {z : T.G} (y : T.G)
       volume (F.stableProducts a x y) ≤ P.modulus c := by
   obtain ⟨c, hc⟩ : ∃ c : Aˣ, F.stableProducts a x y = {t : A | c⁻¹.val * t ∈ integers} :=
     exists_stableProducts_eq_unit_mul_integers a x y
-  obtain ⟨u, hu, v, _, hux, -⟩ : ∃ u ∈ besselU, ∃ v ∈ besselU,
-      u * x ∈ unitaryLevel integers 1 T.splitGram ∧ (u * x)⁻¹ * (v * z) ∈ F.congruenceSubgroup :=
-    exists_mem_congruenceSubgroup_of_inner_ne_zero Z h_inner
-  have h_near : F.IsNear (a + 1) x := ⟨u, mem_partialUnitriangularGroup_of_mem_besselU hu,
-    boxSet_eq.ge hux⟩
+  have h_near : F.IsNear (a + 1) x :=
+    (isCut_besselVector Z).isNear_of_ne_zero fun hx ↦ h_inner (by rw [hx, inner_zero_left])
   have hc_mem : c.val ∈ F.stableProducts a x y := hc.ge (by simp)
   have h_volume : volume (F.stableProducts a x y) = P.modulus c := by
     rw [hc, volume_setOf_mul_mem, modulus_inv, inv_inv]
@@ -222,8 +219,7 @@ theorem exists_mem_boxSet_hasMatrixSize_of_inner_ne_zero {Γ : Gauge F}
       u * x ∈ F.boxSet ∧ v * y ∈ F.boxSet ∧
       -- (b)
       Γ.HasMatrixSize 2 (F.levelUnit⁻¹.val • ((v * y).val.val - (u * x).val.val)) := by
-  obtain ⟨u, hu, v, hv, hux, h_close⟩ : ∃ u ∈ besselU, ∃ v ∈ besselU,
-      u * x ∈ unitaryLevel integers 1 T.splitGram ∧ (u * x)⁻¹ * (v * y) ∈ F.congruenceSubgroup :=
+  obtain ⟨u, hu, v, hv, hux, h_close⟩ :=
     exists_mem_congruenceSubgroup_of_inner_ne_zero Z h_inner
   -- `(v y - u x) / g = u x · ((u x)⁻¹ v y - 1) / g` is a product of integral matrices.
   have h_int : IsIntMatrix integers (F.levelUnit⁻¹.val • ((v * y).val.val - (u * x).val.val)) := by
@@ -347,8 +343,8 @@ private lemma exists_star_eq_scale {g β γ : Aˣ} (hg : g.val ∈ integers)
       α.val * g⁻¹.val ∈ integers ∧
       P.modulus α = P.modulus g * (P.modulus β * P.modulus γ) ^ 2 := by
   have h_star : (star (β * γ)).val ∈ integers := isAdelic.toIsStarStable.star_mem (mul_mem hβ hγ)
-  let α : Aˣ := g * star (β * γ) * β * γ
-  have hα_mem : α.val ∈ integers := mul_mem (mul_mem (mul_mem hg h_star) hβ) hγ
+  let α : Aˣ := g * (star (β * γ) * (β * γ))
+  have hα_mem : α.val ∈ integers := mul_mem hg (mul_mem h_star (mul_mem hβ hγ))
   have hα_star : star α.val = α.val := by
     simp [α, hg_star, mul_comm, mul_left_comm, mul_assoc]
   -- A unit that divides `β` or `γ` divides `α`, and so does `g`.
@@ -356,18 +352,15 @@ private lemma exists_star_eq_scale {g β γ : Aˣ} (hg : g.val ∈ integers)
       (hw : w.val ∈ integers) (hu : (v / u).val ∈ integers) :
       α.val * u⁻¹.val ∈ integers := by
     have h_quot : α * u⁻¹ = g * star (β * γ) * w * (v / u) := by
-      rw [show α = g * star (β * γ) * (β * γ) by simp [α, mul_assoc], hvw]
-      simp [div_eq_mul_inv, mul_assoc, mul_left_comm]
+      simp [α, hvw, div_eq_mul_inv, mul_assoc, mul_left_comm]
     rw [← Units.val_mul, h_quot]
     exact mul_mem (mul_mem (mul_mem hg h_star) hw) hu
   have h_dvd_left (u : Aˣ) := h_dvd β γ u rfl hγ
   have h_dvd_right (u : Aˣ) := h_dvd γ β u (mul_comm β γ) hβ
   have h_dvd_g : α.val * g⁻¹.val ∈ integers := by
-    have h_quot : α * g⁻¹ = star (β * γ) * β * γ := by
-      rw [mul_comm]
-      simp only [α, mul_assoc, inv_mul_cancel_left]
+    have h_quot : α * g⁻¹ = star (β * γ) * (β * γ) := by rw [mul_comm, inv_mul_cancel_left]
     rw [← Units.val_mul, h_quot]
-    exact mul_mem (mul_mem h_star hβ) hγ
+    exact mul_mem h_star (mul_mem hβ hγ)
   -- The involution keeps the modulus.
   have h_modulus : P.modulus α = P.modulus g * (P.modulus β * P.modulus γ) ^ 2 := by
     simp only [α, Units.val_mul, Units.coe_star, map_mul, modulus_star, sq, mul_assoc]
@@ -403,19 +396,13 @@ theorem exists_gauge_of_formMajorant_ne_zero (hj : j ≤ 𝔰.ϱ) (K : ℕ) (p q
   have hg : F.levelUnit.val ∈ integers := by
     obtain ⟨-, -, hg, -⟩ := h.integral_data
     exact hg
-  obtain ⟨x, hx⟩ : ∃ x : T.G, F.formMajorant j p q Z.besselVector x ≠ 0 := h_ne
+  obtain ⟨x, hx⟩ := h_ne
   have h_minors (l : ℕ) (hl : l ≤ j) :
       (∏ a ∈ Finset.range l, p a).val ∈ integers ∧ (∏ a ∈ Finset.range l, q a).val ∈ integers :=
     prod_mem_of_formMajorant_ne_zero Z hj hx hl
-  obtain ⟨β, hβ, hβ_minor, hβ_entry, hβ_weight⟩ : ∃ β : Aˣ, β.val ∈ integers ∧
-      (∀ l ≤ j, (β / ∏ a ∈ Finset.range l, p a).val ∈ integers) ∧
-        (∀ i < j, (β / p i).val ∈ integers) ∧
-      finHeadWeight K j p = √(genIndex β.val) ^ K :=
+  obtain ⟨β, hβ, hβ_minor, hβ_entry, hβ_weight⟩ :=
     exists_unit_multiple_of_prod_mem j K p fun l hl ↦ (h_minors l hl).left
-  obtain ⟨γ, hγ, hγ_minor, hγ_entry, hγ_weight⟩ : ∃ γ : Aˣ, γ.val ∈ integers ∧
-      (∀ l ≤ j, (γ / ∏ a ∈ Finset.range l, q a).val ∈ integers) ∧
-        (∀ i < j, (γ / q i).val ∈ integers) ∧
-      finHeadWeight K j q = √(genIndex γ.val) ^ K :=
+  obtain ⟨γ, hγ, hγ_minor, hγ_entry, hγ_weight⟩ :=
     exists_unit_multiple_of_prod_mem j K q fun l hl ↦ (h_minors l hl).right
   -- Form the scale `α` from `g = F.levelUnit` and the common multiples `β` and `γ`.
   obtain ⟨α, hα_mem, hα_star, h_dvd_left, h_dvd_right, h_dvd_g, h_modulus⟩ :=
@@ -450,21 +437,14 @@ theorem mem_positions_of_formMajorant_ne_zero {p q : ℕ → Aˣ}
       ∃ σ ∈ floorGroup j, ⟪Z.besselVector (σ * y), Z.besselVector (1 * (σ * (y * x)))⟫_ℂ ≠ 0 :=
     exists_ne_zero_of_pivotL1Norm_ne_zero (left_ne_zero_of_mul hy)
   rw [one_mul] at h_pair
-  obtain ⟨u, hu, v, hv, -, h_lev⟩ :
-      ∃ u ∈ besselU, ∃ v ∈ besselU,
-        u * (σ * y) ∈ unitaryLevel integers 1 T.splitGram ∧
-        (u * (σ * y))⁻¹ * (v * (σ * (y * x))) ∈ F.congruenceSubgroup :=
+  obtain ⟨u, hu, v, hv, -, h_lev⟩ :=
     exists_mem_congruenceSubgroup_of_inner_ne_zero Z h_pair
-  have h_positions (z : T.G) : z ∈ F.positions ↔
-      ∃ a : T.G, (∃ s : T.G, ∃ w ∈ besselU, s⁻¹ * w * s = a) ∧ ∃ k ∈ F.congruenceSubgroup,
-        a * k = z := by
-    obtain ⟨-, -, -, -, h_eq⟩ := h.volume_le_and_boxSet_closePairs_positions_eq
-    rw [h_eq]
-    exact Set.mem_mul
   have h_factor :
       (σ * y)⁻¹ * (v⁻¹ * u) * (σ * y) * ((u * (σ * y))⁻¹ * (v * (σ * (y * x)))) = x := by
     simp [mul_assoc]
-  exact (h_positions x).2 ⟨_, ⟨σ * y, v⁻¹ * u, mul_mem (inv_mem hv) hu, rfl⟩, _, h_lev, h_factor⟩
+  obtain ⟨-, -, -, -, h_positions⟩ := h.volume_le_and_boxSet_closePairs_positions_eq
+  rw [h_positions, ← h_factor]
+  exact Set.mul_mem_mul ⟨σ * y, v⁻¹ * u, mul_mem (inv_mem hv) hu, rfl⟩ h_lev
 
 /-- Let `d i`, `i < ϱ`, be units of `A` lying in `integers`, and let `σ ≤ 1` satisfy `σ ^ 2 ≤ |d i|`
 for `j ≤ i`. Then the `d i` with `j ≤ i` have a common multiple `C` in `integers`, a unit of `A`
@@ -489,9 +469,9 @@ theorem exists_star_eq_common_multiple {d : Fin 𝔰.ϱ → Aˣ}
   refine ⟨C, hC, hC_star, hC_div, ?_⟩
   calc σ ^ (4 * 𝔰.n)
     _ ≤ ∏ i : Fin 𝔰.ϱ with j ≤ i.val, (σ ^ 2) ^ 2 := by
-      simpa [← pow_mul] using pow_le_pow_right_of_le_one' hσ_le h_card
+      simpa [← pow_mul] using pow_le_pow_right_of_le_one hσ_le h_card
     _ ≤ ∏ i : Fin 𝔰.ϱ with j ≤ i.val, P.modulus (d i) ^ 2 :=
-      prod_le_prod fun i hi ↦ pow_le_pow_left' (hd_modulus i (by simpa using hi)) 2
+      prod_le_prod fun i hi ↦ pow_le_pow_left (hd_modulus i (by simpa using hi)) 2
     _ = P.modulus C := by simp [C, sq]
 
 end FloorMajorant
@@ -512,7 +492,7 @@ private lemma not_modulus_mul_pow_le_of_lt_one {c C : Aˣ} {σ L : ℝ≥0∞} (
     calc X = P.modulus c * P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)).val := by simp [X, ← map_mul]
       _ ≤ σ ^ (400 * 𝔰.n ^ 2) := by grw [h_md, hσ_bound]
       _ ≤ σ * (σ ^ (4 * 𝔰.n)) ^ (99 * 𝔰.n) := by
-        simpa only [← pow_mul, ← pow_succ'] using pow_le_pow_right_of_le_one' hσ_lt.le (by lia)
+        simpa only [← pow_mul, ← pow_succ'] using pow_le_pow_right_of_le_one hσ_lt.le (by lia)
       _ ≤ σ * X := by grw [hC_md, ← map_pow, ← C.val_pow_eq_pow_val]
       _ < X := by simpa using ENNReal.mul_lt_mul_left hX_zero hX_top hσ_lt
   exact hX_lt.false

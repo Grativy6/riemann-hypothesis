@@ -446,6 +446,26 @@ private lemma integral_dsKernelPolarIntegrand_left (hv : l.IsKHighest ρ l.lowes
   simp only [h_subst, integral_const_mul, h_left, mul_left_comm _ (ofReal Λ.kTypeNormSq), h_right]
   simp [c, field]
 
+omit [CompleteSpace X] [Nonempty n] hu hd in
+/-- For a parameter `l : HCParam ε` with large gap `A`, a representation `π` of `U(diag ε)` on `X`
+with continuous sesquilinear form `B`, a vector `x : X`, `κ : maxCompactU ε`, positive definite
+`z : USign ε`, and `k : maxCompactU ε × maxCompactU ε`, integrating
+`u ↦ dsKernelPolarIntegrand l π B x κ z k u` over `K = maxCompactU ε` recovers
+`B x (l.dsKernel (k.1⁻¹ * (κ * z * k.2)) • π (k.1⁻¹ * (κ * z * k.2)) x)`. -/
+private lemma integral_dsKernelPolarIntegrand_right (x : X) (κ : maxCompactU ε) {z : USign ε}
+    (hz : z.val.val.PosDef) (k : maxCompactU ε × maxCompactU ε) :
+    ∫ u : maxCompactU ε, dsKernelPolarIntegrand l π B x κ z k u ∂haarK ε =
+      B x (l.dsKernel (↑k.1⁻¹ * (κ * z * k.2)) • π (↑k.1⁻¹ * (κ * z * k.2)) x) := by
+  set Λ : HCParam ε := l.lowestKType
+  have h_coeff : conj (l.dsCoeff ↑(↑k.1⁻¹ * (κ * z * k.2) : USign ε)) =
+      (∫ u : maxCompactU ε, weightMinors Λ (u.val.val.valᴴ * κ.val.val.valᴴ * k.1) *
+        weightMinors Λ (k.2.val.val.valᴴ * u) /
+          weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u) ∂haarK ε) / Λ.kTypeNormSq := by
+    simpa [mul_assoc, maxCompactU.coe_inv, conj_weightMinors, ← integral_conj, hz.1.eq,
+      RingHom.map_mul] using congrArg conj (dsCoeff_polar hg (k.1⁻¹ * κ) k.2⁻¹ hz)
+  simp only [dsKernelPolarIntegrand, dsKernel, h_coeff, map_smul, smul_eq_mul, Λ]
+  simp only [integral_mul_const, integral_const_mul, integral_div, mul_assoc]
+
 omit [CompleteSpace X] in
 /-- Pointwise `K × K`-average positivity for `re_integratedRep_dsKernel_pos`:
 at every `g ∈ U(diag ε)`, the biaverage of
@@ -467,15 +487,8 @@ private lemma re_biaverage_dsKernel_pos (hv : l.IsKHighest ρ l.lowestKType v)
   let Ψ := dsKernelPolarIntegrand l π B x κ z
   have h_polar (k : maxCompactU ε × maxCompactU ε) :
       ∫ u, Ψ k u ∂haarK ε =
-        B x (l.dsKernel (↑k.1⁻¹ * (κ * z * k.2)) • π (↑k.1⁻¹ * (κ * z * k.2)) x) := by
-    have h_coeff : conj (l.dsCoeff ↑(↑k.1⁻¹ * (κ * z * k.2) : USign ε)) =
-        (∫ u : maxCompactU ε, weightMinors Λ (u.val.val.valᴴ * κ.val.val.valᴴ * k.1) *
-          weightMinors Λ (k.2.val.val.valᴴ * u) /
-            weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u) ∂haarK ε) / Λ.kTypeNormSq := by
-      simpa [mul_assoc, maxCompactU.coe_inv, conj_weightMinors, ← integral_conj, hz.1.eq,
-        RingHom.map_mul] using congrArg conj (dsCoeff_polar hg (k.1⁻¹ * κ) k.2⁻¹ hz)
-    simp only [Ψ, dsKernelPolarIntegrand, dsKernel, h_coeff, map_smul, smul_eq_mul, Λ]
-    simp only [integral_mul_const, integral_const_mul, integral_div, mul_assoc]
+        B x (l.dsKernel (↑k.1⁻¹ * (κ * z * k.2)) • π (↑k.1⁻¹ * (κ * z * k.2)) x) :=
+    integral_dsKernelPolarIntegrand_right hg x κ hz k
   have Ψ_int : Integrable Ψ.uncurry (μ.prod (haarK ε)) :=
     integrable_of_compactSpace (by
       fun_prop (disch := simp [conj_pos, GeneralLinearGroup.det_ne_zero, weightMinors_pos,
@@ -577,7 +590,7 @@ private lemma IsUnitaryCasimirGe.exists_prodL2_orthogonal_filtration {H₁ : Typ
     (highest 1).filtration_le_of_word_mem (innerSLFlip ℂ _).ker
       (by simp +contextual [P_unitary.inner_E_left, (highest _).2, -neg_smul,
         Module.End.mem_invtSubmodule_iff_forall_mem_of_mem])
-      (by simp [d, h_gap.norm_dsGenerator, word])
+      (by simp [d, h_gap.norm_dsGenerator, word, inner_smul_right, inner_self_eq_norm_sq_to_K])
   -- Orthogonality to the step `0` of the filtration spreads to all steps.
   have perp (s : ℕ) : d (-inner ℂ x₀ x₀) ∈ (P.filtration ε (d 1) s)ᗮ :=
     mem_orthogonal_filtration_of_casimirK 0 P_unitary (highest 1) _ (highest _).casimirK_eq_smul
@@ -614,7 +627,7 @@ theorem exists_isUnitaryCasimirGe_generatedModule {H : Type*} [NormedAddCommGrou
   have h_ker (Y : Matrix n n ℂ) (w : M) (hw : jι w = 0) : jι (ρ Y w) = 0 := by
     rw [← inner_self_eq_zero (𝕜 := ℂ)]
     nth_rw 1 [apply_eq_sum]
-    simp_all [jι]
+    simp_all [jι, sum_inner, inner_smul_left]
   obtain ⟨σ, σ_apply⟩ := ρ.exists_action_on_range jι h_ker
   refine ⟨σ, σ_apply, ?_⟩
   change IsUnitaryCasimirGe l (σ.generatedModule x)
@@ -631,6 +644,7 @@ theorem exists_isUnitaryCasimirGe_generatedModule {H : Type*} [NormedAddCommGrou
       ext
       simpa [x, jι, casimir, σ_apply, ← map_sum] using congrArg j hv_casimir
     grw [hc_ge, casimirK_generatedModule Ω_x]
+    rw [inner_smul_right, inner_self_eq_norm_sq_to_K]
     simp [sq]
 
 omit [Nonempty n] in

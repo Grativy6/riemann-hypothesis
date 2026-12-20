@@ -108,7 +108,7 @@ private lemma eq_coboundary_on_decompGroup_of_notMem
   exact Z1.eq_zero_on_decompGroup z hA h_frob hz_inertia hφ g hg
 
 /-- The local cocycles in `L v` on the decomposition group of `A v`. -/
-private noncomputable abbrev localZ1
+noncomputable abbrev localZ1
     (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M))
     (v : FinPlace K) : Submodule R (decompGroup Gal(Ω/K) (A v) → M) :=
   L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ
@@ -195,7 +195,7 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
     (hk : M.HasFewCocycles (PlaceAboveLevel N) I k) (hT : ∀ v ∈ S, ↑N ∈ v.asIdeal) :
     Nat.card (selmerZ1 M S A L (range s.v)) * Nat.card M ^ (#S + card (InfinitePlace K)) ≤
       Nat.card M ^ k *
-        ∏ v ∈ S, Nat.card ↥(L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ) := by
+        ∏ v ∈ S, Nat.card (localZ1 L v) := by
   -- Let `T` be the primes dividing `N`. A Selmer cocycle `y` with a vector `a w` for each place `w`
   -- in `T` or at infinity is sent by `F` to local data of `y - coboundaryMap M.ρ (a v)`, `v ∈ T`.
   -- The kernel of `F` embeds in the trivialised cocycles, and the quotient by it in the target of
@@ -212,11 +212,10 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
   have : ∀ v : FinPlace K, Finite (localZ1 L v) := fun v ↦
     .inter_of_right (((hA v).isLocalGalois_and_residueCard_eq_and_isUniformizer _).1.finite_Z1
       (M.restrictTo _)) _
-  have h_index : F.ker.index ≤ Nat.card ((∀ v : S, localZ1 L v) × (↥(T \ S) → M)) :=
-    (AddSubgroup.index_ker F).trans_le F.range.card_le_card_addGroup
   have h_count : Nat.card (Y × (T ⊕ InfinitePlace K → M)) ≤
       Nat.card M ^ k * Nat.card ((∀ v : S, localZ1 L v) × (↥(T \ S) → M)) :=
-    F.ker.card_mul_index.ge.trans (mul_le_mul' h_ker h_index)
+    (AddSubgroup.card_ker_mul_card_range F).ge.trans
+      (mul_le_mul' h_ker F.range.card_le_card_addGroup)
   -- As `#T = #(T \ S) + #S`, the factor `#M ^ #(T \ S)` cancels from both sides.
   have h_split : (T \ ↑S).ncard + #S = T.ncard := by
     simpa using ncard_sdiff_add_ncard_of_subset (t := T) hT
@@ -226,11 +225,6 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
     _ ≤ Nat.card M ^ k * ((∏ v ∈ S, Nat.card (localZ1 L v)) * Nat.card M ^ (T \ ↑S).ncard) := by
       simpa [Nat.card_fun, Nat.card_pi, ← S.prod_attach] using h_count
     _ = _ := by ring
-
-/-- A prime does not divide two coprime integers. -/
-lemma _root_.New.natCast_notMem_of_coprime {F : Type} [Field F] {v : FinPlace F}
-    {p q : ℕ} (hqp : q.Coprime p) (hq : ↑q ∈ v.asIdeal) : ↑p ∉ v.asIdeal :=
-  v.isPrime.notMem_of_isCoprime_of_mem hqp.cast hq
 
 /-- Any nonzero natural number `n` coprime to `p` eventually divides the product of the integers in
 `[1, k]` coprime to `p`. -/
@@ -402,7 +396,7 @@ lemma exists_three_values {m : ℕ} [NeZero m] [Module (ZMod m) M] {q : ℕ}
   -- `b y i` is the power residue symbol: by `hb`, the root of unity with exponent `b y i` is
   -- `φ i x - x` whenever `m • x = y`. A linear relation `f` among the symbols of all units gives a
   -- cocycle with values read off from `f`.
-  obtain ⟨b, hb, -, exists_cocycle⟩ := s.power_residue_reciprocity γ hγ hU
+  obtain ⟨b, hb⟩ := s.exists_powerResidueSymbols γ hγ hU
   -- A real place of the field of `U` would give a complex conjugation in `U`.
   have h_complex : IsTotallyComplex (fixedFieldOf (K := K) U.toOpenSubgroup.toSubgroup) :=
     ⟨fun w ↦ not_isReal_iff_isComplex.1 fun hw ↦
@@ -417,15 +411,15 @@ lemma exists_three_values {m : ℕ} [NeZero m] [Module (ZMod m) M] {q : ℕ}
     have h_char : cyclotomicCharMod Ω m (s.φ j * g) = cyclotomicCharMod Ω m g := by
       rw [map_mul, s.cyclotomicCharMod_eq_one (s.φ j) (s.isFrob j).2, one_mul]
     apply (rootPowHom Ω m).property.1
-    rw [← h_char, map_add, map_cyclotomicCharMod_mul, hb y x hx, hb y x hx, hb _ _ hgx,
-      ← hφ x (by simp [hx])]
+    rw [← h_char, map_add, map_cyclotomicCharMod_mul, hb.rootPowHom_apply y x hx,
+      hb.rootPowHom_apply y x hx, hb.rootPowHom_apply _ _ hgx, ← hφ x (by simp [hx])]
     simp
   let χ : ZMod m := cyclotomicCharMod Ω m g
   let f : J × (Gal(Ω/K) ⧸ U.toOpenSubgroup.toSubgroup) → ZMod m :=
     Pi.single (i, 1) 1 - Pi.single (j, 1) 1 - Pi.single (k, (g : Gal(Ω/K) ⧸ U.1.toSubgroup)⁻¹) χ
   -- By `symbol`, `f` is a relation; so `P.2 (γ n) = ∑ δ, δ (f (n, δ) • a)` for some cocycle `P`.
   -- (The finite sum over `J × (Gal(Ω/K) ⧸ U)` in the relation is evaluated by `simp`.)
-  obtain ⟨P, hP, P_val⟩ := exists_cocycle h_complex f
+  obtain ⟨P, hP, P_val⟩ := hb.exists_mem_trivializedCocycles h_complex f
     (fun y ↦ by simp [f, χ, mul_comm (b _ _), sub_mul, symbol y, single_apply]) a
   refine ⟨P, hP, fun n ↦ ?_⟩
   -- The representative of the coset of `x` acts on `M` as `x` does.
@@ -493,7 +487,7 @@ lemma card_relations_ge {m : ℕ} [NeZero m] [Finite M]
     Nat.card (selmerZ1 M S A L ∅) * Nat.card M ^ (#S + card (InfinitePlace K)) ≤
       Nat.card {n : ι → M →+ QZ | ∀ x ∈ selmerZ1 M S A L (range s.v), ∑ i : ι, n i (x (γ i)) = 0} *
         Nat.card M *
-        ∏ v ∈ S, Nat.card ↥(L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ) := by
+        ∏ v ∈ S, Nat.card (localZ1 L v) := by
   -- The relations form the annihilator of `Z` under the pairing `(x, n) ↦ ∑ i, n i (x (γ i))`,
   -- whose left kernel contains `selmerZ1 M S A L ∅`. Counting the annihilator gives `perp`, and
   -- `card_mul_pow_le` bounds `#Z` because there are few trivialised cocycles.
@@ -502,7 +496,7 @@ lemma card_relations_ge {m : ℕ} [NeZero m] [Finite M]
   set Z : AddSubgroup (Gal(Ω/K) → M) := (selmerZ1 M S A L (range s.v)).toAddSubgroup
   set ann : ℕ :=
     Nat.card {n : ι → M →+ QZ | ∀ x ∈ selmerZ1 M S A L (range s.v), ∑ i, n i (x (γ i)) = 0}
-  set loc : ℕ := ∏ v ∈ S, Nat.card ↥(L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ)
+  set loc : ℕ := ∏ v ∈ S, Nat.card (localZ1 L v)
   have ker_ge : Nat.card (selmerZ1 M S A L ∅) ≤ Nat.card ↥(pair.ker ⊓ Z) := by
     have ker_finite : (↑(pair.ker ⊓ Z) : Set (Gal(Ω/K) → M)).Finite :=
       (finite_unramified_cocycles M (S.finite_toSet.union (finite_range s.v))).subset
