@@ -7,6 +7,7 @@ import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.RepresentationTheory.DiscreteSeries.HolomorphicWeight
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Matrix.LDU
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.FlenstedJensen.CoefficientDecay
@@ -319,14 +320,9 @@ def IsInCornerBlock (ε : n → ℤˣ) (s : ℤˣ) (y : Matrix n n ℂ) : Prop :
 /-- A corner block is stable under multiplication by block diagonal matrices on both sides. -/
 theorem IsInCornerBlock.mul_mul {s : ℤˣ} {y p q : Matrix n n ℂ} (hy : IsInCornerBlock ε s y)
     (hp : p ∈ blockDiagAlg ε) (hq : q ∈ blockDiagAlg ε) : IsInCornerBlock ε s (p * y * q) := by
-  intro i j _
-  have h_term (a b : n) : p i a * y a b * q b j = 0 := by
-    by_cases h_row : ε i = ε a
-    · by_cases h_col : ε b = ε j
-      · simp [hy a b (by rwa [← h_row, h_col])]
-      · simp [mem_blockDiagAlg.1 hq b j h_col]
-    · simp [mem_blockDiagAlg.1 hp i a h_row]
-  simp only [Matrix.mul_apply, sum_mul, h_term, sum_const_zero]
+  exact Matrix.isInCornerBlock_iff.mp <|
+    Matrix.IsInCornerBlock.mul_mul (Matrix.isInCornerBlock_iff.mpr hy)
+      (mem_blockDiagAlg.1 hp) (mem_blockDiagAlg.1 hq)
 
 /-- If `x - 1` lies in a corner block, then so does `kᴴ * x * k - 1` for `k` in
 `K = U(diag ε) ∩ U(n)`. -/
