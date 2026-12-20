@@ -135,7 +135,7 @@ K, and write `DivisibleQuot O` for K/O. Let ψ : A → M_d(O) be onto and N an A
 If all w in ((K/O)^d)^ι with ∑ j, ψ(t j) • w_j = 0 for every t ∈ N lie in a submodule Z of length
 at most b, then some square matrix B with rows in N has v(det ψ(B)) ≤ b, where ψ(B) is read as a
 block matrix. A matrix acts on (K/O)^d by multiplication. -/
-lemma exists_rows_addVal_det_le_of_divisible {ι A d : Type} [Fintype ι] [DecidableEq ι] [Ring A]
+lemma exists_rows_addVal_det_le_of_divisible {ι A d : Type*} [Fintype ι] [DecidableEq ι] [Ring A]
     [Algebra O A] [Fintype d] [DecidableEq d] (ψ : A →ₐ[O] Matrix d d O)
     (hψ : Function.Surjective ψ) (N : Submodule A (ι → A)) {b : ℕ}
     {Z : Submodule O (ι → d → DivisibleQuot O)} (hZ : length O Z ≤ b)
