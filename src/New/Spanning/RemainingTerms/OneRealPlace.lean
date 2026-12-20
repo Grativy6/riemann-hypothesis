@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.OstrowskiTaussky
 import Mathlib.Algebra.Order.Star.Real
 public import New.Spanning.RemainingTerms.BorderedDeterminant
@@ -531,15 +532,13 @@ lemma norm_dotProduct_J₁_mul_col_le_norm (h : IsTriangularBasis hi y Z ω L)
     ‖star x.ofLp ⬝ᵥ
       (𝔰.J₁ * (((y⁻¹ : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) * ω)).col l‖ ≤ ‖x‖ := by
   set W : Matrix 𝔰.BesselIndex (Fin (i + 1)) ℂ := y⁻¹.val.val * ω
-  have h_orthonormal : Wᴴ * W = 1 := by
+  have hW : Wᴴ * W = 1 := by
     exact neg_inj.mp ((gram_eq_neg_mul_of_J₁_mul h.J₁_mul).symm.trans h.gram_eq_neg_one)
   let w : EuclideanSpace ℂ 𝔰.BesselIndex := .toLp 2 (W.col l)
-  have h_cols : Orthonormal ℂ (fun j ↦ WithLp.toLp 2 (W.col j)) := by
-    refine orthonormal_iff_ite.mpr fun j k ↦ ?_
-    rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-    exact (congrFun₂ h_orthonormal j k).trans Matrix.one_apply
+  have h_w : ‖w‖ = 1 := by
+    simpa [w, mulVec_single_one] using norm_toLp_mulVec_of_conjTranspose_mul_self hW (Pi.single l 1)
   rw [dotProduct_comm, col_mul_eq_mulVec_col]
-  exact (norm_inner_J₁_le (v := x) (w := w)).trans (by rw [h_cols.norm_eq_one l, mul_one])
+  exact (norm_inner_J₁_le (v := x) (w := w)).trans (by rw [h_w, mul_one])
 
 /-- If the block of `Z` at the subframe `e₁, …, e_i, z` is invertible, the entry `L a l` of a
 triangular basis is the product for the form `J₁` of the `a`-th vector of the subframe with `ω_l`,
