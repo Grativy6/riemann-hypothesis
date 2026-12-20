@@ -1,7 +1,5 @@
 module
 
-import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
-import Mathlib.MeasureTheory.Order.Group.Lattice
 import Mathlib.Probability.Kernel.WithDensity
 public import Lib.DiscreteSeries.Bruhat.ComplexPlace
 import Lib.DiscreteSeries.Bruhat.QuadricBlocks
