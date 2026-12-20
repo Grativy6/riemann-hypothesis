@@ -1,12 +1,9 @@
 module
 
-import Mathlib.Algebra.Module.StablyFree.Basic
-import TauCeti.LinearAlgebra.Pi
 import TauCeti.NumberTheory.Padics.CupOrthogonality.Roots
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
 public import New.Congruences.GaloisRepresentations.LocalData
 public import New.Congruences.LocalLoss.CrystallineCocycles
-import Lib.PadicHodge.Crystalline.HodgeTateForms
 import Lib.PadicHodge.Crystalline.Regularity
 
 /-!
