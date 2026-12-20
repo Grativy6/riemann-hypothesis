@@ -7,6 +7,7 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 public import New.UpperBound.ElementaryDivisors.TwistingData
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import Lib.General.LinearAlgebra.HermiteForm
 import New.UpperBound.ElementaryDivisors.InvariantAverage
 import New.UpperBound.ElementaryDivisors.RootLemma
@@ -246,11 +247,9 @@ lemma commute_depthScaling_letterRep {r : ℕ} {g : GL (Fin k) W} (hg : g ∈ le
     Commute (T.depthScaling k n r) (T.letterRep n g) := by
   simp only [commute_iff_eq, depthScaling_eq_kroneckerPi, letterRep_apply, ← kroneckerPi_mul,
     ← map_mul]
-  refine congrArg kroneckerPi <| funext fun s ↦ congrArg (symPowMatrix n) <| Matrix.ext fun i j ↦ ?_
-  rw [diagonal_mul, mul_diagonal, mul_comm]
-  by_cases hij : twoBlock k r i = twoBlock k r j
-  · grind [deepIndicator, twoBlock]
-  · simp [T.letterMatrix_eq_zero_of_mem_levi hg s hij]
+  refine congrArg kroneckerPi <| funext fun s ↦ congrArg (symPowMatrix n) <|
+    Commute.eq <| TauCeti.commute_diagonal_of_apply_eq_zero ?_
+  exact fun i j h ↦ T.letterMatrix_eq_zero_of_mem_levi hg s (by grind [deepIndicator, twoBlock])
 
 /-- The forms that lie in the halfway lattices of all edges from the origin, in the normalized
 coefficients `v` of one edge. The form is `w ^ (-m) h` for an integral form `h`; every edge from
