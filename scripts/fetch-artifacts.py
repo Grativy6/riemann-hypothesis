@@ -8,25 +8,55 @@ usage: fetch-artifacts.py <map.jsonl> <cache-dir> [--sha256 <file> [--verify-exi
                           [--base-url <url>] [--user-agent <agent>] [--report <file>]
 Stock Lake 4.37 does not download artifacts lazily during `lake build`: a mapped module whose
 artifact is absent locally is simply compiled. So restores must prefetch. One curl process
-downloads up to 500 files at a time (fd soft limit raised to match) and retries transport
-errors and CDN 5xx. Files land in <cache-dir>/artifacts/<hash16>.ltar atomically, so a file
-there is always complete. Objects are content-addressed and write-once (If-None-Match) in R2.
+downloads up to 64 files at a time (fd soft limit raised) and retries selected transient HTTP
+statuses (such as 429 and 503, honouring Retry-After) and timeouts with its own backoff; other
+failures, such as a 403 from the CDN's DDoS protection or a 404, are left for the next pass.
+Files land in <cache-dir>/artifacts/<hash16>.ltar atomically, so a file there is always complete.
+Objects are content-addressed and write-once (If-None-Match) in R2.
 --sha256 names a JSON object {"<hash16>.ltar": "<sha256>"} (e.g. from a CI module manifest):
 those downloads are verified before they are moved into the cache, and a mismatch is discarded
 and downloaded again. With --verify-existing, artifacts already in the cache are checked too
-(a symlink or mismatch is removed and downloaded again). Up to three passes; exit 1 if anything
-is still missing. curl's error lines (one per failed attempt, retries included) are grouped by
-error code and printed once per pass. --report writes the last pass's curl exit code, those
-groups and its SHA-256 failure count as JSON. scripts/ci-cache-get.py (`lake exe cache get`)
-uses this with its own --user-agent and puts the report in its final error.
+(a symlink or mismatch is removed and downloaded again). Up to five passes; a pass that leaves
+anything missing is followed, before the next pass, by a random 60-120 s pause, so that a client
+the CDN has blocked stops sending requests for a while. Exit 1 if anything is still missing.
+curl's error lines (one per failed attempt, retries included) are grouped by error code and
+printed once per pass. --report writes the last pass's curl exit code, those groups and its
+SHA-256 failure count as JSON. scripts/ci-cache-get.py (`lake exe cache get`) uses this with its
+own --user-agent and puts the report in its final error.
 """
-import hashlib, json, os, re, resource, subprocess, sys, tempfile
+import hashlib, json, os, random, re, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 PUBLIC = "https://rh-cache.taucetiproject.org/artifacts/leanprover-community/riemann-hypothesis-grh-lean/grh/"
-PARALLEL = 500
+PARALLEL = 64
+PASSES = 5
 CURL_ERROR = re.compile(r"curl: \((\d+)\)")
+
+
+def raise_open_file_limit():
+    """Raise the soft limit for cache tools and their child processes."""
+    if os.name == "nt":
+        return
+    import resource
+
+    try:
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        want = 65536 if hard == resource.RLIM_INFINITY else min(hard, 65536)
+        if soft == resource.RLIM_INFINITY or soft >= want:
+            return
+        try:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (want, hard))
+        except (OSError, ValueError):
+            if sys.platform != "darwin":
+                raise
+            maximum = int(subprocess.check_output(
+                ["sysctl", "-n", "kern.maxfilesperproc"], stderr=subprocess.DEVNULL))
+            want = min(want, maximum)
+            if soft < want:
+                resource.setrlimit(resource.RLIMIT_NOFILE, (want, hard))
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"warning: could not raise the open-file limit: {error}", file=sys.stderr)
 
 
 def curl_errors(stderr):
@@ -71,10 +101,7 @@ def main():
         args.remove("--verify-existing")
     mapping, cache = Path(args[0]), Path(args[1]) / "artifacts"
     cache.mkdir(parents=True, exist_ok=True)
-    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
-    want = 65536 if hard == resource.RLIM_INFINITY else min(hard, 65536)
-    if soft != resource.RLIM_INFINITY and soft < want:
-        resource.setrlimit(resource.RLIMIT_NOFILE, (want, hard))
+    raise_open_file_limit()
     lines = mapping.read_text().splitlines()[1:]
     names = sorted({json.loads(l)[1] for l in lines if l})
 
@@ -92,14 +119,20 @@ def main():
         missing = [n for n, ok in zip(names, pool.map(present, names)) if not ok]
     print(f"fetch-artifacts: {len(names)} mapped, {len(missing)} missing locally", flush=True)
     code, errors, corrupt = 0, [], []
-    for attempt in range(1, 4):
+    for attempt in range(1, PASSES + 1):
         if not missing:
             break
+        if attempt > 1:
+            pause = random.uniform(60, 120)
+            print(f"fetch-artifacts: waiting {pause:.0f} s before pass {attempt}", flush=True)
+            time.sleep(pause)
         with tempfile.TemporaryDirectory(prefix="fetch-", dir=cache.parent) as t:
             conf = Path(t) / "curl.conf"
-            conf.write_text("".join(f'url = "{base}{n[:-5]}.art"\noutput = "{t}/{n}"\n' for n in missing))
+            directory = Path(t).as_posix()
+            conf.write_text("".join(f'url = "{base}{n[:-5]}.art"\noutput = "{directory}/{n}"\n'
+                                    for n in missing), encoding="utf-8")
             r = subprocess.run(["curl", "--disable", "--fail", "--silent", "--show-error", "--location",
-                                "--user-agent", agent, "--retry", "5", "--retry-all-errors",
+                                "--user-agent", agent, "--retry", "5",
                                 "--connect-timeout", "30", "--max-time", "600",
                                 "--parallel", "--parallel-max", str(PARALLEL), "--config", str(conf)],
                                stderr=subprocess.PIPE, text=True, errors="replace")
@@ -112,7 +145,8 @@ def main():
                 if n in digests and sha256(p) != digests[n]:
                     p.unlink()
                     return "corrupt"
-                os.chmod(p, 0o444)
+                if os.name != "nt":
+                    os.chmod(p, 0o444)
                 os.replace(p, cache / n)
                 return "ok"
 
