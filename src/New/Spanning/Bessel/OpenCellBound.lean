@@ -3,8 +3,6 @@ module
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.OpenCell
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
