@@ -15,6 +15,7 @@ import Lib.General.Analysis.GaussianIntegral
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.LinearAlgebra.Eigenvalues
 import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
+import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Representation
 
 /-!
 # K-highest vectors, norm bounds, Casimir growth on the filtration, and analytic vectors
@@ -1047,18 +1048,16 @@ theorem HCParam.IsKHighest.coeffMap_eq_zero [InnerProductSpace ℂ H] {ρ : GlMo
 /-- If `ρ` is the derivative of `ϖ` along `ι` (at `1`), then `v ↦ φ (ϖ g (ι v))` is a coefficient
 map for `ρ` (at every point of the group), for each continuous linear map `φ`. -/
 theorem IsDerivedAction.isCoeffMap (hd : IsDerivedAction ϖ ι ρ) [NormedSpace ℂ H] (φ : X →L[ℂ] H) :
-    ρ.IsCoeffMap fun g : U (signMatrix ε) ↦ (φ ∘L ϖ g).toLinearMap ∘ₗ ι := by
-  intro g Y v t
-  -- one-parameter group law, to move the base point of the derivative from `0` to `t`
-  have h_exp (s : ℝ) : expU (s • Y) = expU (t • Y) * expU ((s - t) • Y) := by
-    ext; simp [← exp_add_of_commute, ← add_smul, commute_iff_eq, smul_comm t]
-  have h_shift : HasDerivAt (fun s : ℝ ↦ ϖ (expU ((s - t) • Y)) (ι v)) (ι (ρ Y v)) t :=
-    .comp_sub_const t t (by simpa using hd Y v)
-  have h_fun (s : ℝ) : φ (ϖ (g * expU (s • Y)) (ι v)) =
-      (φ ∘L ϖ (g * expU (t • Y))) (ϖ (expU ((s - t) • Y)) (ι v)) := by
-    simp [rep_apply_apply, -map_mul, mul_assoc, ← h_exp]
-  simpa [h_fun, -map_mul] using h_shift.map_clm (φ ∘L ϖ (g * expU (t • Y)))
- 
+    ρ.IsCoeffMap fun g : U (signMatrix ε) ↦ (φ ∘L ϖ g).toLinearMap ∘ₗ ι := fun g Y v t ↦ by
+  have exp_eq (Z : unitaryLieAlgebraOf (signMatrix ε)) :
+      TauCeti.expU Z = expU ⟨Z, add_eq_zero_iff_eq_neg.2 (mem_unitaryLieAlgebraOf_iff.1 Z.2)⟩ :=
+    Subtype.ext (Units.ext (TauCeti.coe_expU Z))
+  have derived : TauCeti.DiscreteSeries.IsDerivedAction ϖ ι ρ.toLieHom :=
+    TauCeti.DiscreteSeries.isDerivedAction_iff.2 fun Z w ↦ by simpa only [exp_eq] using! (hd
+      ⟨Z, add_eq_zero_iff_eq_neg.2 (mem_unitaryLieAlgebraOf_iff.1 Z.2)⟩ w)
+  simpa only [exp_eq] using! (TauCeti.DiscreteSeries.isCoeffMap_iff.1 (derived.isCoeffMap φ)) g
+    ⟨Y, mem_unitaryLieAlgebraOf_iff.2 (eq_neg_of_add_eq_zero_left Y.2)⟩ v t
+
 /-- The invariant form `B` of a unitary representation `ϖ` (`New.IsUnitaryRep A ϖ B`: `B` is
 conjugate symmetric, positive definite and `ϖ`-invariant; `A` is not used here) is the inner product
 of an inner product space `H`, in the universe of `X` and linearly isomorphic to `X`, and the group
