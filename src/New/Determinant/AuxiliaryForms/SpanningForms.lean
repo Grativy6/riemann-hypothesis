@@ -966,7 +966,7 @@ lemma span_isShort_eq_top_gridLevelForms : span ℂ {φ : D.gridLevelForms D.m |
     (D.classAut_eq_bot_of_le_chosenLevel (D.principalLevel_le_chosenLevel piM_dvd_gridLevelGen)
       h_card) P.conductor_mem_differentIdeal
     (by grw [boxes_lastPathColumns_le_natB_mul true zero_le, h_card]) _,
-    map_span, LinearEquiv.coe_coe, e.image_eq_preimage_symm]
+    map_span, LinearEquiv.coe_toLinearMap, e.image_eq_preimage_symm]
   · rfl
   · grw [shortBasisConst, h_card]
     exact le_exp_of_log_le (D.le_of_hasLogBound (by scale_split D))
