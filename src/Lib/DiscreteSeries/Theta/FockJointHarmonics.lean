@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+import TauCeti.Algebra.BigOperators.Ring.Int
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.MvPolynomial.OrderAt
 public import Lib.DiscreteSeries.Theta.FockDualPair
@@ -61,12 +62,19 @@ namespace New
 variable {R C ι : Type} [Fintype R] [Fintype C]
   {ε : R → ℤˣ} {ε' : C → ℤˣ} {l : HCParam ε} {l' : HCParam ε'} {T : FockDualPair ε ε' ι}
 
+/-- Every unit of `ℤ` coerces to `1` or `-1`. -/
 @[local grind .] theorem DiscreteSeries.int_unit_val_eq_one_or_neg_one (x : ℤˣ) :
     (x : ℤ) = 1 ∨ (x : ℤ) = -1 :=
   Int.isUnit_iff.1 x.isUnit
 
 open MvPolynomial Finset InnerProductSpace ComplexOrder Fischer Fock Int Units DiscreteSeries
   FockDualPair
+
+/-- In a complex inner product space, `⟪x, x⟫` is nonnegative in the order on `ℂ`. -/
+private lemma inner_self_nonneg_complex {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+    {x : E} : 0 ≤ ⟪x, x⟫_ℂ := by
+  rw [← inner_self_ofReal_re, RCLike.ofReal_nonneg]
+  exact inner_self_nonneg
 
 /-! ### The weights of rows and columns relative to the vacuum -/
 
@@ -85,16 +93,20 @@ of the row action and `η (r, c)` the sign of the variable `(r, c)`. -/
     grind
   have cols : (2 * #{c : C | T.globalSign * ε r * ε' c ≠ 1} : ℤ) =
       card C - ∑ c : C, (T.varSign (r, c) : ℤ) := by
-    push_cast [Fintype.card_eq_sum_ones, card_filter, ← sum_sub_distrib, mul_sum]
-    refine sum_congr rfl fun c _ ↦ ?_
-    obtain h_sign | h_sign := units_eq_one_or (T.globalSign * ε r * ε' c) <;>
-      simp [pairSign, h_sign]
+    rw [Int.sum_units_eq_card_sub_two_mul_card_filter, card_univ, sub_sub_cancel]
+    simp only [pairSign, ← Int.units_ne_iff_eq_neg]
   rw [relWeight, mul_sub, two_mul_lowestKType hg, vacuumWeight, ← rows, ← cols]
   ring
 
+namespace IsMatch
+
+variable (hm : IsMatch T l l')
+
+include hm
+
 /-- If the parameters `l` of the rows and `l'` of the columns are matched, then `l` has the gap
 `500 * card R ^ 3 + A` for every `A` up to the number `card ι` of variables. -/
-theorem IsMatch.hasLargeGap [Fintype ι] (hm : IsMatch T l l') {A : ℕ} (hA : A ≤ Fintype.card ι) :
+theorem hasLargeGap [Fintype ι] {A : ℕ} (hA : A ≤ Fintype.card ι) :
     l.HasLargeGap A := by
   -- A matching has the gap `500 * (card R + card C) ^ 3`, and `A ≤ card ι = card R * card C`.
   have card_eq : Fintype.card ι = card R * card C := by
@@ -108,12 +120,12 @@ theorem IsMatch.hasLargeGap [Fintype ι] (hm : IsMatch T l l') {A : ℕ} (hA : A
     _ ≤ 500 * (card R + card C) ^ 3 := by ring_nf; lia
 
 /-- If `l` and `l'` match, a row is matched with at most one column. -/
-theorem IsMatch.col_eq_of_isMatchedPair (hm : IsMatch T l l') {r : R} {c d : C}
+theorem col_eq_of_isMatchedPair {r : R} {c d : C}
     (hc : T.IsMatchedPair l l' r c) (hd : T.IsMatchedPair l l' r d) : c = d := by
   grind [hm.hasGap_column.injective]
 
 /-- If `l` and `l'` match, a column is matched with at most one row. -/
-theorem IsMatch.row_eq_of_isMatchedPair (hm : IsMatch T l l') {a r : R} {c : C}
+theorem row_eq_of_isMatchedPair {a r : R} {c : C}
     (ha : T.IsMatchedPair l l' a c) (hr : T.IsMatchedPair l l' r c) : a = r := by
   grind [hm.hasGap_row.injective]
 
@@ -121,7 +133,7 @@ theorem IsMatch.row_eq_of_isMatchedPair (hm : IsMatch T l l') {a r : R} {c : C}
 matched with column `c`, that `0 ≤ F r` when the centred parameter `l r - 2γ + card C` is less than
 `card R - card C` in absolute value, and that `G c ≤ 0` when `l' c - 2γ' + card R` is less than
 `card C - card R` in absolute value. -/
-theorem IsMatch.sum_cols_le_sum_rows (hm : IsMatch T l l') (F : R → ℤ) (G : C → ℤ)
+theorem sum_cols_le_sum_rows (F : R → ℤ) (G : C → ℤ)
     (h_matched : ∀ (r : R) (c : C), T.IsMatchedPair l l' r c → G c ≤ F r)
     (h_rows : ∀ r : R, |T.centeredParam l r| < card R - card C → 0 ≤ F r)
     (h_cols : ∀ c : C, |T.swap.centeredParam l' c| < card C - card R → G c ≤ 0) :
@@ -148,8 +160,7 @@ theorem IsMatch.sum_cols_le_sum_rows (hm : IsMatch T l l') (F : R → ℤ) (G : 
 /-- Let `l`, `l'` match. If row `r` is matched with column `c`, then Λ_r − v_r = −(Λ'_c − v'_c),
 where Λ, Λ' are the lowest `K`-types of `l`, `l'` and v, v' the weights of the vacuum `1` for the
 row and the column action. -/
-theorem IsMatch.relWeight_eq_neg (hm : IsMatch T l l') {r : R} {c : C}
-    (hrc : T.IsMatchedPair l l' r c) :
+theorem relWeight_eq_neg {r : R} {c : C} (hrc : T.IsMatchedPair l l' r c) :
     T.relWeight l r = -T.swap.relWeight l' c := by
   -- By `HasGap.two_mul_relWeight` the claim is `∑ d, G d = ∑ j, F j`. This holds
   -- termwise: matched terms agree and unmatched terms vanish, since by `hrc` the centred parameter
@@ -158,9 +169,9 @@ theorem IsMatch.relWeight_eq_neg (hm : IsMatch T l l') {r : R} {c : C}
   let G (d : C) : ℤ := ε' c * ε' d * (l' d - l' c).sign - T.varSign (r, d)
   have hle (s : ℤ) : ∑ d : C, s * G d ≤ ∑ j : R, s * F j :=
     hm.sum_cols_le_sum_rows (fun j ↦ s * F j) (fun d ↦ s * G d)
-      (fun j d hjd ↦ by grind [pairSign, val_mul, Units.val_neg])
-      (fun j hj ↦ by grind [pairSign, val_mul, Units.val_neg])
-      (fun d hd ↦ by grind [pairSign, val_mul, Units.val_neg])
+      (fun j d _ ↦ by grind [pairSign, val_mul, Units.val_neg])
+      (fun j _ ↦ by grind [pairSign, val_mul, Units.val_neg])
+      (fun d _ ↦ by grind [pairSign, val_mul, Units.val_neg])
   have h1 := hle 1
   have h2 := hle (-1)
   have param : l r - 2 * T.rowShift + card C = -(l' c - 2 * T.columnShift + card R) := hrc.1
@@ -168,24 +179,19 @@ theorem IsMatch.relWeight_eq_neg (hm : IsMatch T l l') {r : R} {c : C}
   linarith [hm.hasGap_row.two_mul_relWeight (T := T) r,
     hm.hasGap_column.two_mul_relWeight (T := T.swap) c]
 
-/-- Let `l`, `l'` match and let `s` be a sign. If `s` times the centred parameter
-`l r - 2 * γ + card C` exceeds `card C - card R`, then `T.relWeight l r`, the weight of the lowest
-`K`-type in row `r` relative to the vacuum, has the sign `s` or is zero. -/
-theorem IsMatch.sign_mul_relWeight_nonneg (hm : IsMatch T l l') (r : R) (s : ℤˣ)
+/-- Termwise comparison for `sign_mul_relWeight_nonneg`: for `v j = (s * T.centeredParam l j +
+card R - card C) / 2` and `S = Icc 0 (v r)`, `s * ∑ c, T.varSign (r, c)` is bounded above by
+`s * ∑ j, ε r * ε j * (l j - l r).sign + #{j | v j ∈ S} * 2 - card R + card C`. -/
+private lemma sum_varSign_le_sum_row_sign (r : R) (s : ℤˣ)
     (hr : card C - card R < (s : ℤ) * T.centeredParam l r) :
-    0 ≤ s * T.relWeight l r := by
-  have inj : Function.Injective l := hm.hasGap_row.injective
-  have parity (j : R) : Even (l j + card R - 1) := hm.hasGap_row.parity j
+    let v (j : R) : ℤ := (s * T.centeredParam l j + card R - card C) / 2
+    let S : Finset ℤ := Icc 0 (v r)
+    s * ∑ c : C, (T.varSign (r, c) : ℤ) ≤
+      s * ∑ j : R, ε r * ε j * (l j - l r).sign + #{j : R | v j ∈ S} * 2 - card R + card C := by
+  intro v S
   have gap (i j : R) (hij : (ε i : ℤ) ≠ ε j) : 2 * card R ≤ |l i - l j| := by
     have hg : l.HasGap (card R) := hm.hasGap_row.mono (mod_cast by cases card R <;> lia)
     exact_mod_cast hg.gap i j fun h_eq ↦ hij (by rw [h_eq])
-  -- The numbers `s * T.centeredParam l j + card R - card C` are odd and distinct; write them as
-  -- `2 * v j + 1`. At most `v r + 1` rows have `0 ≤ v j ≤ v r`.
-  let v (j : R) : ℤ := (s * T.centeredParam l j + card R - card C) / 2
-  let S : Finset ℤ := Icc 0 (v r)
-  have card_le : #{j : R | v j ∈ S} ≤ #S :=
-    card_le_card_of_injOn v (fun j hj ↦ by simpa using hj) fun i _ j _ hij ↦ by grind
-  specialize parity r
   -- Termwise comparison. Column terms are `≤ 0`, and row terms with `v j ∈ S` are `≥ 0`. For
   -- `v j ∉ S` a matched row has the term of its column, and an unmatched row is close to `r`, so
   -- `ε j = ε r` by `gap` and its term is `0`.
@@ -195,13 +201,28 @@ theorem IsMatch.sign_mul_relWeight_nonneg (hm : IsMatch T l l') (r : R) (s : ℤ
     have j_large : |(card R - card C : ℤ)| < T.globalSign * ε j * ε' c * T.centeredParam l j :=
         hjc.2
     have sign_rc : (T.varSign (r, c) : ℤ) = T.globalSign * ε r * ε' c := by simp [pairSign]
-    grind
+    grind [hm.hasGap_row.parity r, hm.hasGap_row.parity j]
   have free_row (j : R) (hj : |T.centeredParam l j| < card R - card C) : 0 ≤ F j := by
-    grind [gap r j]
-  have key : s * ∑ c : C, (T.varSign (r, c) : ℤ) ≤
-      s * ∑ j : R, ε r * ε j * (l j - l r).sign + #{j : R | v j ∈ S} * 2 - card R + card C := by
-    simpa [F, G, ← mul_sum, sum_ite, sum_add_distrib] using
-      hm.sum_cols_le_sum_rows F G matched free_row fun c _ ↦ show G c ≤ 0 by grind
+    grind [gap r j, hm.hasGap_row.parity r, hm.hasGap_row.parity j]
+  simpa [F, G, ← mul_sum, sum_ite, sum_add_distrib] using
+    hm.sum_cols_le_sum_rows F G matched free_row fun c _ ↦ show G c ≤ 0 by grind
+
+/-- Let `l`, `l'` match and let `s` be a sign. If `s` times the centred parameter
+`l r - 2 * γ + card C` exceeds `card C - card R`, then `T.relWeight l r`, the weight of the lowest
+`K`-type in row `r` relative to the vacuum, has the sign `s` or is zero. -/
+theorem sign_mul_relWeight_nonneg (r : R) (s : ℤˣ)
+    (hr : card C - card R < (s : ℤ) * T.centeredParam l r) :
+    0 ≤ s * T.relWeight l r := by
+  have inj : Function.Injective l := hm.hasGap_row.injective
+  have parity (j : R) : Even (l j + card R - 1) := hm.hasGap_row.parity j
+  -- The numbers `s * T.centeredParam l j + card R - card C` are odd and distinct; write them as
+  -- `2 * v j + 1`. At most `v r + 1` rows have `0 ≤ v j ≤ v r`.
+  let v (j : R) : ℤ := (s * T.centeredParam l j + card R - card C) / 2
+  let S : Finset ℤ := Icc 0 (v r)
+  have card_le : #{j : R | v j ∈ S} ≤ #S :=
+    card_le_card_of_injOn v (fun j hj ↦ by simpa using hj) fun i _ j _ hij ↦ by grind
+  specialize parity r
+  have key := hm.sum_varSign_le_sum_row_sign r s hr
   have two_mul_eq : 2 * T.relWeight l r = l r + ∑ j : R, ε r * ε j * (l j - l r).sign -
       (2 * T.rowShift - (card C - ∑ c : C, (T.varSign (r, c) : ℤ))) :=
     hm.hasGap_row.two_mul_relWeight r
@@ -209,6 +230,8 @@ theorem IsMatch.sign_mul_relWeight_nonneg (hm : IsMatch T l l') (r : R) (s : ℤ
   have lower_bound : 2 * v r + 1 - 2 * #S ≤ 2 * (s * T.relWeight l r) := by grind
   have card_S : (#S : ℤ) = v r + 1 := by grind [card_Icc]
   lia
+
+end IsMatch
 
 /-! ### Highest harmonic polynomials
 
@@ -238,23 +261,14 @@ private theorem DiscreteSeries.sum_pderiv_pderiv_eq_zero
     {P : MvPolynomial ι ℂ} (h_harm : T.swap.IsLaplaceHarmonic P) (a : R) (c d : C)
     (hc : T.varSign (a, c) = 1) (hd : T.varSign (a, d) = -1) :
     ∑ b with ε b = ε a, pderiv (T.varEquiv (b, c)) (pderiv (T.varEquiv (b, d)) P) = 0 := by
-  have sign_c {b : R} (hb : ε b = ε a) : T.varSign (b, c) = 1 := by
-    simpa only [pairSign, hb] using hc
-  have sign_d {b : R} (hb : ε b = ε a) : T.varSign (b, d) = -1 := by
-    simpa only [pairSign, hb] using hd
   have hcd : ε' c ≠ ε' d := by grind [pairSign, neg_units_ne_self]
   have block (b : R) : T.swap.varSign (c, b) = -1 ↔ ε b = ε a := by
-    have sign_a : T.globalSign * ε' c * ε a = 1 := (mul_right_comm ..).trans (sign_c rfl)
+    have sign_a : T.globalSign * ε' c * ε a = 1 := (mul_right_comm ..).trans hc
     simp only [pairSign, neg_mul, neg_inj]
     rw [← sign_a, _root_.mul_right_inj]
   have laplacian : T.swap.fockLaplacian c d P =
       -∑ b with ε b = ε a, pderiv (T.varEquiv (b, c)) (pderiv (T.varEquiv (b, d)) P) := by
-    rw [fockLaplacian, LinearMap.sum_apply, filter_congr fun b _ ↦ block b, ← sum_neg_distrib]
-    refine sum_congr rfl fun b hb ↦ ?_
-    have swap_d : T.swap.varSign (d, b) = 1 := by
-      simpa [mul_right_comm T.globalSign, neg_eq_iff_eq_neg, pairSign] using sign_d
-        (mem_filter.1 hb).2
-    simp [(block b).2 (mem_filter.1 hb).2, swap_d, glOp, raiseOp, lowerOp]
+    simpa [filter_congr fun b _ ↦ block b] using T.swap.fockLaplacian_apply_eq_neg_sum_pderiv hcd P
   exact neg_eq_zero.1 (laplacian.symm.trans (h_harm c d hcd))
 
 omit [Fintype R] in
@@ -287,7 +301,7 @@ private theorem DiscreteSeries.inner_polarization_eq {P : MvPolynomial ι ℂ} (
   -- `X` is adjoint to `pderiv`; no commutator term arises, as the two columns have opposite signs.
   have sign_eq (c : C) : T.varSign (b, c) = T.varSign (a, c) := by simp only [pairSign, hab]
   simp only [polarization, sum_inner, sign_eq, polarizationInnerSum]
-  refine sum_congr rfl fun d hd ↦ (inner_sum ..).trans (sum_congr rfl fun c hc ↦ ?_)
+  refine sum_congr rfl fun d _ ↦ (inner_sum ..).trans (sum_congr rfl fun c _ ↦ ?_)
   have hcd : T.varEquiv (a, c) ≠ T.varEquiv (b, d) := by
     grind [T.varEquiv.injective.eq_iff, neg_units_ne_self]
   rw [inner_X_mul.1, pderiv_X_mul_of_ne hcd, inner_X_mul.2,
@@ -303,12 +317,12 @@ private theorem DiscreteSeries.polarizationInnerSum_nonneg [DecidableEq R] [Deci
   -- by `polarization_one_eq_of_lt` otherwise.
   obtain h_lt | h_eq | h_gt := lt_trichotomy (l b) (l a)
   · rw [← inner_polarization_eq 1 hab, polarization_one_eq_of_lt h_prim hab h_lt]
-    exact CStarModule.inner_self_nonneg
+    exact inner_self_nonneg_complex
   · obtain rfl : b = a := hl h_eq
-    exact sum_nonneg fun d _ ↦ sum_nonneg fun c _ ↦ CStarModule.inner_self_nonneg
+    exact sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ inner_self_nonneg_complex
   · rw [← polarizationInnerSum_neg, ← inner_polarization_eq (-1) hab, neg_neg,
       polarization_one_eq_of_lt h_prim hab.symm h_gt]
-    exact CStarModule.inner_self_nonneg
+    exact inner_self_nonneg_complex
 
 /-- If the column Laplacians kill `P`, then the sum of `polarizationInnerSum T P 1 a b` over
 all rows `b` with `ε b = ε a` is `0`. -/
@@ -322,15 +336,18 @@ private theorem DiscreteSeries.sum_polarizationInnerSum_eq_zero
   rw [← inner_sum, sum_pderiv_pderiv_eq_zero h_harm a c d (mem_filter.1 hc).2 (mem_filter.1 hd).2,
     inner_zero_right]
 
+section CompactPrimitive
+
+variable [DecidableEq R] [DecidableEq C] {P : MvPolynomial ι ℂ} (hl : l.Injective)
+  (h_prim : T.oscRows.IsCompactPrimitive l P) (h_harm : T.swap.IsLaplaceHarmonic P)
+include hl h_prim h_harm
+
 /-- Let the entries of `l` be distinct, let `P` be killed by the compact raising operators of the
 rows for `l` and by the Laplacians of the columns. For rows `a`, `b` of equal sign, the
 polarisations `∑ X_bc ∂_ac P` over the columns `c` where `(a, c)` has sign `-s` and `∑ X_ac ∂_bc P`
 over those where it has sign `s` are orthogonal for the Fischer inner product. For `s = 1` and
 `a ≠ b` these are the two parts of `E a b P`. -/
-theorem DiscreteSeries.inner_polarization_eq_zero [DecidableEq R] [DecidableEq C]
-    {P : MvPolynomial ι ℂ} (hl : l.Injective)
-    (h_prim : T.oscRows.IsCompactPrimitive l P) (h_harm : T.swap.IsLaplaceHarmonic P) (s : ℤˣ)
-    {a b : R} (hab : ε a = ε b) :
+theorem DiscreteSeries.inner_polarization_eq_zero (s : ℤˣ) {a b : R} (hab : ε a = ε b) :
     ⟪T.polarization P b a (-s), T.polarization P a b s⟫_ℂ = 0 := by
   -- The pairing in the claim is `polarizationInnerSum T P s a b`, which does not depend on `s`.
   -- The numbers `polarizationInnerSum T P 1 a b` are `≥ 0`, and their sum over the rows `b`
@@ -347,10 +364,8 @@ theorem DiscreteSeries.inner_polarization_eq_zero [DecidableEq R] [DecidableEq C
 rows for `l` and by the Laplacians of the columns. If the rows `a`, `b` have equal sign and
 `s * l b < s * l a`, then the polarisation `∑ X_ac ∂_bc P` over the columns `c` where `(b, c)` has
 sign `s` is zero. -/
-theorem DiscreteSeries.polarization_eq_zero_of_isCompactPrimitive [DecidableEq R] [DecidableEq C]
-    {P : MvPolynomial ι ℂ} (hl : l.Injective) (h_prim : T.oscRows.IsCompactPrimitive l P)
-    (h_harm : T.swap.IsLaplaceHarmonic P) {s : ℤˣ} {a b : R} (hab : ε a = ε b)
-    (h_lt : s * l b < s * l a) :
+theorem DiscreteSeries.polarization_eq_zero_of_isCompactPrimitive {s : ℤˣ} {a b : R}
+    (hab : ε a = ε b) (h_lt : s * l b < s * l a) :
     T.polarization P a b s = 0 := by
   -- The two parts of a raising operator are equal on `P`, and they are orthogonal.
   have pol_eq : T.polarization P b a (-s) = T.polarization P a b s := by
@@ -365,10 +380,7 @@ rows for `l` and by the Laplacians of the columns, and let `E a a` act on it by 
 the lowest `K`-type. Put `k = s * (Λ_a - v)`, where `v` is the weight of the vacuum in row `a`. If
 `k ≥ 0`, then `P` has degree `k` in the variables of sign `s` of row `a`, and it does not depend on
 the variables of sign `-s` of that row. -/
-theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive [DecidableEq R]
-    [DecidableEq C] {P : MvPolynomial ι ℂ}
-    (hl : l.Injective) (h_prim : T.oscRows.IsCompactPrimitive l P)
-    (h_harm : T.swap.IsLaplaceHarmonic P) {s : ℤˣ} {a : R}
+theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive {s : ℤˣ} {a : R}
     (h_wt : T.oscRows.E a a P = (l.lowestKType a : ℂ) • P) (h_nonneg : 0 ≤ s * T.relWeight l a) :
     T.polarization P a a s = ((s * T.relWeight l a : ℤ) : ℂ) • P ∧
       ∀ c : C, T.varSign (a, c) = -s → pderiv (T.varEquiv (a, c)) P = 0 := by
@@ -384,18 +396,20 @@ theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive [Decidabl
     simp only [polarization, sum_inner, inner_X_mul.1]
   have inner_nonneg : 0 ≤ (k : ℂ) * ⟪T.polarization P a a (-s), P⟫_ℂ := by
     rw [inner_eq]
-    exact mul_nonneg (mod_cast h_nonneg) (sum_nonneg fun c _ ↦ CStarModule.inner_self_nonneg)
+    exact mul_nonneg (mod_cast h_nonneg) (sum_nonneg fun c _ ↦ inner_self_nonneg_complex)
   have orth : ⟪T.polarization P a a (-s), T.polarization P a a (-s)⟫_ℂ +
       (k : ℂ) * ⟪T.polarization P a a (-s), P⟫_ℂ = 0 := by
     rw [← inner_smul_right, ← inner_add_right, ← pol_diag]
     exact inner_polarization_eq_zero hl h_prim h_harm s rfl
   have pol_zero : T.polarization P a a (-s) = 0 := inner_self_eq_zero.1
-    ((add_eq_zero_iff_of_nonneg CStarModule.inner_self_nonneg inner_nonneg).1 orth).1
+    ((add_eq_zero_iff_of_nonneg inner_self_nonneg_complex inner_nonneg).1 orth).1
   refine ⟨by rw [pol_diag, pol_zero, zero_add], fun c hc ↦ ?_⟩
   rw [pol_zero, inner_zero_left] at inner_eq
   exact inner_self_eq_zero.1
-    ((sum_eq_zero_iff_of_nonneg fun c _ ↦ CStarModule.inner_self_nonneg).1 inner_eq.symm c
+    ((sum_eq_zero_iff_of_nonneg fun c _ ↦ inner_self_nonneg_complex).1 inner_eq.symm c
       (mem_filter.2 ⟨mem_univ c, hc⟩))
+
+end CompactPrimitive
 
 omit [Fintype R] in
 /-- If each mixed derivative `∂_ac ∂_bc Φ` with `ε a ≠ ε b` vanishes, then the Laplacians of the
@@ -403,12 +417,8 @@ rows, which are sums of such derivatives up to sign, kill `Φ`. -/
 theorem FockDualPair.IsTermwiseHarmonic.isLaplaceHarmonic {Φ : MvPolynomial ι ℂ}
     (hΦ : T.IsTermwiseHarmonic Φ) : T.IsLaplaceHarmonic Φ := by
   intro a b hab
-  rw [fockLaplacian, LinearMap.sum_apply]
-  refine sum_eq_zero fun c hc ↦ ?_
-  have sign_a : T.varSign (a, c) = -1 := (mem_filter.1 hc).2
-  have sign_b : T.varSign (b, c) = 1 := by
-    simpa [pairSign, units_ne_iff_eq_neg.1 hab] using sign_a
-  simp [glOp, raiseOp, lowerOp, sign_a, sign_b, hΦ a b c hab]
+  rw [T.fockLaplacian_apply_eq_neg_sum_pderiv hab, neg_eq_zero]
+  exact sum_eq_zero fun c _ ↦ hΦ a b c hab
 
 /-- Let `Φ ≠ 0` be termwise harmonic along rows and columns and `K`-highest for both actions, with
 the lowest `K`-type of `l` as weight for the row action and any weight `ν` for the column action.
@@ -478,10 +488,23 @@ private theorem DiscreteSeries.exists_coeff_pderiv_ne_zero_of_coeff_zero {H : Mv
   obtain ⟨i, hi⟩ : ∃ i : ι, n i ≠ 0 := Finsupp.ne_iff.1 n_ne
   obtain ⟨t, rfl⟩ : ∃ t : ι →₀ ℕ, n = t + Finsupp.single i 1 :=
     le_iff_exists_add'.1 (Finsupp.single_le_iff.2 hi.pos)
-  refine ⟨i, t, ?_, fun m h_le ↦ ?_⟩
+  refine ⟨i, t, ?_, fun m _ ↦ ?_⟩
   · simpa [coeff_pderiv, Nat.cast_add_one_ne_zero] using mem_support_iff.1 n_mem
   · by_contra h_ne
     grind [n_min m (mem_support_iff.2 h_ne), Finsupp.degree_single]
+
+/-- The operators `X u * ∂ v` preserve total degree, so if every monomial of `H` of degree at most
+`t.degree` has zero coefficient, then `(X u * pderiv v H).coeff t = 0`. -/
+private lemma DiscreteSeries.coeff_X_mul_pderiv_eq_zero {H : MvPolynomial ι ℂ} {t : ι →₀ ℕ}
+    (h_low : ∀ m : ι →₀ ℕ, m.degree ≤ t.degree → H.coeff m = 0) (u v : ι) :
+    (X u * pderiv v H).coeff t = 0 := by
+  classical
+  rw [coeff_X_mul']
+  refine ite_eq_right_iff.2 fun hu ↦ ?_
+  have h_deg : (t - Finsupp.single u 1 + Finsupp.single v 1).degree = t.degree := by
+    conv_rhs => rw [← t.sub_add_single_one_cancel (Finsupp.mem_support_iff.1 hu)]
+    simp only [map_add, Finsupp.degree_single]
+  rw [coeff_pderiv, h_low _ h_deg.le, zero_mul]
 
 /-- A nonzero polynomial `F` that vanishes at `x` depends on a variable `i` that is not an
 eigendirection at `x`: `F` is an eigenvector of no linear vector field `∑ k, X (a k) * ∂ (b k)`
@@ -498,14 +521,6 @@ theorem DiscreteSeries.exists_not_isEigenDirection {F : MvPolynomial ι ℂ} {x 
     exists_coeff_pderiv_ne_zero_of_coeff_zero H_ne (by simp [hH, ← constantCoeff_eq, hx])
   refine ⟨i, fun h_zero ↦ coeff_pderiv_ne (by simp [hH, h_zero]), ?_⟩
   rintro ⟨κ, S, a, b, j, μ, hj, rfl, only_j, eigen⟩
-  -- The operators `X u * ∂ v` keep the degree, so they do not contribute to the coefficient of `t`.
-  have coeff_X_mul_pderiv (u v : ι) : (X u * pderiv v H).coeff t = 0 := by
-    rw [coeff_X_mul']
-    refine ite_eq_right_iff.2 fun hu ↦ ?_
-    have h_deg : (t - Finsupp.single u 1 + Finsupp.single v 1).degree = t.degree := by
-      conv_rhs => rw [← t.sub_add_single_one_cancel (Finsupp.mem_support_iff.1 hu)]
-      simp only [map_add, Finsupp.degree_single]
-    rw [coeff_pderiv, coeff_low _ h_deg.le, zero_mul]
   refine mul_ne_zero ((only_j j).2 rfl) coeff_pderiv_ne ?_
   calc x (a j) * (pderiv (b j) H).coeff t
       = ∑ k ∈ S, x (a k) * (pderiv (b k) H).coeff t := by
@@ -514,21 +529,26 @@ theorem DiscreteSeries.exists_not_isEigenDirection {F : MvPolynomial ι ℂ} {x 
         rw [of_not_not (mt (only_j k).1 hk), zero_mul]
     _ = (taylor x (∑ k ∈ S, X (a k) * pderiv (b k) F)).coeff t := by
         simp only [map_sum, map_mul, taylor_X, ← pderiv_taylor, ← hH, coeff_sum]
-        simp [add_mul, coeff_X_mul_pderiv]
+        simp [add_mul, coeff_X_mul_pderiv_eq_zero coeff_low]
     _ = 0 := by simp [eigen, ← hH, coeff_low t le_rfl]
+
+namespace IsMatch
+
+variable (hm : IsMatch T l l')
+
+include hm
 
 /-- Let `l`, `l'` match and let `s` be the sign of the variable `(r, c)`. Call an integer large if
 it exceeds `card C - card R`, and let `ξ = l r - 2γ + card C`, with `γ = T.rowShift` the constant of
 the row action, be the centred parameter of row `r`. Either `-s * ξ` is large, or one of three pairs
 is matched: `(r, c)` itself, with `s * ξ` large; a pair `(r, d)` with `ε' d = ε' c` and
 `s * l' d < s * l' c`; or a pair `(a, c)` with `ε a = ε r` and `s * l r < s * l a`. -/
-theorem IsMatch.lt_or_exists_isMatchedPair (hm : IsMatch T l l') (r : R) (c : C) {s : ℤˣ}
-    (hs : T.varSign (r, c) = s) :
+theorem lt_or_exists_isMatchedPair (r : R) (c : C) {s : ℤˣ} (hs : T.varSign (r, c) = s) :
     card C - card R < -(s : ℤ) * T.centeredParam l r ∨
       (card C - card R < (s : ℤ) * T.centeredParam l r ∧ T.IsMatchedPair l l' r c) ∨
       (∃ d : C, ε' d = ε' c ∧ s * l' d < s * l' c ∧ T.IsMatchedPair l l' r d) ∨
       ∃ a : R, ε a = ε r ∧ s * l r < s * l a ∧ T.IsMatchedPair l l' a c := by
-  refine or_iff_not_imp_left.2 fun h_small ↦ ?_
+  refine or_iff_not_imp_left.2 fun _ ↦ ?_
   -- Row `r` is matched with a column `d`, and the variable `(r, d)` has the sign `s`.
   have r_not_free : ¬|T.centeredParam l r| < card R - card C := by grind [Units.val_neg]
   obtain ⟨d, hrd⟩ : ∃ d : C, T.IsMatchedPair l l' r d := (hm.left r).resolve_right r_not_free
@@ -536,7 +556,7 @@ theorem IsMatch.lt_or_exists_isMatchedPair (hm : IsMatch T l l') (r : R) (c : C)
   have block_d : ε' d = ε' c := mul_left_cancel (sign_rd.trans hs.symm)
   have r_large : |(card R - card C : ℤ)| < s * T.centeredParam l r := by
     simpa only [sign_rd] using hrd.2
-  obtain h_lt | h_eq | h_gt := lt_trichotomy (s * l' d) (s * l' c)
+  obtain h_lt | h_eq | _ := lt_trichotomy (s * l' d) (s * l' c)
   · exact .inr (.inl ⟨d, block_d, h_lt, hrd⟩)
   · obtain rfl : d = c := hm.hasGap_column.injective (mul_left_cancel₀ s.ne_zero h_eq)
     exact .inl ⟨((le_abs_self _).trans_eq (abs_sub_comm _ _)).trans_lt r_large, hrd⟩
@@ -552,9 +572,8 @@ theorem IsMatch.lt_or_exists_isMatchedPair (hm : IsMatch T l l') (r : R) (c : C)
 polarisation `∑ X_ad ∂_rd` from row `r` to row `a`, summed over the columns `d` where `(r, d)` has
 the sign of `(r, c)`, then `(r, c)` is an eigendirection of `F` at the 0-1 matrix of the
 matching. -/
-theorem IsMatch.isEigenDirection_of_polarization (hm : IsMatch T l l') {F : MvPolynomial ι ℂ}
-    {a r : R} {c : C} {μ : ℂ} (hac : T.IsMatchedPair l l' a c)
-    (h_eigen : T.polarization F a r (T.varSign (r, c)) = μ • F) :
+theorem isEigenDirection_of_polarization {F : MvPolynomial ι ℂ} {a r : R} {c : C} {μ : ℂ}
+    (hac : T.IsMatchedPair l l' a c) (h_eigen : T.polarization F a r (T.varSign (r, c)) = μ • F) :
     IsEigenDirection F (T.matchingPoint l l') (T.varEquiv (r, c)) := by
   have only_c (d : C) : T.matchingPoint l l' (T.varEquiv (a, d)) ≠ 0 ↔ d = c := by
     grind [matchingPoint_ne_zero_iff, hm.col_eq_of_isMatchedPair]
@@ -566,8 +585,8 @@ theorem IsMatch.isEigenDirection_of_polarization (hm : IsMatch T l l') {F : MvPo
 /-- Let `l`, `l'` match and let row `r` be matched with column `d`. If `F` is an eigenvector of the
 polarisation from column `c` to column `d` over the variables with the sign of `(r, c)`, then
 `(r, c)` is an eigendirection of `F` at the 0-1 matrix of the matching. -/
-theorem IsMatch.isEigenDirection_of_swap_polarization (hm : IsMatch T l l') {F : MvPolynomial ι ℂ}
-    {r : R} {c d : C} {μ : ℂ} (hrd : T.IsMatchedPair l l' r d)
+theorem isEigenDirection_of_swap_polarization {F : MvPolynomial ι ℂ} {r : R} {c d : C} {μ : ℂ}
+    (hrd : T.IsMatchedPair l l' r d)
     (h_eigen : T.swap.polarization F d c (T.swap.varSign (c, r)) = μ • F) :
     IsEigenDirection F (T.matchingPoint l l') (T.varEquiv (r, c)) := by
   have h_point : T.swap.matchingPoint l' l = T.matchingPoint l l' := by
@@ -585,8 +604,7 @@ variable [DecidableEq R] [DecidableEq C]
 /-- Let `l`, `l'` match. A pre-joint harmonic `F` (nonzero, killed by the Laplacians and the compact
 raising operators of both sides, of weight `l.lowestKType` for the rows) does not vanish at the
 point `T.matchingPoint l l'`, the 0-1 matrix of the matching. -/
-theorem IsMatch.eval_matchingPoint_ne_zero (hm : IsMatch T l l') {F : MvPolynomial ι ℂ}
-    (hF : T.IsPreJointHarmonic l l' F) :
+theorem eval_matchingPoint_ne_zero {F : MvPolynomial ι ℂ} (hF : T.IsPreJointHarmonic l l' F) :
     eval (T.matchingPoint l l') F ≠ 0 := by
   -- Otherwise `F` depends on a variable `(r, c)` that is not an eigendirection at the point. In
   -- each case of `lt_or_exists_isMatchedPair` a polarisation contradicts this.
@@ -631,8 +649,8 @@ Laplacians and the compact raising operators of both sides, of weight `l.lowestK
 are proportional.
 
 This proves the case of the multiplicity one part of Howe's (GL, GL)-duality that is used. -/
-theorem IsMatch.unique (hm : IsMatch T l l') {P Q : MvPolynomial ι ℂ}
-    (hP : T.IsPreJointHarmonic l l' P) (hQ : T.IsPreJointHarmonic l l' Q) :
+theorem unique {P Q : MvPolynomial ι ℂ} (hP : T.IsPreJointHarmonic l l' P)
+    (hQ : T.IsPreJointHarmonic l l' Q) :
     ∃ c : ℂ, P = c • Q := by
   -- Let `x` be the 0-1 matrix of the matching. The polynomial `P - (P x / Q x) • Q` vanishes at
   -- `x`. If it were not zero, it would be a pre-joint harmonic, and these do not vanish at `x`.
@@ -642,6 +660,8 @@ theorem IsMatch.unique (hm : IsMatch T l l') {P Q : MvPolynomial ι ℂ}
     rw [map_sub, smul_eval, div_mul_cancel₀ _ (hm.eval_matchingPoint_ne_zero hQ), sub_self]
   exact ⟨c, by_contra fun h_ne ↦ hm.eval_matchingPoint_ne_zero (hP.sub_smul hQ h_ne) value_zero⟩
 
+end IsMatch
+
 /-- Let `Φ` be a joint harmonic for `T`, `l`, `l'`: a nonzero polynomial, with `l` and `l'`
 matching, that is `K`-highest for the row and column actions with the weights of the two lowest
 `K`-types, and termwise harmonic for `T` and `T.swap`. Termwise harmonic means no monomial contains
@@ -649,8 +669,8 @@ two variables of one column from rows of opposite signs, or two variables of one
 opposite signs. Then every polynomial `P` that is termwise harmonic in both ways, is `K`-highest of
 weight `l.lowestKType` for the row action `T.oscRows`, and is killed by the compact raising
 operators for `l'` of the column action `T.swap.oscRows` is a scalar multiple `c • Φ`. -/
-theorem IsJointHarmonic.exists_eq_smul_of_row_weight {Φ P : MvPolynomial ι ℂ}
-    (hΦ : IsJointHarmonic T l l' Φ) (h_harmonic : T.IsTermwiseHarmonic P)
+theorem IsJointHarmonic.exists_eq_smul_of_row_weight [DecidableEq R] [DecidableEq C]
+    {Φ P : MvPolynomial ι ℂ} (hΦ : IsJointHarmonic T l l' Φ) (h_harmonic : T.IsTermwiseHarmonic P)
     (h_harmonic_swap : T.swap.IsTermwiseHarmonic P)
     (h_rows : l.IsKHighest T.oscRows l.lowestKType P)
     (h_cols : T.swap.oscRows.IsCompactPrimitive l' P) :
