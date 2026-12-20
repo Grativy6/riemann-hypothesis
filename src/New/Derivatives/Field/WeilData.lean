@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Algebra.Ring.IsFormallyReal
 public import New.Derivatives.Field.PrimeDecomposition
 public import Lib.Weil.Construction.FiniteMultiplier
 public import Lib.ClassField.Global.CMSplittingCharacters -- shake: keep (needed public by an exposed definition)
