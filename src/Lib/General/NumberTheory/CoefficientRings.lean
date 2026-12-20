@@ -18,7 +18,9 @@ finite residue field, a comparison of length with cardinality.
   a finite ℤ_ℓ-module, compact, and a discrete valuation ring with divisibility read from the norm
   (`New.CoeffRing.dvd_iff_norm_le`).
 * `New.CoeffRing.eventually_mem`: an element of norm at most 1 lies in all sufficiently large
-  coefficient rings. That the rings are directed by inclusion is an instance.
+  coefficient rings. Likewise, `New.CoeffRing.eventually_exists_isPrimitiveRoot` supplies a
+  primitive root of any nonzero order in all sufficiently large coefficient rings. The rings
+  are directed by inclusion.
 
 Two imported notions occur in the statements:
 
@@ -125,14 +127,13 @@ instance : FaithfulSMul ℤ_[ℓ] (PadicAlgCl ℓ) := .trans ℤ_[ℓ] ℚ_[ℓ]
 those of K of norm at most 1. -/
 lemma CoeffRing.exists_mem_iff (O : CoeffRing ℓ) :
     ∃ K : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ),
-      ∀ x : PadicAlgCl ℓ, x ∈ O.val ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField := by
-  obtain ⟨_, K, rfl⟩ := O
-  exact ⟨K, fun x ↦ Iff.rfl⟩
+      ∀ x : PadicAlgCl ℓ, x ∈ O.val ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField :=
+  TauCeti.PadicAlgCl.CoeffRing.exists_mem_iff (coeffRingOrderIso O)
 
 /-- The elements of a coefficient ring have norm at most 1. -/
 @[simp]
 lemma CoeffRing.norm_le_one (x : ↑O) : ‖x.val‖ ≤ 1 :=
-  (CoeffRing.exists_mem_iff O).elim fun _ hK ↦ ((hK x.val).mp x.prop).1
+  TauCeti.PadicAlgCl.CoeffRing.norm_le_one (O := coeffRingOrderIso O) x
 
 /-- A coefficient ring O, the ring of integers of a finite Galois extension of ℚ_ℓ inside ℚ̄_ℓ, is
 a finite ℤ_ℓ-module. -/
@@ -145,8 +146,8 @@ lemma CoeffRing.dvd_iff_norm_le (x y : ↑O) : x ∣ y ↔ ‖y.val‖ ≤ ‖x.
 
 /-- In a coefficient ring `O`, an element `x` is a unit if and only if
 `‖x.val‖ = 1`. -/
-lemma CoeffRing.isUnit_iff_norm_eq_one (x : ↑O) : IsUnit x ↔ ‖x.val‖ = 1 := by
-  simp [isUnit_iff_dvd_one, dvd_iff_norm_le, le_antisymm_iff]
+lemma CoeffRing.isUnit_iff_norm_eq_one (x : ↑O) : IsUnit x ↔ ‖x.val‖ = 1 :=
+  TauCeti.PadicAlgCl.CoeffRing.isUnit_iff_norm_eq_one (O := coeffRingOrderIso O)
 
 /-- A coefficient ring O is a discrete valuation ring (`New.DVR O`: a domain and a DVR): it is a
 Noetherian valuation ring, and it is not a field. -/
@@ -176,5 +177,13 @@ rings of integers of finite Galois extensions of ℚ_ℓ inside ℚ̄_ℓ, order
 lemma CoeffRing.eventually_mem {x : PadicAlgCl ℓ} (hx : ‖x‖ ≤ 1) :
     ∀ᶠ O : CoeffRing ℓ in Filter.atTop, x ∈ O.val :=
   coeffRingOrderIso.tendsto_atTop.eventually (TauCeti.PadicAlgCl.CoeffRing.eventually_mem hx)
+
+/-- For `k ≠ 0`, all coefficient rings `O` (rings of integers of finite Galois extensions of ℚ_ℓ
+inside ℚ̄_ℓ) that are sufficiently large with respect to inclusion contain a primitive `k`-th root
+of unity. -/
+lemma CoeffRing.eventually_exists_isPrimitiveRoot (k : ℕ) [NeZero k] :
+    ∀ᶠ O : CoeffRing ℓ in Filter.atTop, ∃ ζ : ↑O, IsPrimitiveRoot ζ k :=
+  coeffRingOrderIso.tendsto_atTop.eventually
+    (TauCeti.PadicAlgCl.CoeffRing.eventually_exists_isPrimitiveRoot k (NeZero.ne k))
 
 end New
