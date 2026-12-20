@@ -1,13 +1,9 @@
 module
 
 public import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
-import Mathlib.CategoryTheory.ExtremalEpi
 import Mathlib.RingTheory.Artinian.Instances
-import Mathlib.RingTheory.Etale.Weakly
 import TauCeti.RingTheory.Invariant.Free
-import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Baire.BaireMeasurable
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.Analysis.Analytic.Uniqueness
