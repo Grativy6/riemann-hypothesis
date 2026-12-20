@@ -1,9 +1,5 @@
 module
 
-import Mathlib.Algebra.Ring.IsFormallyReal
-import Mathlib.Analysis.CStarAlgebra.CStarMatrix
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 public import New.OneLift.ComparisonOperator.GluedLattices
 public import New.OneLift.FalseLifts.BottomOfTower
 import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
