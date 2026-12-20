@@ -48,7 +48,7 @@ namespace New
 open NumberField Function Finset DiscreteModule Fintype Subgroup IsLargeLevel
 
 /-- The image of a finite abelian group has no more points killed by `ℓ` than the group. -/
-lemma card_torsionBy_le_of_surjective {Y B : Type} [AddCommGroup Y] [AddCommGroup B] [Finite Y]
+lemma card_torsionBy_le_of_surjective {Y B : Type*} [AddCommGroup Y] [AddCommGroup B] [Finite Y]
     (ℓ : ℕ) {p : Y →+ B} (hp : Surjective p) :
     Nat.card (Submodule.torsionBy ℕ B ℓ) ≤ Nat.card (Submodule.torsionBy ℕ Y ℓ) := by
   have : Finite B := .of_surjective p hp
