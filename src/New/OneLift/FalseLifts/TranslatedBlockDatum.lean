@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import New.OneLift.FalseLifts.BlocksAndCosets
 public import New.UpperBound.Objects.AuxiliaryPair
 
@@ -66,10 +67,8 @@ variable [Fintype n]
 variable (E r n) in
 /-- The action `x ↦ h x` of the finite adelic points of `U(V)` on finite adelic `n × r` matrices. -/
 def leftMul : Representation (𝔸f E) (Gf E n) (n × r → 𝔸f E) where
-  toFun h :=
-    { toFun x := matrixToVec ((h : Matrix n n (𝔸f E)) * vecToMatrix x)
-      map_add' x y := congrArg matrixToVec (Matrix.mul_add _ (vecToMatrix x) (vecToMatrix y))
-      map_smul' c x := congrArg matrixToVec (Matrix.mul_smul _ c (vecToMatrix x)) }
+  toFun h := (LinearEquiv.curry (𝔸f E) (𝔸f E) n r).symm.conj
+    (mulLeftLinearMap r (𝔸f E) (h : Matrix n n (𝔸f E)))
   map_one' := LinearMap.ext fun x ↦ congrArg matrixToVec (vecToMatrix x).one_mul
   map_mul' h k := LinearMap.ext fun x ↦ congrArg matrixToVec
     (Matrix.mul_assoc (h : Matrix n n (𝔸f E)) (k : Matrix n n (𝔸f E)) (vecToMatrix x))
