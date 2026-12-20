@@ -11,6 +11,7 @@ import Lib.GLn.SchurModule.SchurNorm
 import New.Derivatives.Vacuum.Divisibility
 import New.Derivatives.Vacuum.Scale
 import New.UpperBound.Kernels.ThetaLiftGauge
+import TauCeti.Analysis.MvPolynomial.Homogeneous.Growth
 
 /-!
 # Rational equivariance, integrality and size of definite theta kernels
@@ -246,13 +247,11 @@ lemma norm_map_eval_le_of_isHomogeneous {𝕜' 𝕜 ι : Type*} [CommSemiring �
     (hB : ∀ z : ι → 𝕜', (∀ i : ι, ‖σ (z i)‖ ≤ ρ) → ‖σ (Q.eval z)‖ ≤ B) {t : ℝ} (ht : 0 < t)
     {z : ι → 𝕜'} (hz : ∀ i : ι, ‖σ (z i)‖ ≤ t * ρ) :
     ‖σ (Q.eval z)‖ ≤ B * t ^ d := by
-  -- Scale `z` by `u = σ⁻¹ (t⁻¹)`: this divides `σ z` by `t` and `σ (Q z)` by `t ^ d`.
-  let u : 𝕜' := σ.symm (t : 𝕜)⁻¹
-  have h_eval : Q.eval (fun i ↦ u * z i) = u ^ d * Q.eval z := hQ.eval_smul u z
-  have h_scaled : ‖σ (Q.eval fun i ↦ u * z i)‖ ≤ B :=
-    hB _ fun i ↦ by simpa [u, abs_of_pos ht, inv_mul_le_iff₀ ht] using hz i
-  rw [h_eval] at h_scaled
-  simpa [u, abs_of_pos ht, inv_mul_le_iff₀ (pow_pos ht d), mul_comm B] using h_scaled
+  have eval_map (w : ι → 𝕜') : σ (Q.eval w) = (Q.map (σ : 𝕜' →+* 𝕜)).eval (σ ∘ w) :=
+    map_eval (σ : 𝕜' →+* 𝕜) w Q
+  rw [eval_map]
+  refine (hQ.map (σ : 𝕜' →+* 𝕜)).norm_eval_le_mul_pow (fun w hw ↦ ?_) ht hz
+  simpa [eval_map, Function.comp_def] using hB (σ.symm ∘ w) (by simpa using hw)
 
 section ConjugateBounds
 
