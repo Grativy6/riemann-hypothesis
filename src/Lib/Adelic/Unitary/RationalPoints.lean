@@ -29,7 +29,7 @@ Notions from other files:
 * `New.Space.sum`, `New.Space.reindex`, `New.Space.move`: the block diagonal sum of two spaces, the
   relabelling of the indices, and the space `(J, x a)` for `a` in G.
 * `New.signedSpace`: the standard space with matrix diag(s), defined when E has a primitive 5040th
-  root of unity (`New.HasPrimitiveRoot5040`).
+  root of unity (`HasEnoughRootsOfUnity E 5040`).
 
 ## Relation to the literature
 
@@ -62,10 +62,9 @@ lemma U.mem_range_sum_left {R : Type*} [CommRing R] [StarRing R] {J : Matrix n n
   · rintro ⟨a, rfl⟩
     simp [sum, ← fromCols_fromRows_eq_fromBlocks]
   -- For `g = (A 0; C 1)`, an off-diagonal block of `gᴴ J'' g = J''` says `J' C = 0`, so `C = 0`.
-  obtain ⟨A, B, C, D, hg⟩ : ∃ A B C D, g.val.val = fromBlocks A B C D :=
-    ⟨_, _, _, _, (fromBlocks_toBlocks _).symm⟩
-  obtain ⟨rfl, rfl⟩ : B = 0 ∧ D = 1 := by
-    simpa [hg, ← fromCols_fromRows_eq_fromBlocks, fromRows_ext_iff] using h_cols
+  obtain ⟨A, C, hg⟩ : ∃ A C, g.val.val = fromBlocks A 0 C 1 := by
+    rw [← g.val.val.fromCols_toCols, h_cols, ← g.val.val.toCols₁.fromRows_toRows]
+    exact ⟨_, _, fromCols_fromRows_eq_fromBlocks ..⟩
   obtain ⟨hA, -, hC⟩ : Aᴴ * J * A + Cᴴ * J' * C = J ∧ Cᴴ * J' = 0 ∧ J' * C = 0 := by
     simpa [hg, fromBlocks_conjTranspose, fromBlocks_multiply, star_eq_conjTranspose] using
       mem_unitaryGroupOf_iff.1 g.property
@@ -146,20 +145,9 @@ embedding `toAdele` of `E` in its adeles. -/
 @[local simp]
 lemma mem_Gamma_iff_range {g : G E s} :
     g ∈ V.Γ ↔ ∀ i j : n, (V.x * g.adeleMatrix * V.x⁻¹) i j ∈ toAdele.range := by
-  refine ⟨?_, fun h_rat ↦ ?_⟩
-  · rintro ⟨γ, rfl⟩ i j
-    have h_conj : V.x * (V.ratEmbed γ).adeleMatrix * V.x⁻¹ = γ.val.val.map toAdele := by
-      simp [adeleMatrix_ratEmbed, mul_assoc]
-    exact ⟨γ.val.val i j, by rw [h_conj, map_apply]⟩
-  -- The entries give a rational matrix, which is unitary for `V.J` because `toAdele` is
-  -- injective (`U.mem_range_map`).
-  choose M hM using show ∀ i j : n, ∃ a : E,
-    toAdele a = (V.x * g.adeleMatrix * V.x⁻¹) i j from h_rat
-  have h_coords : (V.toRatCoords g).val.val = V.x * g.adeleMatrix * V.x⁻¹ := rfl
-  have hM_map : (of M).map toAdele = (V.toRatCoords g).val.val := by
-    rwa [h_coords, ← Matrix.ext_iff]
-  obtain ⟨γ, -, hγ⟩ :=
-    U.mem_range_map (by simp) (toAdele (E := E)).injective V.isUnit_J rfl hM_map
+  refine ⟨fun hg ↦ mem_ratMatrices.1 (ratCoordMatrix_mem_ratMatrices hg), fun h_rat ↦ ?_⟩
+  obtain ⟨γ, hγ⟩ := U.exists_map_eq_of_entries (by simp) (toAdele (E := E)).injective
+    V.isUnit_J rfl (V.toRatCoords g) h_rat
   exact ⟨γ, V.toRatCoords.symm_apply_eq.2 hγ⟩
 
 /-- Witt's theorem. Let `J` be the matrix of `V`, and let `X` and `Y` be left invertible `n × m`
@@ -183,7 +171,7 @@ lemma stdForm_vecAtPoint (y z : n → E) :
       toAdele (star y ⬝ᵥ V.J *ᵥ z) := by
   have h_star : star (toAdele ∘ y) = toAdele ∘ star y := funext fun i ↦ by simp
   calc _ = star (toAdele ∘ y) ⬝ᵥ V.J.map toAdele *ᵥ (toAdele ∘ z) := by
-        simp [star_mulVec_dotProduct, vecAtPoint, map_J, mul_assoc]
+        simp [Matrix.star_mulVec_dotProduct, vecAtPoint, map_J, mul_assoc]
     _ = _ := by rw [h_star]; simp [RingHom.map_dotProduct, RingHom.map_mulVec, Function.comp_def]
 
 /-- A rational vector is determined by its coordinates at the point of the space. -/
@@ -219,7 +207,7 @@ lemma sum_mem_Gamma {g : G E s × G E t} : G.sum g ∈ (V.sum W).Γ ↔ g.1 ∈ 
 carries the signs `s` to `t`. If the space `V` has the same point as the standard space
 `New.signedSpace E s` of matrix `diag(s)`, then relabelling `V` along `e` gives the standard space
 `New.signedSpace E t`. -/
-lemma signedSpace_eq_reindex [HasPrimitiveRoot5040 E] {e : n ≃ m} {h : s ∘ e.symm = t}
+lemma signedSpace_eq_reindex [HasEnoughRootsOfUnity E 5040] {e : n ≃ m} {h : s ∘ e.symm = t}
     (hV : V.x = (signedSpace E s).x) : signedSpace E t = V.reindex e h := by
   -- A space is determined by its point (`ext`), and the two points have the same entries.
   subst h

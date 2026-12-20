@@ -1,11 +1,10 @@
 module
 
+import TauCeti.GroupTheory.Index.Pi
 public import Lib.SiegelWeil.RallisInner.SharpData
 public import New.Spanning.Multiplicities.HeckeEigensystems
 public import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
-public import New.Determinant.Norms.VectorKernel
 import Lib.GLn.SchurModule.SchurNorm
-import Lib.General.Groups.IndexOfProduct
 import New.OneLift.HeckeValues.CharacterLift
 
 /-!
@@ -29,13 +28,13 @@ definite space V_j.
   pair `New.Data.descentPair` when 1 ≤ j ≤ m and 0 otherwise.
 * `New.DescentPair.inner_thetaLift`: `New.DescentPair.normalizedDescent` is adjoint to
   `New.DescentPair.thetaLift`, for the Petersson product on `W` and the class sum product on `V`.
-* `New.Data.coe_adjoint_singleLift`, `New.Data.normalizedDescent_eq_zero_of_inner_eq_zero`: the adjoint of
-  Θ_{j,ξ} is the descent θ, so θ kills exactly the forms orthogonal to the lifts.
+* `New.Data.coe_adjoint_singleLift`, `New.Data.normalizedDescent_eq_zero_of_inner_eq_zero`: the
+  adjoint of Θ_{j,ξ} is the descent θ, so θ kills exactly the forms orthogonal to the lifts.
 * `New.Data.singleLift_injective`, `New.Data.exists_hasSum_rallisTerm_inner_singleLift`: Θ_{j,ξ} is
   injective, and its Gram form is a constant `A` times the factor `New.DescentPair.gramFactor` of
   the pair times the sum of the terms `New.Data.rallisTerm`.
-* `New.Data.exists_hasSum_inner_singleLift`: the same Gram form as a constant `c` times
-  `New.DescentPair.twistFactor` times the sum of the terms `cosetTerm`.
+* `New.Data.exists_adjoint_singleLift_comp_eq`: the operator `Θ_{j,ξ}^* Θ_{j,ξ}` equals a
+  non-zero constant `c` times `New.DescentPair.twistFactor` times `New.Data.rallisOperator`.
 
 Notions from other files:
 * `New.Data.descentPair`: the pair of W_j, of rank r, and the definite space V_j, of rank r + t,
@@ -65,9 +64,8 @@ namespace New
 /-!
 ## The theta lift of a descent pair as an equivariant map of forms
 
-* `New.DescentPair.normalizedDescent_mul_eq_normalizedDescent_formAction`: the descent θ turns the
-  action `New.DescentPair.formAction` into right translation by the stabiliser of the standard
-  lattice.
+* `New.DescentPair.thetaLift_formRep`: the lift Θ_W turns right translation by the stabiliser of
+  the standard lattice into `New.DescentPair.formAction`.
 * `New.DescentPair.thetaLift`, `New.Data.singleLift`: the lifts, with their equivariance.
 -/
 
@@ -75,35 +73,9 @@ section ThetaLift
 
 open Set MulChar Space stdLevel DescentPair
 
-variable {E r n : Type} [Field E] [CMType E] [WeilData E] [Fintype r] [DecidableEq r] [Fintype n]
+variable {E r n : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintype n]
   [DecidableEq n] (O : DescentPair E r n)
 
-/-- The pair `(k, k')` scales the datum. Let `k` lie in the stabiliser of the standard lattice in
-the finite adelic group of `W`, let `s` be its reduction at the chosen places of the pair, and let
-`k'` be the lift to the finite adelic group of `V` of the family `diag(s_w, 1)`. The representation
-`O.pairThetaKernel.ω` is the Weil representation of `U(W) × U(V)` on the Schwartz space of
-`Hom(W, V)`, and `O.fockDatum ξ` is the vector of that space made of the Fock polynomial of `ξ` at
-the real places and the block datum at the finite places. Here `ξ` is any vector of the
-representation of weight `O.columnCount`, in coordinates indexed by `WeylIndex n O.columnCount`.
-Then `(k, k')` multiplies `O.fockDatum ξ` by `χ(s)⁻¹`, where `χ(s) = ∏_w ψ_w(det s_w)` and
-`ψ = O.tamePart` is the tame part of the character of the pair. -/
-lemma DescentPair.omega_fockDatum_eq_inv_prod_smul (k : stdLevel E r) {s : O.ChosenGL r}
-    (hk : reduceFamily O.chosenPlace k = s) (ξ : WeylIndex n O.columnCount → ℂ) :
-    O.pairThetaKernel.ω
-        ((1, k.val), 1, (liftResidue (firstBlockHom O.toLevelPlaces O.incl s) : stdLevel E n).val)
-        (O.fockDatum ξ) =
-      (∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (s i).val.det)⁻¹ • O.fockDatum ξ := by
-  let k' : stdLevel E n := liftResidue (firstBlockHom O.toLevelPlaces O.incl s)
-  have h_fin : pairWeil O.W (stdSpace E n) O.charW O.charV ((1, k.val), 1, k'.val) O.blockDatum.val
-    =
-      (∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (s i).val.det)⁻¹ • O.blockDatum.val := by
-    simpa only [hk, map_one, mul_one] using
-      O.omega_blockDatum_eq_smul k k' 1 (by simp [k', hk, reduceFamily_liftResidue])
-  -- Finite points act only on the finite part `O.blockDatum` of the datum.
-  change pairWeil O.W (stdSpace E n) O.charW O.charV ((1, k.val), 1, k'.val) (O.fockDatum ξ) = _
-  rw [pairWeil_integrated_fin, h_fin, map_smul]
-
-omit [WeilData E] in
 /-- An element `s` of the finite group of the chosen places acts on a form on `V` as
 `∏_w ψ_w(det s_w)` times translation by the lift of the family `diag(s_w, 1)`, whose block `s_w`
 sits on the rows `O.incl`, the embedding of the indices of `W` into those of `V`. Translation is the
@@ -116,32 +88,7 @@ lemma DescentPair.coe_formAction (s : O.ChosenGL r) (Ξ : O.FormV) :
         (liftResidue (firstBlockHom O.toLevelPlaces O.incl s) : stdLevel E n).val Ξ.val :=
   rfl
 
-/-- Equivariance of the descent θ = `O.normalizedDescent`, which maps forms on V to functions on the
-adelic group of W. Let k lie in the stabiliser of the standard lattice in the finite adelic group of
-W, and let s be its reduction at the chosen places of the pair. Then (θΞ)(gk) = θ(ρ(s)Ξ)(g) for
-ρ = `O.formAction`, every form Ξ on V and every adelic point g. -/
-lemma DescentPair.normalizedDescent_mul_eq_normalizedDescent_formAction (k : stdLevel E r)
-    {s : O.ChosenGL r} (hk : reduceFamily O.chosenPlace k = s) (Ξ : O.FormV) (g : G E O.signs) :
-    O.normalizedDescent Ξ (g * (1, k.val)) = O.normalizedDescent (O.formAction s Ξ) g := by
-  -- Both sides are multiples of conjugates of transposed lifts. Move `k` into the datum together
-  -- with a lift `k'` of `diag(s, 1)`: the pair `(k, k')` scales the datum by `c⁻¹`, while
-  -- `O.formAction s` is `c` times translation by `k'`, where `c = ∏ ψ_w(det s_w)`.
-  let k' : stdLevel E n := liftResidue (firstBlockHom O.toLevelPlaces O.incl s)
-  let c : ℂ := ∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (s i).val.det
-  have h_datum : O.pairThetaKernel.swap.ω ((1, k'.val), 1, k.val)
-      (O.fockDatum (highestVector O.columnCount O.paramV)) =
-        c⁻¹ • O.fockDatum (highestVector O.columnCount O.paramV) :=
-    O.omega_fockDatum_eq_inv_prod_smul k hk _
-  have h_form : (O.formAction s Ξ).val = c • algFormRep O.columnCount O.detExp k'.val Ξ.val :=
-    O.coe_formAction s Ξ
-  have h_conj : starRingEnd ℂ c = c⁻¹ := by
-    simp [c, ← Finset.prod_inv_distrib, ← inv_apply_eq_inv', ← star_apply']
-  simp only [normalizedDescent_eq_smul_star_lift_swap, Pi.smul_apply, Pi.star_apply]
-  -- The transposed lift is equivariant under the pair `(k', k)`.
-  rw [h_form, O.pairThetaKernel.swap.lift_equivariant
-    (isAutomorphic_algFormCoeff Ξ.val).conj _ (1, k'.val), h_datum]
-  -- The scalar `c⁻¹` from the datum matches the conjugate of `c` from the conjugated form.
-  simp [lift, ← algFormCoeff_algFormRep, h_conj, mul_assoc, mul_left_comm c⁻¹]
+variable [WeilData E]
 
 /-- If the parameter `l` on `W` fits the pair, the datum of the highest vector is an arrow from `W`
 to `V`: the theta lift by it takes forms of parameter `l` to forms of parameter `O.paramV`. -/
@@ -150,14 +97,6 @@ lemma DescentPair.FitsParams.isArrow_fockDatum [Nonempty r] {O : DescentPair E r
     IsArrow O.pairThetaKernel (typeKernel l O.signs) (typeKernel O.paramV 1)
       (O.fockDatum (highestVector O.columnCount O.paramV)) :=
   (hfit.isEdge.isArrow O.charW O.charV O.blockDatum.property).left
-
-/-- If the parameter `l` on `W` fits the pair, the datum of the highest vector is an arrow from `V`
-to `W` between the conjugate types, for the transposed theta kernel. -/
-lemma DescentPair.FitsParams.isArrow_swap_fockDatum [Nonempty r] {O : DescentPair E r n}
-    {l : NumberField.InfinitePlace E → r → ℤ} (hfit : O.FitsParams l) :
-    IsArrow O.pairThetaKernel.swap (star (typeKernel O.paramV 1)) (star (typeKernel l O.signs))
-      (O.fockDatum (highestVector O.columnCount O.paramV)) :=
-  (hfit.isEdge.isArrow O.charW O.charV O.blockDatum.property).right
 
 /-- The lift `Θ_W` from forms on `W`, of any level and of a parameter `l` that fits the pair, to
 algebraic forms on `V`: the theta lift by the datum `O.fockDatum` of the highest vector, read as an
@@ -186,15 +125,6 @@ lemma DescentPair.ofAlgForm_thetaLift [Nonempty r] {l : NumberField.InfinitePlac
         (O.fockDatum (highestVector O.columnCount O.paramV)) y :=
   ofAlgForm_toAlgForm O.isHCParam_paramV _
 
-/-- The algebraic form underlying `Θ_W y` is the image under `New.Space.toAlgForm` of the theta
-lift of `y` by the datum of the highest vector. -/
-lemma DescentPair.coe_thetaLift [Nonempty r] {l : NumberField.InfinitePlace E → r → ℤ}
-    (hfit : O.FitsParams l) (y : O.W.Form (typeKernel l O.signs)) :
-    (O.thetaLift hfit y).val = (stdSpace E n).toAlgForm O.isHCParam_paramV
-      (formLift O.pairThetaKernel (typeKernel l O.signs) (typeKernel O.paramV 1)
-        (O.fockDatum (highestVector O.columnCount O.paramV)) y) :=
-  rfl
-
 /-- Let `y` be a form on `W` of a parameter `l` that fits the pair (`O.FitsParams l`). Let `k` lie
 in the stabiliser of the standard lattice in the finite adelic group of `W`, with reduction `s` at
 the chosen places. Then the lift `Θ_W` of the translate of `y` by `k` is `O.formAction s` applied to
@@ -210,12 +140,22 @@ lemma DescentPair.thetaLift_formRep [Nonempty r] {l : NumberField.InfinitePlace 
   let c : ℂ := ∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (s i).val.det
   have hc : c ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ ↦
     apply_ne_zero_iff.2 (s i).det_ne_zero.isUnit
+  have h_fin : pairWeil O.W (stdSpace E n) O.charW O.charV ((1, k.val), 1, k'.val)
+      O.blockDatum.val = c⁻¹ • O.blockDatum.val := by
+    simpa only [hk, map_one, mul_one] using
+      O.omega_blockDatum_eq_smul k k' 1 (by simp [k', hk, reduceFamily_liftResidue])
   have h_datum : O.pairThetaKernel.ω ((1, k.val), 1, k'.val)
       (O.fockDatum (highestVector O.columnCount O.paramV)) = c⁻¹ • O.fockDatum
-        (highestVector O.columnCount O.paramV) :=
-    O.omega_fockDatum_eq_inv_prod_smul k hk _
+        (highestVector O.columnCount O.paramV) := by
+    change pairWeil O.W (stdSpace E n) O.charW O.charV ((1, k.val), 1, k'.val) _ = _
+    rw [pairWeil_integrated_fin, h_fin, map_smul]
+  have h_coe (z : O.W.Form (typeKernel l O.signs)) :
+      (O.thetaLift hfit z).val = (stdSpace E n).toAlgForm O.isHCParam_paramV
+        (formLift O.pairThetaKernel (typeKernel l O.signs) (typeKernel O.paramV 1)
+          (O.fockDatum (highestVector O.columnCount O.paramV)) z) :=
+    rfl
   apply Subtype.ext
-  rw [coe_formAction, coe_thetaLift, coe_thetaLift, ← toAlgForm_formRep,
+  rw [coe_formAction, h_coe, h_coe, ← toAlgForm_formRep,
     hfit.isArrow_fockDatum.formRep_formLift_of_eq_smul h_datum, map_smul, smul_inv_smul₀ hc]
 
 /-- Let `w` be a split place such that neither `w` nor `w̄` is a chosen place or a place of the
@@ -312,11 +252,14 @@ lemma DescentPair.inner_thetaLift [WeilData E]
     ⟨ofAlgForm O.paramV 1 Ξ.val, isForm_ofAlgForm O.isHCParam_paramV Ξ.val⟩
   let c : ℂ := stdLevelIndex O.levelGroup * card (WeylIndex n O.columnCount)
   have h_star : typeKernel l O.signs = star (star (typeKernel l O.signs)) := (star_star _).symm
+  have h_swap : IsArrow O.pairThetaKernel.swap (star (typeKernel O.paramV 1))
+      (star (typeKernel l O.signs)) Φ :=
+    (hfit.isEdge.isArrow O.charW O.charV O.blockDatum.property).right
   let adjointLift : O.W.Form (typeKernel l O.signs) := conjForm h_star
     (formLift O.pairThetaKernel.swap (star (typeKernel O.paramV 1)) (star (typeKernel l O.signs)) Φ
       (conjForm rfl x))
   have h_adjointLift : adjointLift.val = star (lift O.pairThetaKernel.swap Φ (star x.val)) :=
-    congrArg star (hfit.isArrow_swap_fockDatum.coe_formLift _)
+    congrArg star (h_swap.coe_formLift _)
   have h_descent : c • adjointLift.val = O.normalizedDescent Ξ := by
     rw [h_adjointLift, O.normalizedDescent_eq_smul_star_lift_swap, mul_comm]
   calc inner ℂ (O.thetaLift hfit y) Ξ
@@ -326,7 +269,7 @@ lemma DescentPair.inner_thetaLift [WeilData E]
           (formLift O.pairThetaKernel (typeKernel l O.signs) (typeKernel O.paramV 1) Φ y) x := by
         rw [ofAlgForm_thetaLift, inner_eq_petersson]
     _ = c * inner ℂ y adjointLift := by
-        rw [hfit.isArrow_fockDatum.inner_formLift_adjoint hfit.isArrow_swap_fockDatum rfl h_star]
+        rw [hfit.isArrow_fockDatum.inner_formLift_adjoint h_swap rfl h_star]
     _ = O.W.petersson y (O.normalizedDescent Ξ) := by
         rw [← inner_smul_right, inner_eq_petersson, ← h_descent]
         rfl
@@ -346,90 +289,22 @@ lemma DescentPair.isForm_normalizedDescent [WeilData E]
   simpa [normalizedDescent_eq_smul_star_lift_swap] using
     h_descent.smul_add_smul O.W _ h_descent _ 0
 
-/-- For a form `y` on `W` whose parameter fits the pair, the function `g ↦ y(g) θ_W(g, ·)` with
-values in the forms on `V` is integrable on `[U(W)]`. Here `θ_W(g, ·) = O.vectorKernelForm g`. -/
-lemma DescentPair.integrable_smul_vectorKernelForm [WeilData E] [Nonempty r]
-    {l : NumberField.InfinitePlace E → r → ℤ} (hfit : O.FitsParams l)
-    (y : O.W.Form (typeKernel l O.signs)) :
-    MeasureTheory.Integrable (fun g : G E O.signs ↦ y g • O.vectorKernelForm g)
-      O.W.quotMeasure := by
-  -- A coordinate in an orthonormal basis is `y` times the conjugate of a form, and forms are
-  -- square integrable.
-  let b := stdOrthonormalBasis ℂ O.FormV
-  have h_coord (i : Fin _) : MeasureTheory.Integrable
-      (fun g : G E O.signs ↦ (y g * starRingEnd ℂ (O.normalizedDescent (b i) g)) • b i)
-        O.W.quotMeasure :=
-    (y.property.memLp.integrable_mul (O.isForm_normalizedDescent hfit (b i)).memLp.star).smul_const
-      (b i)
-  refine (MeasureTheory.integrable_finsetSum univ fun i _ ↦ h_coord i).congr
-    (.of_forall fun g ↦ ?_)
-  simp only [normalizedDescent_eq_inner_vectorKernelForm, inner_conj_symm, ← inner_smul_right,
-    b.sum_repr']
-
-/-- For the descent pair `O` and a point `g` of `U(W)(𝔸)`, `O.vectorKernelForm g` = `θ_W(g, ·)` is
-an algebraic form on the definite space `V = stdSpace E n`, and `ofAlgForm O.paramV 1` turns it
-into a function on `U(V)(𝔸)` (all signs `1`). This function is the theta kernel
-`h ↦ θ(ω(g, h) φ_W)` of the pair, with the characters `O.charW` of `W` and `O.charV` of `V`, where
-`φ_W` is the datum `O.fockDatum` of the highest weight vector of weight `O.columnCount`. -/
-lemma DescentPair.ofAlgForm_vectorKernelForm [WeilData E] (g : G E O.signs) (h : G E (1 : n → ℤˣ)) :
-    ofAlgForm O.paramV 1 (O.vectorKernelForm g).val h =
-      pairTheta O.W (stdSpace E n) O.charW O.charV
-        (O.fockDatum (highestVector O.columnCount O.paramV)) (g, h) := by
-  -- The real part `x` of `h` moves the highest vector `ζ`, which is real, on both sides.
-  obtain ⟨x, k⟩ := h
-  let ζ : WeylIndex n O.columnCount → ℂ := highestVector O.columnCount O.paramV
-  have h_move : pairWeil O.W (stdSpace E n) O.charW O.charV (1, x, 1) (O.fockDatum ζ) =
-      O.fockDatum (star (conjWeylRep O.columnCount O.detExp x ζ)) := by
-    simpa only [ζ, star_highestVector, map_one, one_smul, OneMemClass.coe_one] using
-      O.omega_fockDatum_star x 1 ζ
-  calc ofAlgForm O.paramV 1 (O.vectorKernelForm g).val (x, k)
-      = gramForm ζ (conjWeylRep O.columnCount O.detExp x⁻¹ (O.vectorKernel g k)) := rfl
-    _ = gramForm (conjWeylRep O.columnCount O.detExp x ζ) (O.vectorKernel g k) := by
-        rw [← gramForm_conjWeylRep x, Representation.self_inv_apply]
-    _ = pairTheta O.W (stdSpace E n) O.charW O.charV (O.fockDatum ζ) ((g, 1, k) * (1, x, 1)) := by
-        rw [gramForm_vectorKernel, pairTheta_mul, h_move]
-    _ = _ := by simp [ζ]
-
-/-- Let the parameter `l` on `W` fit the descent pair `O`, and let `y` be a form on `W` of the type
-`typeKernel l O.signs` of parameter `l` at the real places. Then the theta lift
-`Θ_W y = O.thetaLift hfit y` is `∫ y(g) θ_W(g, ·) dg` over `[U(W)]`. Here
-`θ_W(g, ·) = O.vectorKernelForm g`, the measure is that of the Petersson product, and the integral
-has values in the forms on `V`. -/
-lemma DescentPair.thetaLift_eq_integral [WeilData E]
-    [Nonempty r] {l : NumberField.InfinitePlace E → r → ℤ}
-    (hfit : O.FitsParams l) (y : O.W.Form (typeKernel l O.signs)) :
-    O.thetaLift hfit y = ∫ g : G E O.signs, y g • O.vectorKernelForm g ∂O.W.quotMeasure := by
-  -- Both sides have the same image under the injective map `ofAlgForm`.
-  refine Subtype.ext (((stdSpace E n).toAlgForm O.isHCParam_paramV).symm.injective
-    (Subtype.ext (funext fun h ↦ ?_)))
-  let ev : O.FormV →L[ℂ] ℂ := LinearMap.toContinuousLinearMap
-    (LinearMap.proj h ∘ₗ ofAlgForm O.paramV 1 ∘ₗ Submodule.subtype _)
-  have h_kernel (g : G E O.signs) : ev (O.vectorKernelForm g) =
-      pairTheta O.W (stdSpace E n) O.charW O.charV
-        (O.fockDatum (highestVector O.columnCount O.paramV)) (g, h) :=
-    O.ofAlgForm_vectorKernelForm g h
-  change ofAlgForm O.paramV 1 (O.thetaLift hfit y).val h = ev _
-  -- Evaluation of the image at `h` is continuous and linear, so it commutes with the integral.
-  rw [ofAlgForm_thetaLift, hfit.isArrow_fockDatum.coe_formLift,
-    ← ev.integral_comp_comm (O.integrable_smul_vectorKernelForm hfit y)]
-  simp only [map_smul, h_kernel, smul_eq_mul, lift, pairTheta, mul_comm (y.val _)]
-
 /-! ### The block datum and the constant in the Gram form -/
 
+omit [DecidableEq n] in
 /-- Over a finite commutative ring `R`, the number of `n × r` matrices whose square block on the
 rows `ι` is invertible is `card (GL r R) · (card R) ^ ((card n − card r) · card r)`: the block is an
 element of `GL r R`, and the other rows are free. -/
 lemma card_isUnit_submatrix {R : Type} [CommRing R] (ι : r ↪ n) :
     Nat.card {x : Matrix n r R // IsUnit (x.submatrix ι id)} =
       Nat.card (GL r R) * Nat.card R ^ ((card n - card r) * card r) := by
+  classical
   let rows : r ⊕ {a : n // a ∉ Set.range ι} ≃ n :=
     (ι.toEquivRange.sumCongr (.refl _)).trans (Equiv.sumCompl fun a : n ↦ a ∈ Set.range ι)
   let blocks : Matrix n r R ≃ Matrix r r R × ({a : n // a ∉ Set.range ι} → r → R) :=
     (rows.symm.arrowCongr (.refl (r → R))).trans (Equiv.sumArrowEquivProdArrow r _ (r → R))
   have card_rows : Nat.card {a : n // a ∉ Set.range ι} = card n - card r := by
-    have h_sum := Nat.card_congr rows
-    rw [Nat.card_sum, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card (α := n)] at h_sum
-    lia
+    rw [Nat.card_eq_fintype_card, card_subtype_compl, Set.card_range_of_injective ι.injective]
   calc Nat.card {x : Matrix n r R // IsUnit (x.submatrix ι id)}
       = Nat.card ({x' : Matrix r r R // IsUnit x'} × ({a : n // a ∉ Set.range ι} → r → R)) :=
         Nat.card_congr ((blocks.subtypeEquiv fun _ ↦ Iff.rfl).trans
@@ -452,7 +327,6 @@ def DescentPair.blockFn (x : Matrix n r (O.levelModulus 1).ResidueRing) : ℂ :=
 given by the function `O.blockFn` modulo `π_M Q = O.levelModulus 1` and the vacuum elsewhere. -/
 lemma DescentPair.blockDatum_eq_vacuumDatum [WeilData E] :
     O.blockDatum = vacuumDatum O.W (stdSpace E n) (O.levelModulus 1) O.blockFn := by
-  -- The two moduli have the same places, and both functions factor through the reductions there.
   refine Subtype.ext ?_
   unfold blockDatum vacuumDatum blockFn
   simp only [liftFn_eq_residueDatum places_levelModulus O.residueBlockDatum, places_levelModulus]
@@ -494,23 +368,19 @@ lemma DescentPair.blockFn_normSq : star O.blockFn ⬝ᵥ O.blockFn =
   classical
   let e : Matrix n r (O.levelModulus 1).ResidueRing ≃ ∀ i, Matrix n r (ResField (O.placeAt i)) :=
     Equiv.ofBijective _ O.bijective_map_levelResidueAt
-  -- The squared modulus of `O.blockFn` is a product of local indicators.
   let ind : ∀ i : O.ChosenIndex ⊕ O.TwistIndex, Matrix n r (ResField (O.placeAt i)) → ℂ
     | .inl _ => fun X ↦ if X = inclMatrix _ O.incl then 1 else 0
     | .inr _ => fun X ↦ if IsUnit (X.submatrix O.incl id) then 1 else 0
   have h_sq (x : Matrix n r (O.levelModulus 1).ResidueRing) :
       star (O.blockFn x) * O.blockFn x = ∏ i, ind i (e x i) := by
     rw [blockFn, residueBlockDatum, prod_sum_type]
-    split_ifs with h_chosen
-    · have h_one : ∏ i, ind (.inl i) (e x (.inl i)) = 1 :=
-        Finset.prod_eq_one fun i _ ↦ ite_eq_left (h_chosen i)
-      rw [h_one, one_mul, star_prod, ← prod_mul_distrib]
+    rw [show (∏ i : O.ChosenIndex, ind (.inl i) (e x (.inl i))) =
+      (if ∀ i : O.ChosenIndex, x.map (levelResidueAt (.inl i)) = inclMatrix _ O.incl
+       then 1 else 0) from Fintype.prod_boole]
+    split_ifs
+    · rw [one_mul, star_prod, ← prod_mul_distrib]
       exact Finset.prod_congr rfl fun i _ ↦ star_mulChar_det_mul_self _ _
-    · obtain ⟨i, hi⟩ : ∃ i : O.ChosenIndex, e x (.inl i) ≠ inclMatrix _ O.incl :=
-        not_forall.1 h_chosen
-      have h_zero : ∏ i, ind (.inl i) (e x (.inl i)) = 0 :=
-        prod_eq_zero (mem_univ i) (ite_eq_right hi)
-      rw [mul_zero, h_zero, zero_mul]
+    · rw [mul_zero, zero_mul]
   have h_chosen (i : O.ChosenIndex) : ∑ X, ind (.inl i) X = 1 := Fintype.sum_ite_eq' _ fun _ ↦ 1
   have h_twist (i : O.TwistIndex) : ∑ X, ind (.inr i) X =
       Nat.card (GL r (ResField (O.twistPlace i))) * (O.twistPlace i).q ^ (O.rankDiff * card r) := by
@@ -540,7 +410,6 @@ lemma DescentPair.exists_reductionGL_eq_submatrix_of_blockFn_ne_zero
     {x : Matrix n r (O.levelModulus 1).ResidueRing} (hx : O.blockFn x ≠ 0) :
     ∃ k : stdLevel E r, k.val ∈ levelOf O.chosenPlace ⊥ ∧
       ((O.levelModulus 1).reductionGL k).val = x.submatrix O.incl id := by
-  -- The block is `1` at the chosen places and invertible at the places of `Q`; lift this family.
   classical
   let block (i : O.ChosenIndex ⊕ O.TwistIndex) : Matrix r r (ResField (O.placeAt i)) :=
     (x.map (levelResidueAt i)).submatrix O.incl id
@@ -554,9 +423,9 @@ lemma DescentPair.exists_reductionGL_eq_submatrix_of_blockFn_ne_zero
     | .inl i => by simp only [h_chosen, isUnit_one]
     | .inr i =>
       (isUnit_iff_isUnit_det _).2 (MulChar.apply_ne_zero_iff.1 (hx_twist i (mem_univ i)))
-  obtain ⟨k, hk⟩ : ∃ k : stdLevel E r, stdLevel.reduceFamily O.placeAt k = fun i ↦
-    (h_unit i).unit :=
-    (exists_reduceFamily_eq _).imp fun _ ↦ And.right
+  let s i := (h_unit i).unit
+  let k : stdLevel E r := liftResidue s
+  have hk : stdLevel.reduceFamily O.placeAt k = s := reduceFamily_liftResidue s
   have h_reduce (i : O.ChosenIndex ⊕ O.TwistIndex) :
       (stdLevel.reduceAt (O.placeAt i) k).val = block i := congrArg Units.val (congrFun hk i)
   have h_one : stdLevel.reduceFamily O.chosenPlace k = 1 :=
@@ -583,12 +452,10 @@ lemma DescentPair.isSharpFn_blockFn [WeilData E] :
       simp [O.blockFn_normSq, prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot]
     simp [h] at h_normSq
   fixes k hk := by
-    -- This is the transformation law of the datum for the pair `(k, 1)`.
     obtain ⟨hk_int, hk_one⟩ : ∃ hk_int : k ∈ stdLevel E r,
         stdLevel.reduceFamily O.chosenPlace ⟨k, hk_int⟩ = 1 := mem_levelOf.1 hk
-    have h_law : O.pairThetaKernel.ω ((1, k), 1, 1) O.blockDatum.val = O.blockDatum.val := by
-      simpa [hk_one] using O.omega_blockDatum_eq_smul ⟨k, hk_int⟩ 1 1 (by simp [hk_one])
-    simpa [← blockDatum_eq_vacuumDatum, pairWeil_apply, Prod.mk_one_one] using h_law
+    simpa [← blockDatum_eq_vacuumDatum, pairWeil_apply, Prod.mk_one_one] using
+      O.omega_blockDatum_of_reduceFamily_eq_one ⟨k, hk_int⟩ hk_one
   exists_mul_eq := ⟨(inclMatrix (O.levelModulus 1).ResidueRing O.incl)ᵀ, fun x hx ↦ by
     simpa only [inclMatrix_transpose_mul] using
       O.exists_reductionGL_eq_submatrix_of_blockFn_ne_zero hx⟩
@@ -659,8 +526,8 @@ lemma DescentPair.stdLevelIndex_levelGroup_mul_card :
       ∏ i : O.ChosenIndex ⊕ O.TwistIndex, (MulAction.stabilizer (GL n (ResField (O.placeAt i)))
         (inclMatrix (ResField (O.placeAt i)) O.incl).col).index := by
   -- The component of the level is this group at a place of `M` and a parabolic at a place of `Q`.
-  rw [stdLevelIndex, relIndex_levelOf, descentResidueLevel, Seesaw.index_pi_univ, Nat.card_pi,
-    prod_sum_type,
+  rw [stdLevelIndex, relIndex_levelOf, descentResidueLevel, TauCeti.subgroup_index_pi_univ,
+    Nat.card_pi, prod_sum_type,
     prod_sum_type, mul_assoc, ← prod_mul_distrib]
   exact congrArg _ (Finset.prod_congr rfl fun w _ ↦ index_rangeParabolic_mul_card_GL O.incl)
 
@@ -724,6 +591,11 @@ variable {P : Parameters} (D : Data P)
 section FixedTwist
 
 variable (ϑ : D.TameChar)
+variable {s : D.RowIndex → ℤˣ}
+
+/-- The number of `(r + t) × r` matrices modulo `π_M Q = D.twistModulus ϑ 1`, with rows `D.Y 1` and
+columns `D.RowIndex`; Rallis' formula divides by it. -/
+abbrev matrixCount : ℕ := card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
 
 /-- The term of a coset `γ` in Rallis' formula for two forms `y'`, `y` of principal level on a space
 `V` of rank `r`, such as `W_j`. It is `mc(γ)⟨y', R(γ)y⟩` (`New.SiegelWeil.cosetTerm`), with the
@@ -732,37 +604,22 @@ the rank `r + t = card (D.Y 1)` of `V_j` and the second character `(D.descentPai
 pair, divided by the number of `(r + t) × r` matrices modulo `π_M Q = D.twistModulus ϑ 1`. Here
 `γ` is a coset of finite points modulo those that are integral away from the places of `π_M Q` and
 their conjugates. -/
-abbrev rallisTerm {s : D.RowIndex → ℤˣ} (j : ℕ) (V : Space D.E D.RowIndex s)
+abbrev rallisTerm (j : ℕ) (V : Space D.E D.RowIndex s)
     (y' y : D.principalForms V)
     (γ : Gf D.E D.RowIndex ⧸ localLevel D.RowIndex (D.twistModulus ϑ 1).places.conjClosureᶜ) : ℂ :=
   cosetTerm (card (D.Y 1)) (D.descentPair ϑ j).charV (D.twistModulus ϑ 1).places.conjClosureᶜ y'.val
-    y.val γ /
-    card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
+    y.val γ / D.matrixCount ϑ
 
 /-- The series `∑_γ mc(γ) γ` of Rallis' formula for the `j`-th lift with the tame character `ϑ`, on
 functions on the adelic points of a unitary group of rank `r` with signs `s`. It is
 `New.SiegelWeil.rallisSeries` for the rank `r + t = card (D.Y 1)` of `V_j`, the character
 `(D.descentPair ϑ j).charV`, and the places off `π_M Q = D.twistModulus ϑ 1` and its conjugate. -/
-abbrev liftSeries {s : D.RowIndex → ℤˣ} (j : ℕ) : (New.G D.E s → ℂ) → New.G D.E s → ℂ :=
+abbrev liftSeries (j : ℕ) : (New.G D.E s → ℂ) → New.G D.E s → ℂ :=
   rallisSeries (card (D.Y 1)) (D.descentPair ϑ j).charV (D.twistModulus ϑ 1).places.conjClosureᶜ
 
 /-- The rank `r + t` of `V_j` exceeds twice the rank `r` of `W_j`. -/
 lemma two_mul_card_rowIndex_lt : 2 * card D.RowIndex < card (D.RowIndex ⊕ Fin D.t) := by
   grind [card_rowIndex, card_rowIndex_sum_fin]
-
-/-- The series `D.liftSeries ϑ j` of a form of level `J_M` on a space `V` of rank `r` is a form of
-level `J_M` on `V`. -/
-lemma exists_principalForms_eq_liftSeries {s : D.RowIndex → ℤˣ} (j : ℕ)
-    {V : Space D.E D.RowIndex s} (y : D.principalForms V) :
-    ∃ z : D.principalForms V, ⇑z.val = D.liftSeries ϑ j ⇑y.val := by
-  -- The block datum is sharp for `J_M`. So off `π_M Q` the character is unramified, and `J_M`
-  -- contains the integral points.
-  have h_sharp := (D.descentPair ϑ j).isSharp_blockDatum (.inr nonempty_modulus_places)
-  obtain ⟨z, hz_level, hz⟩ := exists_form_eq_rallisSeries D.two_mul_card_rowIndex_lt
-    h_sharp.isUnramifiedOn h_sharp.inf_supportedOn_le
-      (levelOf_le_stdLevel.trans stdLevel_le_localLevel)
-    (mem_levelSpace_formRep_iff.1 y.property)
-  exact ⟨⟨z, mem_levelSpace_formRep_iff.2 hz_level⟩, hz⟩
 
 /-- Fix a tame character `ϑ`, a lift index `j` and a space `V` of rank `r` with signs `s`. The forms
 `D.principalForms V` are those on `V` of the fixed parameter of `D` and of the level `J_M`,
@@ -773,7 +630,7 @@ those integral away from `D.twistModulus ϑ 1` (the product of the chosen places
 `mc(γ) = vacuumCoeff (r + t) charV γ = (charV(det γ) · finMultiplier(γ) ^ (r + t))⁻¹`, for the rank
 `r + t = card (D.Y 1)` of `V_j` and the character `charV` on that side of the `j`-th pair. Then
 `⟨x, z⟩` is the sum of the terms `mc(γ) ⟨x, γ y⟩` (`New.SiegelWeil.cosetTerm`). -/
-lemma hasSum_cosetTerm_of_eq_liftSeries {s : D.RowIndex → ℤˣ} {j : ℕ}
+lemma hasSum_cosetTerm_of_eq_liftSeries {j : ℕ}
     {V : Space D.E D.RowIndex s} (x : D.principalForms V) {y z : D.principalForms V}
     (hz : ⇑z.val = D.liftSeries ϑ j ⇑y.val) :
     HasSum (cosetTerm (card (D.Y 1)) (D.descentPair ϑ j).charV
@@ -796,10 +653,18 @@ a linear endomorphism `R` of the forms of level `J_M` on `W` that sends every fo
 chosen places, the places of `ϑ` and their conjugates; `γ` acts by right translation, and
 `mc(γ) = (charV(det γ) · finMultiplier(γ) ^ (r + t))⁻¹`, for the rank `r + t` of `V_j` and the
 character `charV` on that side of the `j`-th pair. -/
-lemma exists_end_eq_liftSeries {s : D.RowIndex → ℤˣ} (j : ℕ) (W : Space D.E D.RowIndex s) :
+lemma exists_end_eq_liftSeries (j : ℕ) (W : Space D.E D.RowIndex s) :
     ∃ R : Module.End ℂ (D.principalForms W),
       ∀ y : D.principalForms W, ⇑(R y).val = D.liftSeries ϑ j ⇑y.val := by
-  choose seriesForm h_seriesForm using D.exists_principalForms_eq_liftSeries ϑ j (V := W)
+  have h_sharp := (D.descentPair ϑ j).isSharp_blockDatum (.inr nonempty_modulus_places)
+  have h_exists (y : D.principalForms W) :
+      ∃ z : D.principalForms W, ⇑z.val = D.liftSeries ϑ j ⇑y.val := by
+    obtain ⟨z, hz_level, hz⟩ := exists_form_eq_rallisSeries D.two_mul_card_rowIndex_lt
+      h_sharp.isUnramifiedOn h_sharp.inf_supportedOn_le
+        (levelOf_le_stdLevel.trans stdLevel_le_localLevel)
+      (mem_levelSpace_formRep_iff.1 y.property)
+    exact ⟨⟨z, mem_levelSpace_formRep_iff.2 hz_level⟩, hz⟩
+  choose seriesForm h_seriesForm using h_exists
   -- The form `seriesForm y` is determined by its inner products, which are sums of terms linear
   -- in `y`.
   have h_sum (x y : D.principalForms W) : HasSum
@@ -821,18 +686,18 @@ lemma exists_end_eq_liftSeries {s : D.RowIndex → ℤˣ} (j : ℕ) (W : Space D
 
 /-- The operator `Ral_{j,ξ}` on the forms of level `J_M` on a space `V` of rank `r`: it sends a form
 to its series `D.liftSeries ϑ j` (`New.Data.coe_rallisOperator_apply`). -/
-def rallisOperator {s : D.RowIndex → ℤˣ} (j : ℕ) (V : Space D.E D.RowIndex s) :
+def rallisOperator (j : ℕ) (V : Space D.E D.RowIndex s) :
     Module.End ℂ (D.principalForms V) :=
   (D.exists_end_eq_liftSeries ϑ j V).choose
 
-lemma coe_rallisOperator_apply {s : D.RowIndex → ℤˣ} (j : ℕ) (V : Space D.E D.RowIndex s)
+lemma coe_rallisOperator_apply (j : ℕ) (V : Space D.E D.RowIndex s)
     (y : D.principalForms V) :
     ⇑(D.rallisOperator ϑ j V y).val = D.liftSeries ϑ j ⇑y.val :=
   (D.exists_end_eq_liftSeries ϑ j V).choose_spec y
 
 /-- The matrix coefficient `⟨x, R y⟩` of `R = D.rallisOperator ϑ j V` is the sum of the terms
 `mc(γ) ⟨x, γ y⟩` (`New.SiegelWeil.cosetTerm`). -/
-lemma hasSum_inner_rallisOperator {s : D.RowIndex → ℤˣ} (j : ℕ) (V : Space D.E D.RowIndex s)
+lemma hasSum_inner_rallisOperator (j : ℕ) (V : Space D.E D.RowIndex s)
     (x y : D.principalForms V) :
     HasSum (cosetTerm (card (D.Y 1)) (D.descentPair ϑ j).charV
       (D.twistModulus ϑ 1).places.conjClosureᶜ x.val y.val)
@@ -861,22 +726,21 @@ theorem coe_adjoint_singleLift {j : D.LiftIndex} (Ξ : (D.descentPair ϑ j).Form
   have h_level : HasLevel (O.normalizedDescent Ξ) (levelOf D.chosenPlace ⊥) := by
     rintro _ ⟨k, hk : stdLevel.reduceFamily O.chosenPlace k = 1, rfl⟩ g
     change O.normalizedDescent Ξ (g * (1, k.val)) = O.normalizedDescent Ξ g
-    simpa using O.normalizedDescent_mul_eq_normalizedDescent_formAction k hk Ξ g
+    have h_datum : O.pairThetaKernel.swap.ω ((1, 1), 1, k.val)
+        (O.fockDatum (highestVector O.columnCount O.paramV)) =
+        O.fockDatum (highestVector O.columnCount O.paramV) := by
+      change pairWeil O.W (stdSpace D.E _) O.charW O.charV ((1, k.val), 1, 1) _ = _
+      rw [pairWeil_integrated_fin, O.omega_blockDatum_of_reduceFamily_eq_one k hk]
+    simp only [normalizedDescent_eq_smul_star_lift_swap, Pi.smul_apply, Pi.star_apply]
+    rw [O.pairThetaKernel.swap.lift_equivariant
+      (isAutomorphic_algFormCoeff Ξ.val).conj _ (1, 1), h_datum]
+    simp only [Prod.mk_one_one, mul_one]
   let descentForm : D.principalForms (D.spaceW j) :=
     ⟨⟨O.normalizedDescent Ξ, O.isForm_normalizedDescent (D.fitsParams_descentPair ϑ j) Ξ⟩,
       mem_levelSpace_formRep_iff.2 h_level⟩
   have h_eq : (D.singleLift ϑ j).adjoint Ξ = descentForm := ext_inner_left ℂ fun y ↦ by
     rw [LinearMap.adjoint_inner_right, inner_singleLift, Submodule.coe_inner, inner_eq_petersson]
   rw [h_eq]
-
-/-- The lift is integration against the kernel: the lift of a form `y` of level `J_M` on `W_j` is
-the integral over `g` in `[U(W_j)]` of `y(g)` times the form `New.DescentPair.vectorKernelForm` at
-`g`. -/
-theorem singleLift_eq_integral {j : D.LiftIndex} (y : D.principalForms (D.spaceW j)) :
-    D.singleLift ϑ j y = ∫ g : New.G D.E (D.signsW j),
-      y.val g • (D.descentPair ϑ j).vectorKernelForm g ∂(D.spaceW j).quotMeasure :=
-  (D.singleLift_apply ϑ j y).trans
-    ((D.descentPair ϑ j).thetaLift_eq_integral (D.fitsParams_descentPair ϑ j) y.val)
 
 /-- For `1 ≤ j ≤ m`, if a form `Ξ` on `V_j` is orthogonal to the lifts of all forms of level `J_M`
 on `W_j`, then its descent `θ Ξ` vanishes. -/
@@ -909,22 +773,32 @@ the number `m = D.m` of lifts of the data. Then the theta lift `D.singleLift ϑ 
 twisted by `ϑ` is injective. -/
 theorem singleLift_injective (ϑ : D.TameChar) {j : D.LiftIndex} :
     Injective (D.singleLift ϑ j) := by
-  -- The block datum is sharp for `J_M`, so Rallis' formula gives the injectivity of the lift `L`.
+  -- The block datum is sharp for `J_M`, so Rallis' formula detects the kernel of the theta lift.
   let O : DescentPair D.E D.RowIndex (D.RowIndex ⊕ Fin D.t) := D.descentPair ϑ j
-  let L : O.W.Form (typeKernel D.paramW O.signs) →ₗ[ℂ]
-      (stdSpace D.E (D.RowIndex ⊕ Fin D.t)).Form (typeKernel O.paramV 1) :=
-    formLift O.pairThetaKernel (typeKernel D.paramW O.signs) (typeKernel O.paramV 1)
-      (O.fockDatum (highestVector O.columnCount O.paramV))
   obtain ⟨C, -, h_rallis⟩ := rallis_inner_product_cosetTerm (S := D.spaceW j)
     (T := stdSpace D.E (D.RowIndex ⊕ Fin D.t)) (D.fitsParams_descentPair ϑ j).isEdge
     D.two_mul_card_rowIndex_lt
   refine (injective_iff_map_eq_zero _).2 fun y hy ↦ ?_
-  have h_inj : L y.val = 0 → y.val = 0 :=
-    (h_rallis O.charW O.charV (O.isSharp_blockDatum (.inr nonempty_modulus_places)) y.val
-      (mem_levelSpace_formRep_iff.1 y.property)).left
-  have h_up : ofAlgForm O.paramV 1 (D.singleLift ϑ j y).val = L y.val := D.ofAlgForm_singleLift ϑ y
-  have h_zero : L y.val = 0 := Subtype.ext (by rw [← h_up, hy]; exact map_zero _)
-  exact Subtype.ext (h_inj h_zero)
+  apply Subtype.ext
+  apply (h_rallis O.charW O.charV (O.isSharp_blockDatum (.inr nonempty_modulus_places)) y.val
+    (mem_levelSpace_formRep_iff.1 y.property)).left
+  apply Subtype.ext
+  refine (D.ofAlgForm_singleLift ϑ y).symm.trans ?_
+  rw [hy]
+  exact map_zero _
+
+/-- The factor of the chosen places does not depend on the tame character. -/
+lemma chosenFactor_descentPair (ϑ ϑ' : D.TameChar) (j : ℕ) :
+    (D.descentPair ϑ j).chosenFactor = (D.descentPair ϑ' j).chosenFactor :=
+  rfl
+
+/-- The Fock polynomial of the highest vector does not depend on the tame character. -/
+lemma fockPoly_highestVector_descentPair (ϑ ϑ' : D.TameChar) (j : ℕ) :
+    (D.descentPair ϑ j).fockPoly
+      (highestVector (D.descentPair ϑ j).columnCount (D.descentPair ϑ j).paramV) =
+    (D.descentPair ϑ' j).fockPoly
+      (highestVector (D.descentPair ϑ' j).columnCount (D.descentPair ϑ' j).paramV) :=
+  rfl
 
 /-- For `1 ≤ j ≤ m` there is a constant `A ≠ 0` such that for every tame character `ϑ` the Gram form
 `⟨Θ_j x, Θ_j y⟩` of the theta lift `Θ_j = D.singleLift ϑ j` on the forms of level `J_M` on `W_j` is
@@ -933,7 +807,10 @@ theorem singleLift_injective (ϑ : D.TameChar) {j : D.LiftIndex} :
 `γ` runs over the finite points (`Gf`) of `U(W_j)` modulo the subgroup `localLevel` of those that
 are integral away from the places of `π_M Q` and their conjugates. The coefficient is
 `mc(γ) = (charV(det γ) · finMultiplier(γ) ^ (r + t))⁻¹`, with `r + t` the rank of `V_j` and
-`#matrices` the number of `(r + t) × r` matrices modulo `π_M Q`. -/
+`#matrices` the number of `(r + t) × r` matrices modulo `π_M Q`.
+
+The proof uses [Li, *Non-vanishing theorems for the cohomology of certain arithmetic quotients*
+(§2, Theorem 2.1, p. 184)][li1992]. -/
 theorem exists_hasSum_rallisTerm_inner_singleLift (j : D.LiftIndex) :
     ∃ A : ℂ, A ≠ 0 ∧ ∀ (ϑ : D.TameChar) (x y : D.principalForms (D.spaceW j)),
       HasSum (fun γ : Gf D.E D.RowIndex ⧸ localLevel D.RowIndex
@@ -956,6 +833,9 @@ theorem exists_hasSum_rallisTerm_inner_singleLift (j : D.LiftIndex) :
   let term : Gf D.E D.RowIndex ⧸ localLevel D.RowIndex (D.twistModulus ϑ 1).places.conjClosureᶜ →
     ℂ :=
     cosetTerm (card (D.Y 1)) O.charV (D.twistModulus ϑ 1).places.conjClosureᶜ x.val y.val
+  -- The Fock vector of the trivial character is that of `ϑ`, which does not enter the real data.
+  -- Rewriting it first spares the unifier from comparing the two vectors by evaluating them.
+  rw [fockPoly_highestVector_descentPair D .one ϑ j] at h_rallis
   have h_gram : HasSum (fun γ ↦ C * O.blockMass * term γ) (V.petersson (L x.val) (L y.val)) :=
     (h_rallis O.charW O.charV (O.isSharp_blockDatum (.inr nonempty_modulus_places)) y.val
       (mem_levelSpace_formRep_iff.1 y.property)).right x.val
@@ -966,45 +846,16 @@ theorem exists_hasSum_rallisTerm_inner_singleLift (j : D.LiftIndex) :
       D.ofAlgForm_singleLift ϑ x, D.ofAlgForm_singleLift ϑ y]
     rfl
   have h_mass : stdLevelIndex O.levelGroup * O.blockMass =
-      O.gramFactor / card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing) :=
-        O.stdLevelIndex_mul_blockMass
+      O.gramFactor / D.matrixCount ϑ := O.stdLevelIndex_mul_blockMass
   rw [h_inner]
   refine (h_gram.mul_left _).congr_fun fun γ ↦ ?_
   calc C * dim * O.gramFactor * D.rallisTerm ϑ j (D.spaceW j) x y γ
-      = C * dim * (O.gramFactor / card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)) *
-        term γ := by
-        rw [rallisTerm]; ring
-    _ = stdLevelIndex O.levelGroup * dim * (C * O.blockMass * term γ) := by rw [← h_mass]; ring
-
-/-- The Gram form of one lift, term by term: for `1 ≤ j ≤ m`, on the forms of level `J_M` on the
-rank `r` space `W_j` of the data `D`, `⟨Θ_j x, Θ_j y⟩ = ∑_γ c_j c_Q mc(γ) ⟨x, γ y⟩`, with
-`Θ_j = D.singleLift ϑ j` the theta lift to the definite space `V_j` of rank `r + t`. The constant
-`c_j ≠ 0` does not depend on the tame character `ϑ`. With `Q` the places of `ϑ`, `c_Q` is
-`New.DescentPair.twistFactor`. The sum runs over the finite points of `U(W_j)` modulo those that are
-integral away from the places of `π_M Q = D.twistModulus ϑ 1` and their conjugates. As in
-`New.SiegelWeil.cosetTerm`, a coset is represented by a point `γ` supported away from these places,
-which acts by right translation. Its coefficient `mc(γ) = (charV(det γ) · finMultiplier(γ) ^
-(r + t))⁻¹` (`New.SiegelWeil.vacuumCoeff`) is that by which `γ` changes the matrix coefficient of
-the unramified vector of the Weil representation, for the character
-`charV = (D.descentPair ϑ j).charV` on the side of `V_j`. -/
-theorem exists_hasSum_inner_singleLift (j : D.LiftIndex) :
-    ∃ c : ℂ, c ≠ 0 ∧ ∀ (ϑ : D.TameChar) (x y : D.principalForms (D.spaceW j)),
-      HasSum (fun γ : Gf D.E D.RowIndex ⧸ localLevel D.RowIndex
-        (D.twistModulus ϑ 1).places.conjClosureᶜ ↦
-          c * (D.descentPair ϑ j).twistFactor *
-            cosetTerm (card (D.Y 1)) (D.descentPair ϑ j).charV
-              (D.twistModulus ϑ 1).places.conjClosureᶜ x.val y.val γ)
-        (inner ℂ (D.singleLift ϑ j x) (D.singleLift ϑ j y)) := by
-  obtain ⟨A, hA, h_gram⟩ := D.exists_hasSum_rallisTerm_inner_singleLift j
-  refine ⟨A * (D.descentPair .one j).chosenFactor, mul_ne_zero hA (chosenFactor_ne_zero _),
-    fun ϑ x y ↦ (h_gram ϑ x y).congr_fun fun γ ↦ ?_⟩
-  -- The chosen places and the ranks do not depend on `ϑ`.
-  have h_factor : (D.descentPair ϑ j).gramFactor / card
-    (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing) =
-      (D.descentPair .one j).chosenFactor * (D.descentPair ϑ j).twistFactor :=
-    (D.descentPair ϑ j).gramFactor_div_card
-  rw [mul_assoc A, ← h_factor, rallisTerm]
-  ring
+      = C * dim * (O.gramFactor / D.matrixCount ϑ) * term γ := by
+        rw [rallisTerm]
+        ring
+    _ = stdLevelIndex O.levelGroup * dim * (C * O.blockMass * term γ) := by
+        rw [← h_mass]
+        ring
 
 /-- **Norm of one lift.** For `1 ≤ j ≤ m` there is a constant `c_j ≠ 0` such that for every tame
 character `ϑ` the lift `Θ_j = D.singleLift ϑ j` satisfies `Θ_j^* Θ_j = c_j c_Q R` on the forms of
@@ -1014,10 +865,18 @@ theorem exists_adjoint_singleLift_comp_eq (j : D.LiftIndex) :
     ∃ c : ℂ, c ≠ 0 ∧ ∀ ϑ : D.TameChar,
       (D.singleLift ϑ j).adjoint ∘ₗ D.singleLift ϑ j =
         (c * (D.descentPair ϑ j).twistFactor) • D.rallisOperator ϑ j (D.spaceW j) := by
-  obtain ⟨c, hc, h_gram⟩ := D.exists_hasSum_inner_singleLift j
-  refine ⟨c, hc, fun ϑ ↦ LinearMap.ext fun y ↦ ext_inner_left ℂ fun x ↦ ?_⟩
+  obtain ⟨A, hA, h_gram⟩ := D.exists_hasSum_rallisTerm_inner_singleLift j
+  refine ⟨A * (D.descentPair .one j).chosenFactor, mul_ne_zero hA (chosenFactor_ne_zero _),
+    fun ϑ ↦ LinearMap.ext fun y ↦ ext_inner_left ℂ fun x ↦ ?_⟩
   rw [LinearMap.comp_apply, LinearMap.adjoint_inner_right, LinearMap.smul_apply, inner_smul_right]
-  exact (h_gram ϑ x y).unique ((D.hasSum_inner_rallisOperator ϑ j (D.spaceW j) x y).mul_left _)
+  have h_factor : (D.descentPair ϑ j).gramFactor / D.matrixCount ϑ =
+      (D.descentPair .one j).chosenFactor * (D.descentPair ϑ j).twistFactor := by
+    rw [chosenFactor_descentPair D .one ϑ j]
+    exact (D.descentPair ϑ j).gramFactor_div_card
+  refine (h_gram ϑ x y).unique
+    (((D.hasSum_inner_rallisOperator ϑ j (D.spaceW j) x y).mul_left _).congr_fun fun γ ↦ ?_)
+  rw [mul_assoc A (D.descentPair .one j).chosenFactor, ← h_factor, rallisTerm]
+  ring
 
 /-- Let `ϑ` be a tame character, let `1 ≤ j ≤ m`, and let `y` be a form of level `J_M` on `W_j` in
 `D.eigenPart (D.spaceW j) p`: each `D.heckeOperator (w, i)`, which is `T_{w,i}` at a split place `w`
@@ -1083,9 +942,10 @@ lemma singleLift_asAlgebraHom {ϑ : D.TameChar} {j : D.LiftIndex} {x : MonoidAlg
   have h_sum : (D.descentPair ϑ j).formAction.asAlgebraHom x (D.singleLift ϑ j y) =
       ∑ g : D.chosenGL, x.coeff g • (D.descentPair ϑ j).formAction g (D.singleLift ϑ j y) :=
     -- A term, as `rw` does not see that `D.chosenGL` is the group acting on the forms.
-    (LinearMap.congr_fun (asAlgebraHom_eq_sum (D.descentPair ϑ j).formAction) _).trans
+    (LinearMap.congr_fun
+      (Representation.asAlgebraHom_eq_sum (D.descentPair ϑ j).formAction _) _).trans
       (LinearMap.sum_apply ..)
-  rw [h_sum, asAlgebraHom_eq_sum]
+  rw [h_sum, Representation.asAlgebraHom_eq_sum]
   simp [singleLift_principalRep]
 
 end Data
