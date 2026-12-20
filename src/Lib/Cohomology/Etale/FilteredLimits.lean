@@ -4,10 +4,12 @@ public import Mathlib.CategoryTheory.MorphismProperty.Representable
 import Mathlib.Algebra.Category.Grp.AB
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
+import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Images
 import Mathlib.CategoryTheory.Limits.Preserves.Over
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Over
+import Mathlib.CategoryTheory.Limits.Preorder
 import Mathlib.CategoryTheory.Subfunctor.Subobject
 import Mathlib.CategoryTheory.WithTerminal.Lemmas
 import Mathlib.Order.CompletePartialOrder
@@ -539,15 +541,22 @@ lemma exists_isSolutionClosed (φ : B →+* V) :
   use mk _ (X (.op o n P t))
   simpa [val, hP, eval₂_rename, Function.comp_def] using! Classical.epsilon_spec h_sol
 
+/-- Equation 4 has two coefficients: its constant term is `g a`, and its linear term
+is `g b * z`. -/
+private lemma isSolution_map_linear_iff (a b : W) (z : V) :
+    IsSolution (g ∘ fun k ↦ [a].getD k b) z 4 ↔ g a + g b * z = 0 := by
+  simp [IsSolution, Finset.sum_range_succ]
+
 /-- If g : W → V is solution-closed (`New.Variety.Envelope.IsSolutionClosed`), then g x divides
 g y in V exactly when x divides y in W. -/
 lemma IsSolutionClosed.map_dvd_iff (h : IsSolutionClosed g) {x y : W} : g x ∣ g y ↔ x ∣ y := by
   obtain ⟨hg_inj, hg_closed⟩ := h
   refine ⟨fun ⟨c, hc⟩ ↦ ?_, map_dvd g⟩
-  -- equation `4` for the coefficients `-y, x` is the linear equation `-y + x * z = 0` in `z`
-  obtain ⟨z, hz⟩ := hg_closed 4 (fun k ↦ [-y].getD k x)
-    ⟨c, by simp [IsSolution, Finset.sum_range_succ, hc]⟩
-  have h_eq : g (-y + x * z) = g 0 := by simpa [IsSolution, Finset.sum_range_succ] using hz
+  have h_linear := isSolution_map_linear_iff (g := g) (-y) x
+  have h_sol : g (-y) + g x * c = 0 := by rw [map_neg, hc, neg_add_cancel]
+  obtain ⟨z, hz⟩ := hg_closed 4 (fun k ↦ [-y].getD k x) ⟨c, (h_linear c).2 h_sol⟩
+  have h_eq : g (-y + x * z) = g 0 := by
+    simpa only [map_add, map_mul, map_zero] using (h_linear (g z)).1 hz
   exact ⟨z, neg_add_eq_zero.mp (hg_inj h_eq)⟩
 
 /-- If `g : W →+* V` is solution-closed (`IsSolutionClosed`: `g` is injective, and every equation of
@@ -689,11 +698,9 @@ lemma isRelAffine_ι_of_forall_map_mem_iff {U : Subfunctor Y}
   refine ⟨⟨ofHom (lift _ l.hom h_ker)⟩, ⟨rfl, SetCoe.ext (Y.map_comp_apply ..).symm⟩, ?_⟩
   -- uniqueness: `R → L` and `L → Q` are both epimorphisms of rings
   rintro ⟨g⟩ ⟨hg, -⟩
-  have h_on_L : (Hom.hom g).comp (Ideal.Quotient.mk _) =
-      (Ideal.Quotient.lift _ (Hom.hom l) h_ker).comp (Ideal.Quotient.mk _) :=
-    IsLocalization.ringHom_ext (Submonoid.closure N)
-      (congrArg (fun x ↦ CommRingCat.Hom.hom x.down) hg)
-  exact congrArg ULift.up (hom_ext (Ideal.Quotient.ringHom_ext h_on_L))
+  have h_on_L : ofHom (Ideal.Quotient.mk _) ≫ g = l :=
+    (cancel_epi (ofHom (algebraMap R L))).mp (congrArg ULift.down hg)
+  exact congrArg ULift.up (hom_ext (Ideal.Quotient.ringHom_ext (congrArg Hom.hom h_on_L)))
 
 /-- For `s : X ⟶ h_R` and a subset `I` of `R`, the inclusion of the zero locus
 `New.Variety.zeroPoints s I` (the points whose ring map `R → B` kills `I`) is relatively

@@ -4,7 +4,9 @@ import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.NumberTheory.LocalField.Haar.Pi
 import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.MainTerm.FillingLevel
@@ -113,48 +115,6 @@ theorem card_le_b_of_subset_chosenPlacesAndConj (hT : T ⊆ S.chosenPlacesAndCon
 
 variable [fT : T.StarStable] [P : IntegralPlace (LocProd T)]
 
-open scoped Classical in
-/-- Let `P.integers` be the ring of integers of the product `LocProd T` of the completions at `T`,
-with units `P.intUnits`. Almost every integer that is not a unit is divisible by the uniformiser at
-some place `w` of `T`. -/
-private lemma integers_diff_intUnits_ae_le_iUnion :
-    (P.integers \ P.intUnits : Set (LocProd T)) ≤ᵐ[volume]
-      ⋃ w : T, {x : LocProd T | (MulEquiv.piUnits.symm
-        (mulSingle w (uniformizer (w : FinPlace E))) : (LocProd T)ˣ)⁻¹.val * x ∈ integers} := by
-  filter_upwards [P.ae_isUnit]
-  rintro _ ⟨y, rfl⟩ ⟨hy_int, hy_nonunit⟩
-  -- Some component of `y` lies in the maximal ideal, or `y⁻¹` would be integral.
-  obtain ⟨j, hj⟩ : ∃ j : T, v (y.val j) < 1 := by
-    by_contra! h_one_le
-    refine hy_nonunit ⟨hy_int, y, mem_O_locProd.2 fun j ↦ ?_, rfl⟩
-    have h_inv : y⁻¹.val j = (y.val j)⁻¹ := by simp
-    rw [h_inv, map_inv₀]
-    exact inv_le_one_of_one_le₀ (h_one_le j)
-  refine Set.mem_iUnion.2 ⟨j, mem_O_locProd.2 fun i ↦ ?_⟩
-  obtain rfl | hij : i = j ∨ i ≠ j := eq_or_ne i j
-  · have h_comp : ((MulEquiv.piUnits.symm (mulSingle i (uniformizer (i : FinPlace E))) :
-        (LocProd T)ˣ)⁻¹.val * y.val) i = (uniformizer (i : FinPlace E)).val⁻¹ * y.val i := by
-      simp
-    rw [h_comp]
-    exact v_uniformizer_inv_mul_le_one_iff.2 hj
-  · have h_comp : ((MulEquiv.piUnits.symm (mulSingle j (uniformizer (j : FinPlace E))) :
-        (LocProd T)ˣ)⁻¹.val * y.val) i = y.val i := by simp [hij]
-    rw [h_comp]
-    exact mem_O_locProd.1 hy_int i
-
-open scoped Classical in
-/-- The elements of `LocProd T` that the uniformiser at the place `w` of `T` divides in the
-integers have volume `1 / q`, with `q` the norm of `w`. -/
-private lemma volume_setOf_uniformizer_inv_mul_mem_integers (w : T) :
-    volume {x : LocProd T | (MulEquiv.piUnits.symm
-        (mulSingle w (uniformizer (w : FinPlace E))) : (LocProd T)ˣ)⁻¹.val * x ∈ integers} =
-      ENNReal.ofReal ((w : FinPlace E).q : ℝ)⁻¹ := by
-  rw [volume_setOf_mul_mem, modulus_eq_inv_genIndex, genIndex_eq_inv_prod_norm,
-    Fintype.prod_eq_single w]
-  · simp [norm_locField_eq_q_zpow]
-  · intro i hi
-    simp [hi]
-
 /-- Let `S` be an admissible filling with base `b = S.b`, let every place of `T` be a chosen place
 of `S` or the conjugate of one, and let `P.integers` be the ring of integers of the product
 `LocProd T` of the completions at `T`, with units `P.intUnits`. Then (a) `2 ≤ b ^ 9`, and (b) the
@@ -162,33 +122,39 @@ integers that are not units have volume at most `(b ^ 9)⁻¹`. -/
 theorem volume_integers_diff_intUnits_le (hT : T ⊆ S.chosenPlacesAndConj) :
     2 ≤ ENNReal.ofReal (S.b ^ 9) ∧
     volume (P.integers \ P.intUnits : Set (LocProd T)) ≤ (ENNReal.ofReal (S.b ^ 9))⁻¹ := by
-  -- Almost every element of `LocProd T` is a unit (`P.ae_isUnit`), and an integer that is a unit of
-  -- `LocProd T` but not of `P.integers` is divisible by the uniformiser `c w` at some `w`. Each
-  -- such set of multiples has volume `1 / q ≤ b⁻¹⁰`, and `T` has at most `4 * numInfPlaces E ≤ b`
-  -- places.
-  classical
-  let c (w : T) : (LocProd T)ˣ :=
-    MulEquiv.piUnits.symm (mulSingle w (uniformizer (w : FinPlace E)))
   have hb : 1000 ≤ S.b := S.thousand_le_b
-  constructor
-  · grw [← hb]
-    bound
-  have h_sub : (P.integers \ P.intUnits : Set (LocProd T)) ≤ᵐ[volume]
-      ⋃ w : T, {x : LocProd T | (c w)⁻¹.val * x ∈ integers} :=
-    integers_diff_intUnits_ae_le_iUnion
-  have h_vol (w : T) :
-      volume {x : LocProd T | (c w)⁻¹.val * x ∈ integers} ≤ ENNReal.ofReal (S.b ^ 10)⁻¹ := by
-    have h_q : S.b ^ 10 ≤ (w : FinPlace E).q := b_pow_ten_le_q hT w.prop
-    have h_eq : volume {x : LocProd T | (c w)⁻¹.val * x ∈ integers} =
-        ENNReal.ofReal ((w : FinPlace E).q : ℝ)⁻¹ :=
-      volume_setOf_uniformizer_inv_mul_mem_integers w
-    rw [h_eq]
-    gcongr
+  refine ⟨by grw [← hb]; bound, ?_⟩
+  let O (w : T) := (ValuativeRel.valuation (LocField w.val)).integer
+  have hvol : (volume : Measure (LocProd T)) =
+      Measure.pi fun w : T ↦ TauCeti.localAddHaar (LocField w.val) :=
+    (Measure.eq_pi_localAddHaar_iff _).2 <| by
+      simp [volume_pi_pi,
+        ← IsDedekindDomain.HeightOneSpectrum.coe_adicCompletionIntegers_eq_integer]
+  have hmem (w : T) (a : LocField w.val) : a ∈ O w ↔ v a ≤ 1 := by
+    dsimp only [O]
+    rw [w.val.integer_eq_adicCompletionIntegers, ValuationSubring.mem_toSubring,
+      IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers]
+  have h_sub : (P.integers \ P.intUnits : Set (LocProd T)) ⊆
+      (fun x : ∀ w : T, O w ↦ fun w ↦ (x w : LocField w.val)) '' {x | ¬ IsUnit x} := by
+    rintro x ⟨hx_int, hx_nonunit⟩
+    refine ⟨fun w ↦ ⟨x w, (hmem w _).2 (mem_O_locProd.1 hx_int w)⟩, ?_, rfl⟩
+    rintro ⟨u, hu⟩
+    let f : (∀ w : T, O w) →* LocProd T :=
+      { toFun y w := y w, map_one' := rfl, map_mul' _ _ := rfl }
+    exact hx_nonunit ⟨hx_int, Units.map f u, mem_O_locProd.2 fun w ↦ (hmem w _).1 (u⁻¹.val w).2,
+      congrArg f hu⟩
   have h_card : (#T : ℝ) ≤ S.b := card_le_b_of_subset_chosenPlacesAndConj hT
   calc volume (P.integers \ P.intUnits : Set (LocProd T))
-    _ ≤ ∑ w : T, volume {x : LocProd T | (c w)⁻¹.val * x ∈ integers} :=
-      (measure_mono_ae h_sub).trans (measure_iUnion_fintype_le _ _)
-    _ ≤ ∑ _ : T, ENNReal.ofReal (S.b ^ 10)⁻¹ := sum_le_sum fun w _ ↦ h_vol w
+    _ ≤ ∑ w : T, (Nat.card (IsLocalRing.ResidueField (O w)) : ℝ≥0∞)⁻¹ :=
+      hvol ▸ (measure_mono h_sub).trans
+        (TauCeti.pi_localAddHaar_nonunits_le (fun w : T ↦ LocField w.val))
+    _ ≤ ∑ _ : T, ENNReal.ofReal (S.b ^ 10)⁻¹ := by
+      refine sum_le_sum fun w _ ↦ ?_
+      dsimp only [O]
+      rw [w.val.natCard_residueField_adicCompletion_eq_absNorm, ← ofReal_natCast,
+        ← ofReal_inv_of_pos (by exact_mod_cast w.val.q_pos)]
+      have h_q : S.b ^ 10 ≤ (w : FinPlace E).q := b_pow_ten_le_q hT w.prop
+      gcongr
     _ = ENNReal.ofReal (#T * (S.b ^ 10)⁻¹) := by
       rw [sum_const, card_univ, card_coe, ← ofReal_nsmul, nsmul_eq_mul]
     _ ≤ ENNReal.ofReal (S.b * (S.b ^ 10)⁻¹) := by gcongr
@@ -246,9 +212,8 @@ the level `M = S.ideleM`, then `r` vanishes modulo `w`. -/
 theorem reduceAt_eq_zero_of_inv_ideleM_smul {i : Fin 2} (w : S.chosenPlaces i) {r : Ô E}
     (hr : v ((S.ideleM⁻¹ • (r : 𝔸f E)) w) ≤ 1) :
     New.reduceAt w r = 0 := by
-  have h_adele : (r : 𝔸f E) = S.ideleM.val * S.ideleM⁻¹ • (r : 𝔸f E) := by simp [Units.smul_def]
-  have h_factor : (r : 𝔸f E) w = S.ideleM.val w * (S.ideleM⁻¹ • (r : 𝔸f E)) w := by
-    simpa only [map_mul, evalAt_apply] using congrArg (evalAt (w : FinPlace E)) h_adele
+  have h_factor : (r : 𝔸f E) w = S.ideleM.val w * (S.ideleM⁻¹ • (r : 𝔸f E)) w :=
+    congrArg (evalAt (w : FinPlace E)) (smul_inv_smul S.ideleM (r : 𝔸f E)).symm
   rw [reduceAt_eq_zero, h_factor, map_mul]
   exact (mul_le_of_le_one_right' hr).trans_lt (v_ideleM_lt_one w)
 
@@ -654,17 +619,11 @@ lemma mem_unitaryLevel_iff_toFibers {u : (LocProd T)ˣ}
   have h_cong (i : ι) : (u⁻¹ • (x.val.val - 1)).map (evalFiber T blk i) =
       (u.map (evalFiber T blk i) : (LocProd (placeFiber T blk i))ˣ)⁻¹ •
         ((S.toFibers T blk x i).val.val - 1) := by
-    ext a b : 1
-    simp only [Matrix.map_apply, Matrix.smul_apply, Matrix.sub_apply, Units.smul_def, smul_eq_mul,
-      map_mul, map_sub, Units.coe_map_inv, MonoidHom.coe_ofClass, toFibers_apply, Matrix.one_apply,
-      apply_ite (evalFiber T blk i), map_one, map_zero]
-  have h_map (y : U (S.latticeMiddle (LocProd T)).splitGram) (i : ι) :
-      (S.toFibers T blk y i).val.val = y.val.val.map (evalFiber T blk i) := rfl
-  have h_map_inv (i : ι) :
-      (S.toFibers T blk x i).val⁻¹.val = x.val⁻¹.val.map (evalFiber T blk i) := h_map x⁻¹ i
+    rw [Units.smul_def, Matrix.map_smul' _ _ _ (map_mul _), Matrix.map_sub _ (map_sub _),
+      Matrix.map_one _ (map_zero _) (map_one _)]
+    rfl
   simp only [mem_unitaryLevel_def, mem_intGL, forall_and, ← h_cong, ← h_int]
-  simp only [h_map, h_map_inv]
-  -- The congruences agree; `x` and `x⁻¹` are integral when they are so on every fibre.
+  -- The matrices of `x` and `x⁻¹` on a fibre are their entrywise images by definition.
   exact and_congr_left' (and_congr (h_int x.val.val) (h_int x⁻¹.val.val))
 
 /-- The group `unitaryLevel SemilocalField.O u` for the Gram matrix `splitGram` over the completions
@@ -819,7 +778,7 @@ lemma IsFillingData.exists_massIntegral_pi_eq (h : S.IsFillingData T F)
   have _ : LocallyCompactSpace (∀ i : ι, (S.latticeMiddle (LocProd (placeFiber T blk i))).G) :=
     Pi.locallyCompactSpace_of_finite
   have h_inv : (F.groupMeasure.map (S.toFibers T blk)).IsMulRightInvariant :=
-    New.isMulRightInvariant_map (S.toFibers T blk).toMulHom h_emb.measurable
+    New.isMulRightInvariant_map (S.toFibers T blk) h_emb.measurable
       (toFibers_surjective blk)
   obtain ⟨t, ht⟩ : ∃ t : ℝ≥0∞,
       F.groupMeasure.map (S.toFibers T blk) = t • .pi fun i : ι ↦ (F' i).groupMeasure :=

@@ -37,19 +37,18 @@ noncomputable section
 
 section CompositionChain
 
-variable {R n : Type _} [CommRing R] [Fintype n] [DecidableEq n]
+section
+
+variable {R : Type*} [Semiring R] {M : ℕ → Type*} [∀ j : ℕ, AddCommMonoid (M j)]
+  [∀ j : ℕ, Module R (M j)]
 
 /-- For linear maps `L i : M i → M (i + 1)`, the composite `L (j-1) ∘ ⋯ ∘ L 0 : M 0 → M j`; the
 identity for `j = 0`. -/
-def New.compUpTo {M : ℕ → Type _} [∀ j : ℕ, AddCommGroup (M j)] [∀ j : ℕ, Module R (M j)]
-    (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) : ∀ j : ℕ, M 0 →ₗ[R] M j
+def New.compUpTo (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) : ∀ j : ℕ, M 0 →ₗ[R] M j
   | 0 => LinearMap.id
   | j + 1 => L j ∘ₗ compUpTo L j
 
-section
-
-variable {M : ℕ → Type*} [∀ j : ℕ, AddCommGroup (M j)] [∀ j : ℕ, Module R (M j)]
-  (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1))
+variable (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1))
 
 /-- Composing zero linear maps in a chain is the identity. -/
 lemma New.compUpTo_zero_apply (x : M 0) : compUpTo L 0 x = x :=
@@ -62,6 +61,8 @@ lemma New.compUpTo_succ_apply (j : ℕ) (x : M 0) : compUpTo L (j + 1) x = L j (
 end
 
 open Matrix MulAction
+
+variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
 /-- Over a commutative ring, a vector with a unit entry is, for any `i`, the `i`-th column
 `g • Pi.single i 1` of an invertible matrix `g`. -/
@@ -88,9 +89,9 @@ open TensorProduct LinearMap
 
 namespace New.TensorChain
 
-variable {R : Type*} [CommRing R] {S M : ℕ → Type*}
-  [∀ j : ℕ, AddCommGroup (S j)] [∀ j : ℕ, Module R (S j)]
-  [∀ j : ℕ, AddCommGroup (M j)] [∀ j : ℕ, Module R (M j)]
+variable {R : Type*} [CommSemiring R] {S M : ℕ → Type*}
+  [∀ j : ℕ, AddCommMonoid (S j)] [∀ j : ℕ, Module R (S j)]
+  [∀ j : ℕ, AddCommMonoid (M j)] [∀ j : ℕ, Module R (M j)]
   (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
 
 /-- Two steps at once: the linear map from `S (2 * i) ⊗ S (2 * i + 1)` to
@@ -288,6 +289,19 @@ lemma map_ofPairs :
     TensorProduct.ext' fun s s' ↦ rfl
   refine (lift_ofPairs (fun j : ℕ ↦ mkChain j ∘ₗ t j) τ p (1 : ℂ)).trans ?_
   simp only [h_pair, comp_apply, ofPairs, mkChain]
+
+/-- Acting on the regrouped tensor `ofPairs τ p` by `t l` at the odd index `2 * i + 1` and by the
+identity at every other index leaves `ofPairs τ p` unchanged whenever `id ⊗ t (2 * i + 1)` fixes
+`τ i`. -/
+lemma map_ite_ofPairs_eq_self {i : ℕ}
+    (h_fix : TensorProduct.map LinearMap.id (t (2 * i + 1)) (τ i) = τ i) :
+    map (fun l ↦ if l = 2 * i + 1 then t l else 1) (2 * p) (ofPairs τ p) = ofPairs τ p := by
+  rw [map_ofPairs]
+  congr! with l
+  rw [ite_eq_right (by omega)]
+  obtain rfl | _ := eq_or_ne l i
+  · rwa [ite_eq_left rfl]
+  · rw [ite_eq_right (by omega), TensorProduct.map_one, one_apply_eq_self]
 
 end New.TensorChain
 

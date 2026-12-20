@@ -7,9 +7,11 @@ import TauCeti.NumberTheory.Cyclotomic.RootsOfUnity
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 public import Lib.ClassField.Places.DecompositionCyclotomic
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
 public import Lib.General.NumberTheory.EmbeddingsAndDifferent
@@ -34,8 +36,7 @@ of `E`.
   group, identified with `Gal(E/K)` and `(ℤ/q₁)ˣ`. Composing a fixed embedding of `E` in `ℂ` over
   `K` with these automorphisms gives one embedding for each infinite place, the CM type of `E`.
 * `New.Parameters.numInfPlaces_E`, `New.Parameters.card_placeClass_eq_one_eq_towerDeg`: there are
-  `towerDeg s * φ(q₀)` places, `towerDeg s` of them of class `1` modulo `q₀`; this rests on
-  `cyclotomic q₁ = (cyclotomic q₀)(X ^ towerDeg s)` (`New.Parameters.expand_towerDeg_cyclotomic`).
+  `towerDeg s * φ(q₀)` places, `towerDeg s` of them of class `1` modulo `q₀`.
 * `New.Parameters.exists_zeta_pow_eq`: every root of unity of `E` is a power of `ζ`.
 * `New.Parameters.prod_phi_eq_norm`: the product of the images of `y` under the `K`-embeddings `Φ v`
   of `E` in `ℂ` is the norm of `y` from `E` to `K`.
@@ -95,7 +96,8 @@ variable (P : Parameters) (s : ℕ)
 
 /-- The arithmetic parameters of the tower, in Tau Ceti's representation. -/
 def toTauCeti : TauCeti.OneSidedBound.Parameters :=
-  ⟨P.q₀, P.d, P.dvd_q₀, P.d_prime, P.q₀_dvd_and_not_dvd.1, P.q₀_dvd_and_not_dvd.2⟩
+  ⟨P.q₀, P.d, (by norm_num : 1680 ∣ 18480).trans P.dvd_q₀, P.d_prime, P.q₀_dvd_and_not_dvd.1,
+    P.q₀_dvd_and_not_dvd.2⟩
 
 instance : NeZero P.q₀ := ⟨P.toTauCeti.q₀_ne_zero⟩
 
@@ -139,10 +141,8 @@ lemma sixty_four_lt_d : 64 < P.d := P.toTauCeti.sixty_four_lt_d
 
 /-- Every prime factor of `q₁ = P.q₁ s` divides `n = (d + 1) / 4`, so `q₁ ∣ n ^ q₁`. -/
 lemma q₁_dvd_pow_q₁ : P.q₁ s ∣ ((P.d + 1) / 4) ^ P.q₁ s := by
-  have hn : (P.d + 1) / 4 ≠ 0 := by grind [P.sixty_four_lt_d]
-  refine (Nat.dvd_pow_self_iff (NeZero.ne _) hn).2 fun p hp ↦ ?_
-  obtain ⟨h_prime, h_dvd, -⟩ := Nat.mem_primeFactors.1 hp
-  exact h_prime.mem_primeFactors (P.dvd_d_add_one_div_four_of_dvd_q₁ h_prime h_dvd) hn
+  rw [← P.toTauCeti_q₁]
+  exact P.toTauCeti.q₁_dvd_norm_pow s
 
 variable {s} in
 /-- For every natural divisor `p` of `P.q₁ s = q₀ * towerDeg s`, the Legendre symbol
@@ -154,7 +154,10 @@ lemma chiK_eq_one_of_dvd {p : ℕ} (hp_dvd : p ∣ P.q₁ s) : chiK P.d p = 1 :=
 
 /-- A prime that does not split in `K = ℚ(√-d)`, that is `χ_K(p) ≠ 1`, is at least `13`. -/
 lemma thirteen_le_of_chiK_ne_one {p : ℕ} (hp : p.Prime) (h_ne : chiK P.d p ≠ 1) : 13 ≤ p :=
-  P.toTauCeti.thirteen_le_of_legendreSym_ne_one hp (by rwa [← chiK_eq_legendreSym])
+  -- `11` divides `q₀`, so it splits.
+  P.toTauCeti.thirteen_le_of_legendreSym_ne_one
+    (P.toTauCeti.legendreSym_eq_one_of_dvd_q₀ ((by norm_num : 11 ∣ 18480).trans P.dvd_q₀))
+    hp.ne_zero (by rwa [← chiK_eq_legendreSym])
 
 /-! ### The fields `K` and `E` -/
 
@@ -178,6 +181,16 @@ lemma q₁_mul_d_dvd_q₂ : q₁ P s * P.d ∣ P.q₂ s := by
 lemma coprime_q₁_d : (P.q₁ s).Coprime P.d :=
   P.toTauCeti_q₁ s ▸ P.toTauCeti.coprime_q₁_d s
 
+/-- The absolute discriminant of the quadratic base field `ℚ(√-d)` is `d`. -/
+lemma natAbs_discr_K : (discr P.K).natAbs = P.d := by
+  rw [QuadField.discr_eq_oddPrimeDiscriminant P.d,
+    TauCeti.Multiquadratic.oddPrimeDiscriminant_natAbs]
+
+/-- The order `q₁` is coprime to the absolute discriminant of `K`. -/
+lemma coprime_discr_q₁ : (discr P.K).natAbs.Coprime (P.q₁ s) := by
+  rw [P.natAbs_discr_K]
+  exact (P.coprime_q₁_d s).symm
+
 /-- The field E = K(ζ) obtained from K by adjoining a primitive root of unity ζ of order q₁ = 3^c
 2^s q₀. -/
 def E : Type := CyclotomicField (P.q₁ s) P.K
@@ -193,25 +206,11 @@ def bigOmega : ℝ := Real.exp (chowlaSelbergConst P.d) * (2 * Real.pi / rootDis
 
 instance : IsCyclotomicExtension {P.q₁ s} P.K (P.E s) := CyclotomicField.isCyclotomicExtension ..
 
-/-- Let `P : Parameters` consist of the modulus `q₀` and the prime `d`, and let `s` be a natural
-number. For `P.q₁ s = q₀ * towerDeg s`, the cyclotomic polynomial of order `P.q₁ s` is irreducible
-over the quadratic field `P.K = ℚ(√-d)`. -/
+/-- The cyclotomic polynomial of order `q₁` is irreducible over `K` because `q₁` is
+coprime to the discriminant of `K`. -/
 lemma irreducible_cyclotomic : Irreducible (cyclotomic (P.q₁ s) P.K) := by
-  -- Embed `K` in `M = ℚ(ζ_d)` and prove irreducibility over `M`: as `q₁` is prime to `d`, the field
-  -- `L = M(ζ_{q₁})` has degree at least `φ(d) φ(q₁)` over `ℚ`, so at least `φ(q₁)` over `M`.
-  let M : IntermediateField ℚ Ω := cycloField P.d
-  let L : Type := CyclotomicField (P.q₁ s) M
-  have hζ : IsPrimitiveRoot (zeta (P.q₁ s) M L) (P.q₁ s) := zeta_spec (P.q₁ s) M L
-  have h_deg : P.d.totient * (P.q₁ s).totient ≤ P.d.totient * Module.finrank M L := by
-    rw [← IsCyclotomicExtension.Rat.finrank P.d M, Module.finrank_mul_finrank,
-      IsCyclotomicExtension.Rat.finrank P.d M]
-    exact totient_mul_totient_le_finrank _ _ (P.coprime_q₁_d s) hζ
-      ((zeta_spec P.d ℚ M).map_of_injective (algebraMap M L).injective)
-  -- Irreducibility descends along the embedding of `K` in `M` given by the Gauss sum.
-  refine (monic (P.q₁ s) P.K).irreducible_of_irreducible_map
-    (QuadField.embOfPrimitiveRoot P.d (zeta_spec P.d ℚ M)).toRingHom (cyclotomic (P.q₁ s) P.K) ?_
-  simpa using IsCyclotomicExtension.irreducible_cyclotomic_of_totient_le_finrank M L
-    (Nat.le_of_mul_le_mul_left h_deg (Nat.totient_pos.2 (NeZero.pos P.d)))
+  exact (IsCyclotomicExtension.irreducible_cyclotomic_iff_finrank_eq_totient P.K (P.E s)).2
+    (IsCyclotomicExtension.finrank_eq_totient P.K (P.E s) (P.q₁ s) (P.coprime_discr_q₁ s))
 
 variable {P s} in
 /-- A chosen ℚ-algebra embedding of E = K(ζ), ζ of order q₁, into the cyclotomic field
@@ -245,6 +244,9 @@ lemma algHom_eq_of_mk_eq {φ ψ : P.E s →ₐ[P.K] ℂ}
 /-- The infinite places of E form a commutative group. The law is transported from Gal(E/K) along
 the bijection that sends g to the place of a fixed embedding of E over K composed with g. -/
 instance : CommGroup (P.Φ s) :=
+  -- Bind locally to avoid slow fallback searches for `Module.IsTorsionFree`.
+  have : Module.IsTorsionFree P.K (P.E s) := DivisionSemiring.to_moduleIsTorsionFree
+  have : Module.IsTorsionFree P.K ℂ := DivisionSemiring.to_moduleIsTorsionFree
   (Equiv.ofBijective (fun g : Gal(P.E s/P.K) ↦ InfinitePlace.mk (lift.comp g.toAlgHom).toRingHom)
     (by
       refine ⟨fun g g' h ↦ AlgEquiv.ext fun x ↦ ?_, fun w ↦ ?_⟩
@@ -281,9 +283,12 @@ def ζ : P.E s := zeta (P.q₁ s) P.K (P.E s)
 
 /-- The CM type of E: the embedding at the place v is a fixed embedding of E over K composed with
 the automorphism `New.Parameters.galOfPlace` s v. -/
-instance : CMType (P.E s) where
-  Φ v := (lift.comp (P.galOfPlace s v).toAlgHom).toRingHom
-  mk_Φ := (P.galOfPlace s).left_inv
+instance : CMType (P.E s) :=
+  -- Bind locally to avoid slow fallback searches for `Module.IsTorsionFree`.
+  have : Module.IsTorsionFree P.K (P.E s) := DivisionSemiring.to_moduleIsTorsionFree
+  have : Module.IsTorsionFree P.K ℂ := DivisionSemiring.to_moduleIsTorsionFree
+  { Φ v := (lift.comp (P.galOfPlace s v).toAlgHom).toRingHom
+    mk_Φ := (P.galOfPlace s).left_inv }
 
 /-- For each infinite place `v` of `E`, the embedding `Φ v` of `E` into `ℂ` chosen at `v` restricts
 on `K` to the inclusion of `K` in `ℂ`: `Φ v (algebraMap K E x) = x`. -/
@@ -313,28 +318,6 @@ open IsCyclotomicExtension Finset Polynomial Complex Fintype ZMod NeZero
 namespace New.Parameters
 
 variable {P : Parameters} {s : ℕ}
-
-/-- If the prime `p` divides `N`, then substituting `X ^ (p ^ k)` in the cyclotomic polynomial of
-order `N` gives that of order `N p ^ k`, over any commutative ring `R`. -/
-lemma expand_pow_cyclotomic {p N : ℕ} (hp : p.Prime) (hpN : p ∣ N) (k : ℕ) (R : Type*)
-    [CommRing R] : expand R (p ^ k) (cyclotomic N R) = cyclotomic (N * p ^ k) R := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    -- One more factor `p`: substituting `X ^ p` in `cyclotomic M` gives `cyclotomic (M p)` for
-    -- `p ∣ M = N p ^ k`.
-    rw [pow_succ', expand_mul, ih, cyclotomic_expand_eq_cyclotomic hp (hpN.mul_right _)]
-    ring_nf
-
-/-- Substitution identity `cyclotomic q₁ = (cyclotomic q₀)(X ^ towerDeg s)` for
-`q₁ = q₀ * towerDeg s`, proved by factoring `towerDeg s` into powers of `2` and `3`
-dividing `q₀`. -/
-lemma expand_towerDeg_cyclotomic :
-    expand ℂ (towerDeg s) (cyclotomic P.q₀ ℂ) = cyclotomic (P.q₁ s) ℂ := by
-  -- `towerDeg s` is a power of 3 times a power of 2, and both primes divide `q₀`.
-  rw [q₁, TauCeti.OneSidedBound.towerDeg_eq, expand_mul,
-    expand_pow_cyclotomic Nat.prime_two P.two_dvd_q₀,
-    expand_pow_cyclotomic Nat.prime_three (P.three_dvd_q₀.mul_right _), mul_right_comm, mul_assoc]
 
 variable (s) in
 /-- The number of infinite places `Core.numInfPlaces` of E = K(ζ), ζ of order q₁ = 3^c 2^s q₀, is
@@ -421,15 +404,14 @@ unit modulo `q₁`, and the identity place otherwise; `P.placeClass h_dvd` reduc
 @[simp]
 lemma placeClass_placeOfInt_eq_neg_one_iff {ν : ℤ} (h_dvd : P.q₀ ∣ P.q₁ s) :
     P.placeClass h_dvd (P.placeOfInt s ν) = -1 ↔ (ν : ZMod P.q₀) = -1 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · -- If `ν` is no unit mod `q₁` then `P.placeOfInt s ν = 1`, whose class is `1 ≠ -1`.
-    by_cases h_unit : IsUnit (ν : ZMod (P.q₁ s))
-    · simpa [placeOfInt, placeClass, Units.ext_iff, unitsMap_val, h_unit] using h
-    · have h_one : (1 : ZMod P.q₀) = -1 := by
-        simpa [placeOfInt, placeClass, Units.ext_iff, Units.unitOrOne_of_not_isUnit h_unit] using h
-      exact absurd h_one (by simpa using P.d_pow_ne_neg_one 0)
-  · have h_cop : IsCoprime ν P.q₀ := ((isUnit_intCast_iff_isCoprime ..).1 (by simp [h])).symm
-    simp [Units.ext_iff, placeClass_placeOfInt h_cop, h]
+  simp only [placeClass, placeOfInt, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MulEquiv.apply_symm_apply]
+  revert h_dvd
+  rw [← P.toTauCeti_q₁ s]
+  intro h_dvd
+  simpa only [TauCeti.OneSidedBound.Parameters.placeOfInt_def,
+    ← ZMod.intCast_eq_intCast_iff, Int.cast_neg, Int.cast_one] using!
+    P.toTauCeti.unitsMap_placeOfInt_eq_neg_one_iff s ν
 
 end New.Parameters
 
@@ -467,11 +449,10 @@ lemma prod_phi_eq_norm {y : P.E s} :
     ∏ v : NumberField.InfinitePlace (P.E s), Φ v y = Algebra.norm P.K y := by
   -- The norm is the product of the Galois conjugates `galOfPlace v y`; apply the embedding `Φ 1`,
   -- which fixes `K` and carries `galOfPlace v y` to `Φ v y`.
-  have h_conj (v : P.Φ s) : Φ v y = Φ 1 (P.galOfPlace s v y) := by simpa using phi_mul 1 v y
-  have h_norm : algebraMap P.K (P.E s) (Algebra.norm P.K y) = ∏ v, P.galOfPlace s v y := by
-    rw [Algebra.norm_eq_prod_automorphisms]
-    exact ((P.galOfPlace s).toEquiv.prod_comp (· y)).symm
-  simp [← phi_algebraMap P s 1 (Algebra.norm P.K y), h_norm, h_conj]
+  rw [← phi_algebraMap P s 1 (Algebra.norm P.K y), Algebra.norm_eq_prod_automorphisms,
+    map_prod]
+  refine Fintype.prod_equiv (P.galOfPlace s).toEquiv _ _ fun v ↦ ?_
+  simpa using phi_mul 1 v y
 
 end New.Parameters
 

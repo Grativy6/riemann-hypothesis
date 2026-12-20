@@ -145,7 +145,7 @@ lemma exists_supported_translateDatum_eq {q : ℕ} {x : D.Translations}
   have h_comp := (D.homX j).finHeisenbergOp_finHeisenbergOp (x := idem S • x j) (y := idem Sᶜ • x j)
     (f := (D.homX j).vacElem)
   rw [finHeisenbergOp_vacElem h_int, star_smul, smul_dotProduct, dotProduct_smul, smul_smul, h_orth,
-    ← add_smul, idem_compl, add_sub_cancel, one_smul] at h_comp
+    idem_smul_add_compl_smul] at h_comp
   have h_datum : (D.homX j).finHeisenbergOp (x j) (D.homX j).vacElem =
       (D.homX j).finHeisenbergOp (idem S • x j) (D.homX j).vacElem := by simpa using h_comp.symm
   ext1
@@ -191,7 +191,7 @@ lemma IsWeakChainDatum.translateDatum_mem_standardData (h_weak : IsWeakChainDatu
     ⟨?_, ?_⟩
   · -- `w` lies above `p`, which is prime to `ϑ.normQ` and to `N`
     rw [Nat.cast_mul, w.isPrime.mul_mem_iff_mem_or_mem, not_or]
-    exact ⟨w.isPrime.notMem_of_isCoprime_of_mem hQ.cast hw,
+    exact ⟨natCast_notMem_of_coprime hQ hw,
       (D.natCast_notMem_and_star_notMem_piNPlaces_of_ne hp hw).1⟩
   -- as `M = piM * star piM`, a chosen `star w` above `p` forces `p ∣ M`
   refine hδ.imp_right fun h ↦ ?_

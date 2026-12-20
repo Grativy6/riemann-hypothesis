@@ -109,16 +109,14 @@ lemma forall_smul_mem_Ô_iff_of_map_eq_span {I : Ideal (𝓞 E)} {t : 𝔸f E} (
     (ht : I.map (algebraMap (𝓞 E) (Ô E)) = span {⟨t, ht_mem⟩}) (y : 𝔸f E) :
     (∀ c ∈ I, c • y ∈ Ô E) ↔ t * y ∈ Ô E := by
   -- The `c` in `Ô` with `c y ∈ Ô` form an ideal `J`; it contains `I` iff it contains `I Ô = t Ô`.
-  let J : Ideal (Ô E) :=
-    { carrier := {c : Ô E | c.val * y ∈ Ô E}
-      add_mem' := fun ha hb ↦ by simpa [add_mul] using add_mem ha hb
-      zero_mem' := by simp
-      smul_mem' := fun c _ hx ↦ by simpa [mul_assoc] using mul_mem c.prop hx }
-  calc (∀ c ∈ I, c • y ∈ Ô E) ↔ I ≤ J.comap (algebraMap (𝓞 E) (Ô E)) := by
-        simp only [Algebra.smul_def]
-        rfl -- by definition of `J` and `comap`
+  let J : Ideal (Ô E) := (1 : Submodule (Ô E) (𝔸f E)).colon {y}
+  have mem_J (c : Ô E) : c ∈ J ↔ c.val * y ∈ Ô E := by
+    rw [Submodule.mem_colon_singleton, Submodule.mem_one]
+    exact Set.ext_iff.mp (Subtype.range_coe (s := Ô E)) (c.val * y)
+  calc (∀ c ∈ I, c • y ∈ Ô E) ↔ I ≤ J.comap (algebraMap (𝓞 E) (Ô E)) :=
+        forall₂_congr fun c _ ↦ (mem_J (algebraMap _ _ c)).symm
     _ ↔ span {⟨t, ht_mem⟩} ≤ J := by rw [← map_le_iff_le_comap, ht]
-    _ ↔ t * y ∈ Ô E := by simp [J]
+    _ ↔ t * y ∈ Ô E := by simp [mem_J]
 
 /-- An integral adele is a multiple of the integral idele `t` in `Ô E` exactly when
 multiplication by `t⁻¹` leaves it integral. -/
@@ -521,19 +519,9 @@ noncomputable instance : SemilocalField (LocProd P) where
   isOpen_O := isOpen_set_pi Set.finite_univ fun i _ ↦ isOpen_integer (LocField i.val)
   isTopologicallyNilpotent_ϖ :=
     tendsto_pi_nhds.mpr fun i ↦ tendsto_zero_pow_of_v_lt_one (by simp +decide)
-  isValuationPair a b := by
-    -- the idempotent `e` and the two multipliers `y` and `z` are chosen componentwise
-    have h_local (i : P) : ∃ e ∈ LocInt i.val, ∃ y ∈ LocInt i.val, ∃ z ∈ LocInt i.val,
-        e * e = e ∧ y * (a i - e * (a i - b i)) = a i ∧ z * (a i - e * (a i - b i)) = b i := by
-      obtain ⟨e, he_idem, he_le⟩ := isValuationPair_valuationSubring (LocInt i.val) (a i) (b i)
-      simp only [sup_le_iff, Submodule.span_singleton_le_iff_mem, Submodule.mem_span_singleton]
-        at he_le
-      obtain ⟨⟨y, hy⟩, z, hz⟩ := he_le
-      exact ⟨e, e.prop, y, y.prop, z, z.prop, he_idem, hy, hz⟩
-    choose e he_mem y hy_mem z hz_mem he_idem hy hz using h_local
-    refine ⟨⟨e, fun i _ ↦ he_mem i⟩, funext he_idem, ?_⟩
-    simp only [sup_le_iff, Submodule.span_singleton_le_iff_mem, Submodule.mem_span_singleton]
-    exact ⟨⟨⟨y, fun i _ ↦ hy_mem i⟩, funext hy⟩, ⟨z, fun i _ ↦ hz_mem i⟩, funext hz⟩
+  isValuationPair := by
+    rw [Subring.copy_eq, isValuationPair_iff]
+    exact Subring.IsValuationPair.pi fun i ↦ (LocInt i.val).isValuationPair_toSubring
 
 /-- An element of the product of the completions at `P` lies in the ring of integers `O` exactly
 when each of its components has valuation at most `1`. -/

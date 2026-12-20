@@ -189,6 +189,11 @@ lemma Gf.supportedOn_compl : supportedOn n S.conjClosureᶜ = trivialOn n S := b
   ext g
   grind [mem_supportedOn, mem_trivialOn, atPlace_star_eq_one_iff, star_star]
 
+/-- An adelic element supported at `w` and its conjugate is trivial on any set avoiding both. -/
+lemma Gf.supportedOn_singleton_le_trivialOn (hw : w ∉ S.conjClosure) :
+    supportedOn n {w} ≤ trivialOn n S :=
+  (supportedOn_mono (Set.singleton_subset_iff.2 hw)).trans_eq supportedOn_compl
+
 /-- Elements supported on `S` and its conjugates are trivial at `T` when the two conjugation
 closures are disjoint. -/
 lemma Gf.supportedOn_le_trivialOn_of_disjoint {T : Set (FinPlace E)}
@@ -235,6 +240,11 @@ open scoped Pointwise in
 @[simp]
 lemma star_idem_conjClosure : star (idem S.conjClosure) = idem S.conjClosure := by
   simp [star_idem, S.union_comm]
+
+/-- Projecting to the conjugation closure `S.conjClosure` fixes everything supported on `S`, since
+`S ⊆ S.conjClosure`. -/
+lemma idem_conjClosure_mul_idem : idem S.conjClosure * idem S = idem S := by
+  rw [idem_mul_idem, Set.inter_eq_right.2 Set.subset_union_left]
 
 namespace Gf
 

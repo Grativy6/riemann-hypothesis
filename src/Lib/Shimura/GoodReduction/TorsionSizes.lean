@@ -4,6 +4,7 @@ import Mathlib.Tactic.Linarith.NNRealPreprocessor -- shake: keep (`nlinarith` ov
 import Mathlib.Algebra.GroupWithZero.Torsion
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import TauCeti.Algebra.Module.ZLattice.TorsionPoints
 public import TauCeti.Algebra.Module.Torsion.Int
 public import Lib.Shimura.ComplexTheta.AppellHumbertData
 import Lib.General.Topology
@@ -27,7 +28,6 @@ have valuation `1`, so sizes are periodic and do not see these multipliers.
 * `New.ThetaTori.mul_shift_mem_sizes`: products of sizes with torsion translates of sizes are sizes.
 * `New.ThetaTori.bddAbove_of_mem_sizes`, `New.ThetaTori.IsAmpleType.thetaNorm_pos`: sizes are
   bounded, and the sup norm of `f ≠ 0` is positive.
-* `New.ThetaTori.dense_torsionPoints`: the vectors torsion modulo a full-rank lattice are dense.
 * `New.ThetaTori.LatticeForm.HasShiftBound`: the bound `φ ^ 2 ≤ C * ⨆ x, φ x * φ (x + w)`. It passes
   from `B` to `B'` when the Riemann form of `B - B'` is positive
   (`New.ThetaTori.LatticeForm.HasShiftBound.of_isPosRiemann_sub`), and with `C = 1` it compares
@@ -156,14 +156,16 @@ lemma _root_.New.IsAppellHumbert.sizeAt_thetaShift (hB : IsAppellHumbert B χ)
     B.sizeAt v (B.thetaShift w f) x = B.sizeAt v f (x + w) := by
   simp [sizeAt, hB.thetaShift_thetaShift, hB.valuation_exp_riemannForm]
 
+/-- The local and bundled sizes use the same exponential factor at a torsion point. -/
+private lemma sizeAt_eq_thetaSize (g : V → ℂ) :
+    B.sizeAt v g = TauCeti.AppellHumbertData.thetaSize L v B g := by
+  ext x
+  simp [sizeAt, thetaShift_apply, TauCeti.AppellHumbertData.thetaSize_apply]
+
 /-- The two size predicates measure the same theta functions on the torsion points of `V/L`.
 The local multiplier is a function on `V`, while the bundled semicharacter is defined on `L`. -/
 private lemma mem_sizes_iff_mem_thetaSizes :
     φ ∈ B.sizes v ↔ φ ∈ TauCeti.AppellHumbertData.thetaSizes L v B := by
-  have size_eq (g : V → ℂ) :
-      B.sizeAt v g = TauCeti.AppellHumbertData.thetaSize L v B g := by
-    ext x
-    simp [sizeAt, thetaShift_apply, TauCeti.AppellHumbertData.thetaSize_apply]
   rw [TauCeti.AppellHumbertData.mem_thetaSizes_iff]
   constructor
   · intro h
@@ -178,7 +180,7 @@ private lemma mem_sizes_iff_mem_thetaSizes :
             rw [Pi.pow_apply, Pi.one_apply]
             exact Subtype.ext (by rw [Circle.coe_pow, Circle.coe_one]; exact hχ l l.property)⟩ }
     exact ⟨D, rfl, hD, g, h_ample.isAppellHumbert.mem_thetaSpace_toAppellHumbertData.mpr hg,
-      size_eq g⟩
+      sizeAt_eq_thetaSize g⟩
   · rintro ⟨D, rfl, hD, g, hg, rfl⟩
     -- The translation law only evaluates the multiplier at lattice points.
     let χ : V → ℂ := Function.extend (Subtype.val : L → V) (fun l ↦ ↑(D.semichar l)) 1
@@ -204,7 +206,7 @@ private lemma mem_sizes_iff_mem_thetaSizes :
           obtain ⟨n, hn, hn_pow⟩ := hD.exists_semichar_pow_eq_one
           exact ⟨n, hn, fun l hl ↦ by
             rw [hχ ⟨l, hl⟩, ← Circle.coe_pow, hn_pow, Circle.coe_one]⟩ }
-    rw [← size_eq]
+    rw [← sizeAt_eq_thetaSize]
     obtain ⟨hg_diff, hg_translate⟩ := D.mem_thetaSpace_iff.mp hg
     refine .of_mem_thetaSpace h_ample ⟨hg_diff, fun l hl z ↦ ?_⟩
     simpa [TauCeti.AppellHumbertData.factor_def, hχ ⟨l, hl⟩] using hg_translate ⟨l, hl⟩ z
@@ -283,22 +285,6 @@ lemma eq_zero_of_small_mesh (hf : Continuous f)
   Continuous.ext_on (dense_of_small_mesh (s := {y | f y = 0}) h_small) hf continuous_const
     (fun _ hy ↦ hy)
 
-/-- The vectors in `V` that are torsion modulo the full-rank lattice `L` are dense. -/
-lemma dense_torsionPoints : Dense (torsionPoints L : Set V) := by
-  -- The torsion points contain the lattices `n⁻¹ L`, of mesh tending to zero.
-  have h_mesh : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • (1 : V →L[ℂ] V)) atTop (nhds 0) :=
-    tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _
-  -- For `d = n⁻¹ • 1`, the map `c = n • 1` is a left inverse.
-  refine dense_of_small_mesh (L := L) <|
-    h_mesh.frequently ((eventually_ne_atTop 0).frequently.mono fun n hn ↦ ?_)
-  refine ⟨n, fun y ↦ ?_, fun _ hy ↦ mem_torsionPoints_iff.mpr ⟨n, hn, hy⟩⟩
-  simp [← smul_assoc, hn]
-
-/-- A continuous function that vanishes on the torsion points is zero. -/
-lemma eq_zero_of_torsionPoints (hf : Continuous f) (h_zero : ∀ x : torsionPoints L, f x = 0) :
-    f = 0 :=
-  Continuous.ext_on dense_torsionPoints hf continuous_const fun x hx ↦ h_zero ⟨x, hx⟩
-
 section SizeBounds
 
 variable (hφ : φ ∈ B.sizes v)
@@ -367,11 +353,15 @@ lemma IsAmpleType.nsmul (h_ample : IsAmpleType B χ) (hn : n ≠ 0) : IsAmpleTyp
 /-- The sup norm `B.thetaNorm v f` of a nonzero theta function `f` of type `(B, χ)` is positive. -/
 lemma IsAmpleType.thetaNorm_pos (h_ample : IsAmpleType B χ) (hf : f ∈ B.thetaSpace χ)
     (h_ne : f ≠ 0) : 0 < B.thetaNorm v f := by
-  -- `f` is nonzero at some torsion point, and there its size is positive.
-  have h_not_zero : ¬∀ x : torsionPoints L, f x = 0 :=
-    mt (eq_zero_of_torsionPoints hf.1.continuous) h_ne
-  simpa [sizeAt, thetaShift, lt_ciSup_iff (bddAbove_of_mem_sizes ⟨h_ample, hf⟩), v.pos_iff]
-    using h_not_zero
+  -- Ample theta functions have bounded sizes, so the finite supremum agrees with Tau Ceti's
+  -- extended supremum after coercion.
+  have h_bdd : BddAbove (range (B.sizeAt v f)) := bddAbove_of_mem_sizes ⟨h_ample, hf⟩
+  have h_norm : (B.thetaNorm v f : ENNReal) = TauCeti.AppellHumbertData.thetaNorm L v B f := by
+    rw [LatticeForm.thetaNorm, ENNReal.coe_iSup h_bdd, sizeAt_eq_thetaSize,
+      ← TauCeti.AppellHumbertData.thetaNorm_def]
+  apply ENNReal.coe_pos.mp
+  rw [h_norm]
+  exact TauCeti.AppellHumbertData.thetaNorm_pos hf.1.continuous h_ne
 
 /-- Given an Appell–Humbert datum `(B, χ)` with positive Riemann form on a full-rank lattice `L`,
 theta functions `f` of Appell–Humbert type `(B', ζ)` and `g` of type `(B + -B', χ * ζ⁻¹)`, and a
@@ -385,14 +375,8 @@ lemma exists_torsion_thetaShift_mul_mem {ζ : V → ℂ} (hB : IsAppellHumbert B
       B'.thetaShift (u - t) f * (B + -B').thetaShift u g ∈ B.thetaSpace χ := by
   -- With `E`, `E'` the Riemann forms of `B`, `B'`, solve `E(u, ·) = E'(t, ·)`. If `r • t ∈ L`,
   -- then `r • u` lies in the dual lattice of `B`, so `u` is torsion.
-  obtain ⟨N, hN, hNL⟩ := hB.exists_nsmul_mem_of_mem_dualLattice (hp := h_pos)
-  let u₀ : V := (B.riemannForm.toDual h_pos.nondegenerate).symm (B'.riemannForm t)
-  have hu₀ (y : V) : B.riemannForm u₀ y = B'.riemannForm t y := by simp [u₀]
-  obtain ⟨r, hr, hrt⟩ := mem_torsionPoints_iff.mp t.property
-  have h_dual : r • u₀ ∈ B.dualLattice := fun l hl ↦ by
-    simpa [hu₀] using hζ.le_dualLattice hrt l hl
-  let u : torsionPoints L := ⟨u₀, mem_torsionPoints_iff.mpr
-    ⟨N * r, mul_ne_zero hN hr, by simpa [mul_smul] using hNL _ h_dual⟩⟩
+  obtain ⟨u, hu⟩ := hB.toAppellHumbertData.exists_torsionPoint_riemannForm_eq
+    (hB.isPositive_toAppellHumbertData h_pos).nondegenerate hζ.toAppellHumbertData t
   refine ⟨u, ?_⟩
   -- The exponents `E'(l, u - t)` and `E(l, u) - E'(l, u)` that twist the multipliers cancel.
   suffices B'.thetaShift (u - t) f * (B + -B').thetaShift u g ∈ (B' + (B + -B')).thetaSpace χ by
@@ -403,7 +387,7 @@ lemma exists_torsion_thetaShift_mul_mem {ζ : V → ℂ} (hB : IsAppellHumbert B
   refine congrArg (· * _) (congrArg (· * _) ?_)
   have h_eq : B'.riemannForm l (↑u - ↑t) + (B + -B').riemannForm l ↑u = 0 := by
     simp only [map_add, map_neg, LinearMap.add_apply, LinearMap.neg_apply, map_sub]
-    rw [riemannForm_swap (B := B) (↑u) l, hu₀ l, ← riemannForm_swap (B := B') (↑t) l]
+    rw [← hB.toAppellHumbertData_riemannForm, hu l, hζ.toAppellHumbertData_riemannForm]
     ring
   -- The opposite arguments give inverse phases, and the two factors of ζ cancel.
   simp only [Pi.mul_apply, Pi.inv_apply, RealComplexForm.riemannPhase,

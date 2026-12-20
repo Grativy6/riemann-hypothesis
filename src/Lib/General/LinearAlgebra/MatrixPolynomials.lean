@@ -8,7 +8,6 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-import TauCeti.Algebra.Polynomial.Star
 public import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import Lib.General.Groups.CongruenceSubgroups
@@ -63,7 +62,9 @@ lemma New.Rows.variableMinor_ne_zero (τ : Φ) (i : l → n') (j : l → n) (hi 
   let f : l × l → Φ × n' × n := fun x ↦ (τ, x.map i j)
   have hf : f.Injective := (Prod.mk_right_injective τ).comp (hi.prodMap hj)
   have h_rename : variableMinor τ i j = rename f (mvPolynomialX l l ℂ).det := by
-    simp [det_apply, variableMinor, f]
+    rw [(rename f).map_det]
+    apply congrArg Matrix.det
+    exact Matrix.ext fun a b ↦ (rename_X f (a, b)).symm
   rw [h_rename, map_ne_zero_iff _ (rename_injective f hf)]
   exact det_mvPolynomialX_ne_zero l ℂ
 
@@ -93,8 +94,8 @@ end TraceFormDefs
 /-!
 ## Polynomials evaluated at matrices and fixed matrices
 
-`New.star_aeval`, `New.map_aeval_matrix` and `New.aeval_semiconj` say that `z(Y)` is compatible
-with star, with ring maps and with intertwining matrices.
+`New.map_aeval_matrix` and `New.aeval_semiconj` say that `z(Y)` is compatible with ring maps and
+with intertwining matrices.
 -/
 
 namespace New
@@ -103,12 +104,6 @@ open Matrix Polynomial GeneralLinearGroup Finset Algebra
 
 variable {R S n m : Type*} [CommRing R] [CommRing S] [Fintype n] [DecidableEq n] {σ : S →+* S}
   [Fintype m] {ψ : R →+* S} {c : Matrix m n R} {x Y : Matrix n n R}
-
-/-- For an `R`-algebra `A` with compatible star structures, the star of `q(x)` is the value at
-`star x` of the polynomial obtained from `q` by applying the star of `R` to its coefficients. -/
-lemma star_aeval {A : Type*} [StarRing R] [Semiring A] [StarRing A] [Algebra R A] [StarModule R A]
-    (x : A) (q : R[X]) : star (aeval x q) = aeval (star x) (q.map (starRingEnd R)) := by
-  exact Polynomial.star_aeval q x
 
 /-- Applying the ring map `ψ` to the entries of `z(Y)` gives the value at the matrix `Y.map ψ` of
 the polynomial `z.map ψ`. -/

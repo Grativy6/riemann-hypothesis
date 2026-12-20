@@ -7,6 +7,7 @@ import Lib.Adelic.Landherr
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Witt.WittTheorem
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
 
 /-!
 # Maximal compact subgroup, splittings of isotropic frames and the Iwasawa decomposition
@@ -128,10 +129,9 @@ private lemma twice_gram_signRows :
   calc
     _ = Xᴴ * X + (ε : ℂ) • (Xᴴ * signMatrix s * X) := by
       ext a b
-      simp only [signMatrix, Matrix.mul_apply, Matrix.add_apply, Matrix.smul_apply,
-        conjTranspose_apply, submatrix_apply, id, diagonal_apply, mul_ite, mul_zero,
-        Finset.sum_ite_eq', Finset.mem_univ, ite_true, smul_eq_mul, Finset.mul_sum,
-        ← Finset.sum_add_distrib]
+      simp only [signMatrix, ↓ Matrix.mul_diagonal, Matrix.mul_apply, Matrix.add_apply,
+        Matrix.smul_apply, conjTranspose_apply, submatrix_apply, id, smul_eq_mul,
+        Finset.mul_sum, ← Finset.sum_add_distrib]
       rw [← Finset.sum_subtype (Finset.univ.filter (s · = ε)) (by simp)
         fun i ↦ 2 * star (X i a) * X i b, Finset.sum_filter]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -144,10 +144,7 @@ open scoped Classical in
 of coordinates `i` with `s i = ε`, for either sign `ε`. -/
 lemma rank_le_card_preimage_of_isotropic [Finite p] :
     X.rank ≤ card (s ⁻¹' {ε}) := by
-  rw [← rank_conjTranspose_mul_self X, ← twice_gram_signRows h_iso ε]
-  calc
-    _ ≤ card {i // s i = ε} := (rank_mul_le_right _ _).trans (rank_le_card_height _)
-    _ = card (s ⁻¹' {ε}) := Fintype.card_congr (Equiv.refl _)
+  exact TauCeti.rank_le_card_preimage_of_isotropic (s := s) h_iso ε
 
 end New
 
@@ -159,19 +156,8 @@ open scoped Classical in
 `hyperbolicSigns p` (1 on the first copy, -1 on the second) joined with some `s₀` on `Fin m`. -/
 lemma New.exists_equiv_hyperbolicSigns {n p : Type*} [Fintype n] [Fintype p] {s : n → ℤˣ}
     (h_card : ∀ ε : ℤˣ, card p ≤ card (s ⁻¹' {ε})) :
-    ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (e : (p ⊕ p) ⊕ Fin m ≃ n), s ∘ e = hyperbolicSigns p ⊕ᵥ s₀ := by
-  obtain ⟨f⟩ : Nonempty (p ↪ s ⁻¹' {1}) := Function.Embedding.nonempty_of_card_le (h_card 1)
-  obtain ⟨f'⟩ : Nonempty (p ↪ s ⁻¹' {-1}) := Function.Embedding.nonempty_of_card_le (h_card (-1))
-  have hf (i : p) : s (f i) = 1 ∧ s (f' i) = -1 := ⟨(f i).prop, (f' i).prop⟩
-  let φ : p ⊕ p → n := Sum.elim (fun i ↦ f i) (fun i ↦ f' i)
-  have hφ : φ.Injective :=
-    (Subtype.val_injective.comp f.injective).sumElim (Subtype.val_injective.comp f'.injective)
-      fun i j h_eq ↦ by simpa [hf] using congrArg s h_eq
-  let e : (p ⊕ p) ⊕ Fin (card {a : n // a ∉ Set.range φ}) ≃ n :=
-    ((Equiv.ofInjective φ hφ).sumCongr (equivFin {a : n // a ∉ Set.range φ}).symm).trans
-      (Equiv.sumCompl (· ∈ Set.range φ))
-  refine ⟨_, fun i ↦ s (e (.inr i)), e, funext fun x ↦ ?_⟩
-  rcases x with (i | i) | i <;> simp [e, φ, hf]
+    ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (e : (p ⊕ p) ⊕ Fin m ≃ n), s ∘ e = hyperbolicSigns p ⊕ᵥ s₀ :=
+  TauCeti.exists_equiv_comp_eq_sumElim_one_neg_one h_card
 
 open scoped Classical in
 /-- If the columns of a left invertible matrix `k` span an isotropic subspace of `V`, then each
@@ -187,9 +173,9 @@ lemma New.Space.card_le_card_preimage_of_isotropic {E : Type*} [Field E] [CMType
   refine le_trans ?_ (rank_le_card_preimage_of_isotropic (X := X) ?_ ε)
   · simpa [X, ← Matrix.map_mul, Matrix.mul_assoc, hl] using
       Matrix.rank_mul_le_right ((l.map toAdele * V.x.val).map (evalInf w)) X
-  · have h_sign : (stdForm E s).map (evalInf w) = signMatrix s := by simp [signMatrix, stdForm]
-    simp only [X, ← h_sign, ← conjTranspose_map (evalInf w) fun _ ↦ rfl, ← Matrix.map_mul,
-      V.gram_at_point_eq_map, h_iso, Matrix.map_zero, map_zero]
+  · rw [Matrix.mul_assoc, conjTranspose_map_evalInf_mul_signMatrix_mul, ← Matrix.mul_assoc,
+      V.gram_at_point_eq_map, h_iso]
+    simp
 
 /-- Let `k` be a left invertible `n × p` matrix over `E` whose columns span an isotropic subspace of
 `V`, that is, `kᴴ J k = 0` for the Gram matrix `J`. Then `k` is the frame `D.k` of a splitting `D`

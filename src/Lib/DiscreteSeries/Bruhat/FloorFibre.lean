@@ -21,7 +21,7 @@ spanned by the basis vectors of floor at least `b`; `oppositeIndex` exchanges th
 and `e*_a`.
 
 A vector `y` is chosen with given products with earlier basis vectors and with a given norm
-`h(y, y)`. Here `New.LeFibreMeasure μ ν π b l` says that the measure `l` is at most the fibre
+`h(y, y)`. Here `IsLeFiberMeasure μ ν π b l` says that the measure `l` is at most the fibre
 measure `dμ / dν` of the map `π` over the point `b`.
 
 ## Main definitions and results
@@ -56,18 +56,11 @@ Known; see `Lib.DiscreteSeries.Bruhat.ComplexPlace` for sources.
 namespace New.Floors
 
 open Matrix MeasureTheory Measure RealPlace FloorGroups
+open TauCeti (IsLeFiberMeasure)
 
 variable {𝔰 : Shape}
 
 /-! ### Linear conditions and quadrics -/
-
-/-- For the matrix `inclMatrix ℂ f` of the map that sends the basis vector at `a` to the one at
-`f a`, the image of a vector `(t, v)` under the matrix of `f ⊕ g` is the sum of the images of
-`t` and `v`. -/
-lemma inclMatrix_sumElim_mulVec {α β ι : Type} [Fintype α] [Fintype β] [DecidableEq ι]
-    (f : α → ι) (g : β → ι) (t : α → ℂ) (v : β → ℂ) :
-    inclMatrix ℂ (Sum.elim f g) *ᵥ Sum.elim t v = inclMatrix ℂ f *ᵥ t + inclMatrix ℂ g *ᵥ v :=
-  funext fun _ ↦ Fintype.sum_sum_type _
 
 /-- Let `f` and `g` together enumerate the index set `ι`. On the vectors whose coordinates along
 `f` are `c`, Lebesgue measure in the coordinates along `g` is at most the fibre measure of
@@ -75,22 +68,23 @@ lemma inclMatrix_sumElim_mulVec {α β ι : Type} [Fintype α] [Fintype β] [Dec
 lemma leFiberMeasure_coords {α β ι : Type} [Fintype α] [Fintype β] [Fintype ι]
     [DecidableEq ι] {f : α → ι} {g : β → ι} (hf : f.Injective)
     (hg : g.Injective) (h_compl : Set.range g = (Set.range f)ᶜ) (c : α → ℂ) :
-    LeFibreMeasure volume volume (fun y : ι → ℂ ↦ y ∘ f) c
+    IsLeFiberMeasure volume volume (fun y : ι → ℂ ↦ y ∘ f) c
       (volume.map fun v : β → ℂ ↦ inclMatrix ℂ f *ᵥ c + inclMatrix ℂ g *ᵥ v) := by
-  let : DecidableEq α := Classical.decEq α
   have h_ne (a : α) (b : β) : f a ≠ g b := fun h ↦ h_compl.subset ⟨b, rfl⟩ ⟨a, h⟩
   have h_bij : (Sum.elim f g).Bijective := by
     refine ⟨hf.sumElim hg h_ne, Set.range_eq_univ.1 ?_⟩
     rw [Set.Sum.elim_range, h_compl, Set.union_compl_self]
-  let φ (p : (α → ℂ) × (β → ℂ)) : ι → ℂ := inclMatrix ℂ f *ᵥ p.1 + inclMatrix ℂ g *ᵥ p.2
-  have h_vol : MeasurePreserving φ := by
-    simp only [φ, ← inclMatrix_sumElim_mulVec]
-    exact (measurePreserving_inclMatrix (.ofBijective _ h_bij)).comp measurePreserving_sumElim
+  let e := Equiv.ofBijective _ h_bij
+  let φ (p : (α → ℂ) × (β → ℂ)) := inclMatrix ℂ e *ᵥ Sum.elim p.1 p.2
+  have h_vol : MeasurePreserving φ :=
+    (measurePreserving_inclMatrix e).comp measurePreserving_sumElim
   have h_fibre (t : α → ℂ) (v : β → ℂ) : φ (t, v) ∘ f = t := by
-    ext a
-    simp [φ, inclMatrix, mulVec, dotProduct, Matrix.one_apply, hf.eq_iff, h_ne a]
-  exact .of_measurePreserving h_vol (by fun_prop) h_fibre
-    fun _ ↦ Continuous.continuousAt (by fun_prop)
+    funext a
+    change φ (t, v) (e (.inl a)) = t a
+    simp [φ, inclMatrix, submatrix_mulVec_equiv]
+  simp only [← inclMatrix_sumElim_mulVec]
+  exact isLeFiberMeasure_of_measurePreserving h_vol (by fun_prop) h_fibre
+    fun _ ↦ Continuous.continuousAt (by simp [φ, e, inclMatrix_sumElim_mulVec]; fun_prop)
 
 /-- The operation `oppositeIndex` exchanging `e_a` with `e*_a` is an involution. -/
 lemma involutive_oppositeIndex : (oppositeIndex (𝔰 := 𝔰)).Involutive :=
@@ -168,11 +162,11 @@ private lemma lintegral_flatChart_eq_lintegral {ι : Type} [Fintype ι] {T : Mat
 
 /-- Let `h` be the orthogonal sum of a hyperbolic plane and a hermitian form `T` (its Gram matrix is
 `planeSumGram T`). Half the measure `quadricMeasure` of the quadric `h(v, v) = t₀`, which is indexed
-by `skewOfLevel t₀ = i t₀ / 2`, is at most the fibre measure `dv / dh(v, v)` (`LeFibreMeasure`)
+by `skewOfLevel t₀ = i t₀ / 2`, is at most the fibre measure `dv / dh(v, v)` (`IsLeFiberMeasure`)
 over `t₀`. -/
 lemma leFiberMeasure_quadricMeasure {ι : Type} [Fintype ι] {T : Matrix ι ι ℂ}
     (hT : Tᴴ = T) (t₀ : ℝ) :
-    LeFibreMeasure volume volume (fun v : Fin 2 ⊕ ι → ℂ ↦ (star v ⬝ᵥ planeSumGram T *ᵥ v).re) t₀
+    IsLeFiberMeasure volume volume (fun v : Fin 2 ⊕ ι → ℂ ↦ (star v ⬝ᵥ planeSumGram T *ᵥ v).re) t₀
       ((2 : ENNReal)⁻¹ • Place.quadricMeasure T (skewOfLevel t₀)) := by
   have h_unit : ∀ᵐ p : (ℂ × (ι → ℂ)) × skewAdjoint ℂ ∂volume.prod complexPlace.skewMeasure,
       IsUnit p.1.1 :=
@@ -197,18 +191,18 @@ lemma leFiberMeasure_quadricMeasure {ι : Type} [Fintype ι] {T : Matrix ι ι �
     h_unit.mono fun p hp _ ↦ h_form t p hp
   simp (disch := fun_prop) only [← Measure.map_smul]
   rw [← withDensity_const]
-  exact .of_coordinates (ψ := ψ) (w := fun _ _ ↦ 2⁻¹) (by fun_prop) h_meas measurable_const
-    Filter.univ_mem (fun t _ ↦ h_form_ae t)
+  exact isLeFiberMeasure_of_coordinates (ψ := ψ) (w := fun _ _ ↦ 2⁻¹) (by fun_prop) h_meas
+    measurable_const Filter.univ_mem (fun t _ ↦ h_form_ae t)
     (.of_forall fun p ↦ ⟨(h_cont p).continuousAt, continuousAt_const⟩)
     fun K hK ↦ (h_integral K hK).le
 
 /-- Let `h` be the form with Gram matrix `J₁` and `V_b` the span of the basis vectors of floor at
 least `b`, with Lebesgue measure `floorVolume b`. Half the measure `floorQuadricMeasure` of the
 quadric `h(y, y) = t₀` in `V_b`, indexed by `skewOfLevel t₀ = i t₀ / 2` and taken in the
-hyperbolic basis `complexBasis 𝔰`, is at most the fibre measure `dy / dh(y, y)` (`LeFibreMeasure`)
+hyperbolic basis `complexBasis 𝔰`, is at most the fibre measure `dy / dh(y, y)` (`IsLeFiberMeasure`)
 on `V_b`. -/
 lemma leFiberMeasure_floorQuadric (b : Fin 𝔰.n) (t₀ : ℝ) :
-    LeFibreMeasure (floorVolume b) volume
+    IsLeFiberMeasure (floorVolume b) volume
       (fun y : 𝔰.BesselIndex → ℂ ↦ (star y ⬝ᵥ 𝔰.J₁ *ᵥ y).re) t₀
       ((2 : ENNReal)⁻¹ • (complexBasis 𝔰).floorQuadricMeasure b (skewOfLevel t₀)) := by
   have h_herm : (hyperbolicGram (FloorPairs b 0) (1 : Matrix {i // i ≠ 𝔰.k₀} {i // i ≠ 𝔰.k₀} ℂ))ᴴ =
@@ -223,17 +217,17 @@ lemma leFiberMeasure_floorQuadric (b : Fin 𝔰.n) (t₀ : ℝ) :
       (star v ⬝ᵥ planeSumGram (hyperbolicGram (FloorPairs b 0) 1) *ᵥ v).re =
         (star ((complexBasis 𝔰).floorBasis b *ᵥ v) ⬝ᵥ
           𝔰.J₁ *ᵥ (complexBasis 𝔰).floorBasis b *ᵥ v).re := by
-    simp [← (complexBasis 𝔰).gram_floorBasis b, star_mulVec_dotProduct, ← Matrix.mul_assoc]
+    simp [← (complexBasis 𝔰).gram_floorBasis b, Matrix.star_mulVec_dotProduct, ← Matrix.mul_assoc]
   exact .map ((leFiberMeasure_quadricMeasure h_herm t₀).congr (.of_forall h_form))
     (by fun_prop) (by fun_prop) (by fun_prop)
 
 /-- For a shape `𝔰` and a floor `b`, let `h` be the form with Gram matrix `𝔰.J₁` and `V_b` the
 span of the basis vectors of floor (`floorOf`) at least `b`, with Lebesgue measure
 `floorVolume b`. On the vectors `y` orthogonal for `h` to all basis vectors of floor less than
-`b`, `floorVolume b` is at most the fibre measure (`LeFibreMeasure`) over `0` of the map sending
+`b`, `floorVolume b` is at most the fibre measure (`IsLeFiberMeasure`) over `0` of the map sending
 `y` to its products `(𝔰.J₁ *ᵥ y) i` with those basis vectors `i`. -/
 private lemma leFiberMeasure_floorVolume (b : Fin 𝔰.n) :
-    LeFibreMeasure volume volume
+    IsLeFiberMeasure volume volume
       (fun (y : 𝔰.BesselIndex → ℂ) (i : {i : 𝔰.BesselIndex // floorOf i < b}) ↦ (𝔰.J₁ *ᵥ y) i) 0
       (floorVolume b) := by
   have h_compl : Set.range (Subtype.val : {i : 𝔰.BesselIndex // b ≤ floorOf i} → 𝔰.BesselIndex) =
@@ -241,7 +235,7 @@ private lemma leFiberMeasure_floorVolume (b : Fin 𝔰.n) :
     rw [range_oppositeIndex_val, Subtype.range_coe_subtype]
     ext i
     simp [floorOf_oppositeIndex]
-  have h_coords : LeFibreMeasure volume volume
+  have h_coords : IsLeFiberMeasure volume volume
       (fun (y : 𝔰.BesselIndex → ℂ) (i : {i : 𝔰.BesselIndex // floorOf i < b}) ↦
         y (oppositeIndex i)) 0 (floorVolume b) := by
     simpa [Function.comp_def] using leFiberMeasure_coords
@@ -254,17 +248,17 @@ private lemma leFiberMeasure_floorVolume (b : Fin 𝔰.n) :
 /-- The frame vector `f_b` of floor `b`, the basis vector of index `besselFrame b`. The vectors
 `y` orthogonal for the form `h` of matrix `J₁` to the basis vectors of lower floors (`floorOf`)
 form `V_b`. Half the measure of the quadric `h(y, y) = h(f_b, f_b)` in `V_b`, which is the default
-level of `floorQuadricMeasure b`, is at most the fibre measure (`LeFibreMeasure`) of the products of
-`y` with these vectors and with itself. -/
+level of `floorQuadricMeasure b`, is at most the fibre measure (`IsLeFiberMeasure`) of the products
+of `y` with these vectors and with itself. -/
 lemma leFiberMeasure_frameVector (b : Fin 𝔰.n) :
-    LeFibreMeasure volume volume
+    IsLeFiberMeasure volume volume
       (fun y : 𝔰.BesselIndex → ℂ ↦
         (fun i : {i : 𝔰.BesselIndex // floorOf i < b} ↦ (𝔰.J₁ *ᵥ y) i, (star y ⬝ᵥ 𝔰.J₁ *ᵥ y).re))
       (fun i : {i : 𝔰.BesselIndex // floorOf i < b} ↦ 𝔰.J₁ i.val (𝔰.besselFrame b),
         (𝔰.J₁ (𝔰.besselFrame b) (𝔰.besselFrame b)).re)
       ((2 : ENNReal)⁻¹ • (complexBasis 𝔰).floorQuadricMeasure b) := by
   have h_low (i : {i : 𝔰.BesselIndex // floorOf i < b}) : floorOf i.1 < 𝔰.ϱ := i.2.trans_le b.is_le
-  have h_linear : LeFibreMeasure volume volume
+  have h_linear : IsLeFiberMeasure volume volume
       (fun (y : 𝔰.BesselIndex → ℂ) (i : {i : 𝔰.BesselIndex // floorOf i < b}) ↦ (𝔰.J₁ *ᵥ y) i) 0
       (floorVolume b) :=
     leFiberMeasure_floorVolume b
@@ -306,9 +300,9 @@ lemma re_form_dualPoint (a : Fin 𝔰.ϱ) (μ : ℂ) (v : {i : 𝔰.BesselIndex 
 /-- For the form `h` of matrix `J₁`, consider the products of `y` with `e_a` and with the basis
 vectors of lower floors (`floorOf`). Over their values at `e*_a` (index `eStar a`), the image of
 `dμ dv` under `dualPoint a (μ, v) = e*_a + v + μ e_a` is at most the fibre measure
-(`LeFibreMeasure`). -/
+(`IsLeFiberMeasure`). -/
 lemma leFiberMeasure_dualPoint (a : Fin 𝔰.ϱ) :
-    LeFibreMeasure volume volume
+    IsLeFiberMeasure volume volume
       (fun (y : 𝔰.BesselIndex → ℂ) (i : {i : 𝔰.BesselIndex // floorOf i < a ∨ i = .inl a}) ↦
         (𝔰.J₁ *ᵥ y) i)
       (fun i : {i : 𝔰.BesselIndex // floorOf i < a ∨ i = .inl a} ↦ 𝔰.J₁ i.val (eStar a))
@@ -409,29 +403,27 @@ private lemma lintegral_heisenbergCoordMap (a : Fin 𝔰.ϱ) {K : (𝔰.BesselIn
     ∫⁻ t : ℝ in Set.univ, ∫⁻ p, 2⁻¹ * K (heisenbergCoordMap a t p)
         ∂volume.prod complexPlace.skewMeasure =
       ∫⁻ y, K y ∂volume.map (dualPoint a) := by
-  have hψ : Continuous (heisenbergCoordMap a).uncurry := by fun_prop
-  calc ∫⁻ t : ℝ in Set.univ, ∫⁻ p, 2⁻¹ * K (heisenbergCoordMap a t p)
-          ∂volume.prod complexPlace.skewMeasure
-      = 2⁻¹ * ∫⁻ t : ℝ, ∫⁻ v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ,
+  calc
+    _ = 2⁻¹ * ∫⁻ t : ℝ, ∫⁻ v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ,
           ∫⁻ β, K (heisenbergCoordMap a t (v, β)) ∂complexPlace.skewMeasure := by
         simp (disch := first | fun_prop | finiteness) only [restrict_univ, lintegral_const_mul',
           lintegral_prod]
+    -- Fubini exchanges the level t and the vector v, leaving the skew coordinate β innermost.
     _ = 2⁻¹ * ∫⁻ v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ, ∫⁻ t : ℝ,
-          ∫⁻ β, K (heisenbergCoordMap a t (v, β)) ∂complexPlace.skewMeasure := by
-        rw [lintegral_lintegral_swap (by fun_prop)]
+          ∫⁻ β, K (heisenbergCoordMap a t (v, β)) ∂complexPlace.skewMeasure :=
+        congrArg (2⁻¹ * ·) (lintegral_lintegral_swap (by fun_prop))
     _ = ∫⁻ v, ∫⁻ p : ℝ × skewAdjoint ℂ, K (heisenbergCoordMap a p.1 (v, p.2))
           ∂((2 : ENNReal)⁻¹ • volume).prod complexPlace.skewMeasure := by
         simp (disch := first | fun_prop | finiteness) only [prod_smul_left,
           lintegral_const_mul', lintegral_prod, lintegral_smul_measure, smul_eq_mul]
-    _ = ∫⁻ y, K y ∂volume.map (dualPoint a) :=
-        (lintegral_map_dualPoint a (q := heisenbergShift a) hK).symm
+    _ = _ := (lintegral_map_dualPoint a (q := heisenbergShift a) hK).symm
 
 /-- On the image under `dualPoint a (μ, v) = e*_a + v + μ e_a` of `dμ dv`, half the image of the
 measure of the Heisenberg group of floor `a` under `u ↦ u e*_a` is at most the fibre measure
-`dμ dv / dh(y, y)` (`LeFibreMeasure`) over the value `0`, for the form `h` of matrix `J₁`. Here
+`dμ dv / dh(y, y)` (`IsLeFiberMeasure`) over the value `0`, for the form `h` of matrix `J₁`. Here
 `eStar a` is the index of `e*_a`. -/
 lemma leFiberMeasure_heisenbergMeasure (a : Fin 𝔰.ϱ) :
-    LeFibreMeasure (volume.map (dualPoint a)) volume
+    IsLeFiberMeasure (volume.map (dualPoint a)) volume
       (fun y : 𝔰.BesselIndex → ℂ ↦ (star y ⬝ᵥ 𝔰.J₁ *ᵥ y).re) 0
       ((2 : ENNReal)⁻¹ • (complexPlace.heisenbergMeasure a).map
         fun u : 𝔰.G₁ ↦ (u : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) *ᵥ Pi.single (eStar a) 1) := by
@@ -446,18 +438,19 @@ lemma leFiberMeasure_heisenbergMeasure (a : Fin 𝔰.ϱ) :
     ← h_zero]
   simp (disch := fun_prop) only [← Measure.map_smul]
   rw [← withDensity_const]
-  exact .of_coordinates (w := fun _ _ ↦ 2⁻¹) (by fun_prop) hψ.measurable measurable_const
-    Filter.univ_mem (fun t _ ↦ .of_forall fun p _ ↦ re_form_heisenbergCoordMap a t p)
+  exact isLeFiberMeasure_of_coordinates (w := fun _ _ ↦ 2⁻¹) (by fun_prop) hψ.measurable
+    measurable_const Filter.univ_mem
+    (fun t _ ↦ .of_forall fun p _ ↦ re_form_heisenbergCoordMap a t p)
     (.of_forall fun p ↦ ⟨(hψ.uncurry_right p).continuousAt, continuousAt_const⟩)
     fun _ hK ↦ le_of_eq (lintegral_heisenbergCoordMap a hK)
 
 /-- The dual vector `e*_a` of floor `a`, of index `eStar a`. For the form `h` of matrix `J₁`, on the
 isotropic vectors `y` with `h(e_a, y) = 1` that are orthogonal to the basis vectors of lower floors
 (`floorOf`), half the image of the measure of the Heisenberg group under `u ↦ u e*_a` is at most the
-fibre measure (`LeFibreMeasure`) of the products of `y` with these vectors, with `e_a` and with
+fibre measure (`IsLeFiberMeasure`) of the products of `y` with these vectors, with `e_a` and with
 itself. -/
 lemma leFiberMeasure_dualVector (a : Fin 𝔰.ϱ) :
-    LeFibreMeasure volume volume
+    IsLeFiberMeasure volume volume
       (fun y : 𝔰.BesselIndex → ℂ ↦
         (fun i : {i : 𝔰.BesselIndex // floorOf i < a ∨ i = .inl a} ↦ (𝔰.J₁ *ᵥ y) i,
           (star y ⬝ᵥ 𝔰.J₁ *ᵥ y).re))
@@ -467,17 +460,6 @@ lemma leFiberMeasure_dualVector (a : Fin 𝔰.ϱ) :
   (leFiberMeasure_dualPoint a).trans (leFiberMeasure_heisenbergMeasure a) (by fun_prop)
 
 /-! ### Inversion -/
-
-/-- The image under inversion of the convolution `μ ∗ₘ ν` of two s-finite measures is the
-convolution of their images in the opposite order. -/
-lemma inv_mconv {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G]
-    (μ ν : Measure G) [SFinite μ] [SFinite ν] : (μ ∗ₘ ν).inv = ν.inv ∗ₘ μ.inv := by
-  refine ext_of_lintegral _ fun f hf ↦ ?_
-  rw [Measure.inv, lintegral_map hf measurable_inv, lintegral_mconv (by fun_prop),
-    lintegral_lintegral_swap (by fun_prop), lintegral_mconv hf]
-  -- Both sides are now double integrals; unfold the two inverted measures.
-  simp (disch := fun_prop) only [Measure.inv, lintegral_map, _root_.mul_inv_rev]
-  rw [lintegral_map (by fun_prop) measurable_inv]
 
 /-- The Haar measure of the unitary group of the span of the vectors `x_i`, carried into `G₁` by
 `embedH`, is invariant under inversion. -/
@@ -496,15 +478,12 @@ instance (l : ℕ) : (complexPlace.heisenbergMeasure l : Measure 𝔰.G₁).IsIn
   swap
   · simp [Place.heisenbergMeasure, hl, Measure.inv]
   · rw [Place.heisenbergMeasure, dite_eq_left hl]
-    -- Inversion sends the parameters `(v, β)` to `(-v, c - β)`, with `c` independent of `β`.
     refine ext_of_lintegral _ fun f hf ↦ ?_
     have h_meas : Measurable (TraceOne.heisenbergElem (T := 𝔰.middleGram (1 : ℂ)) ⟨l, hl⟩) :=
       continuous_heisenbergElem.measurable
     simp (disch := fun_prop) only [Measure.inv, lintegral_map]
     rw [lintegral_prod _ (Measurable.aemeasurable (by fun_prop)),
-      lintegral_prod _ (Measurable.aemeasurable (by fun_prop)), ← lintegral_neg_eq_self]
-    refine lintegral_congr fun v ↦ ?_
-    simp only [heisenbergElem_inv, neg_neg]
-    exact lintegral_sub_left_eq_self (fun β ↦ f (TraceOne.heisenbergElem ⟨l, hl⟩ (v, β))) _
+      lintegral_prod _ (Measurable.aemeasurable (by fun_prop))]
+    exact lintegral_heisenbergElem_inv ⟨l, hl⟩ f
 
 end New.Floors

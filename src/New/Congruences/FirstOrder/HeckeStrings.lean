@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Polynomial.Norm
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.Analysis.Polynomial.Ultra
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.RingTheory.Valuation.IntegralCombination
 public import Lib.LocalGL.SphericalChainLemma
@@ -27,6 +28,8 @@ Notions from other files:
   V = `New.stdSpace` of rank n > r; `New.DescentPair.rankDiff` is t = n − r. The forms on V have
   the weight (`columnCount`, `detExp`): column numbers and a power of the determinant at each
   infinite place.
+* `New.DescentPair.IsHeckeStable`: a subspace of forms is stable under the Hecke polynomial
+  operators at the split places off the places of the pair.
 * `New.Patching.Isotypic`: spaces of forms with given Hecke eigenvalues at almost all places; such a
   space `x` has Hecke polynomials `x.heckePolyAt w` and a Galois representation `x.galRep`.
 * `New.Selmer.normalizedRep`: the twist of a Galois representation by the ℓ-adic character
@@ -67,16 +70,6 @@ section DeterminantBound
 
 open Module Matrix Finset Real NormedField Submodule
 
-/-- For a square array `l p k` of elements of `ℚ̄_ℓ` there are coefficients `d p` of norm at most
-one such that, for every `k`, the combination `∑ p, l p k * d p` has norm at least `‖l k k‖`. -/
-lemma New.Selmer.exists_integral_combination_norm_ge {ℓ : ℕ} [ThePrime ℓ] {m : ℕ}
-    (l : Fin m → Fin m → PadicAlgCl ℓ) :
-    ∃ d : Fin m → PadicAlgCl ℓ, (∀ p : Fin m, ‖d p‖ ≤ 1) ∧
-      ∀ k : Fin m, ‖l k k‖ ≤ ‖∑ p : Fin m, l p k * d p‖ := by
-  obtain ⟨d, hd⟩ := valuation.exists_forall_map_le_map_sum_mul l
-  exact ⟨fun p ↦ d p, fun p ↦ (d p).property, fun k ↦ by
-    simpa [mul_comm] using NNReal.coe_mono (hd k k)⟩
-
 /-- Let `Good` be a set of operators on `Z` that contains every combination of `m` of its members
 with `ℓ`-adically integral coefficients. If for each `k` the operator that is diagonal in the basis
 `b` with eigenvalues `l k` lies in `Good`, then some operator in `Good`, diagonal in `b`, has
@@ -90,19 +83,25 @@ lemma New.Selmer.exists_diagonal_mem_norm_ge {ℓ : ℕ} [ThePrime ℓ] [PadicIs
     (l : Fin m → Fin m → ℂ) (h_good : ∀ k : Fin m, Matrix.toLin b b (diagonal (l k)) ∈ Good) :
     ∃ μ : Fin m → ℂ, Matrix.toLin b b (diagonal μ) ∈ Good ∧
       ∀ k : Fin m, ‖ιℓ (l k k)‖ ≤ ‖ιℓ (μ k)‖ := by
-  -- Take integral `d p` for which every `∑ p, l p k * d p` is as large as `l k k`. The operator
-  -- with these eigenvalues is the combination of the given ones with coefficients `d p`.
-  obtain ⟨d, hd_int, hd⟩ := exists_integral_combination_norm_ge fun p k ↦ ιℓ (l p k)
-  let μ (k : Fin m) : ℂ := ∑ p : Fin m, ιℓ.symm (d p) * l p k
-  have h_apply (e : Fin m → ℂ) (k : Fin m) : Matrix.toLin b b (diagonal e) (b k) = e k • b k :=
-    (hasEigenvector_toLin_diagonal e k b).apply_eq_smul
-  have h_sum : Matrix.toLin b b (diagonal μ) =
-      ∑ p : Fin m, ιℓ.symm (d p) • Matrix.toLin b b (diagonal (l p)) := by
-    refine b.ext fun k ↦ ?_
-    simp only [h_apply, μ, LinearMap.sum_apply, LinearMap.smul_apply, smul_smul, Finset.sum_smul]
-  have hμ (k : Fin m) : ιℓ (μ k) = ∑ p : Fin m, ιℓ (l p k) * d p := by
-    simp only [μ, map_sum, map_mul, RingEquiv.apply_symm_apply, mul_comm]
-  exact ⟨μ, h_sum ▸ h_comb _ d h_good hd_int, fun k ↦ (hμ k).symm ▸ hd k⟩
+  -- Pull back the `ℓ`-adic valuation along `ιℓ : ℂ ≃+* ℚ̄_ℓ` and apply Tau Ceti's diagonal theorem.
+  let v : Valuation ℂ NNReal := (valuation (K := PadicAlgCl ℓ)).comap ιℓ.toRingHom
+  let e : v.valuationSubring ≃+* (valuation (K := PadicAlgCl ℓ)).valuationSubring :=
+    { toFun x := ⟨ιℓ x.1, x.2⟩
+      invFun y := ⟨ιℓ.symm y.1, by
+        change valuation (ιℓ (ιℓ.symm y.1)) ≤ 1
+        rw [ιℓ.apply_symm_apply]; exact y.2⟩
+      left_inv x := Subtype.ext (ιℓ.symm_apply_apply x.1)
+      right_inv y := Subtype.ext (ιℓ.apply_symm_apply y.1)
+      map_mul' _ _ := Subtype.ext (map_mul ιℓ _ _)
+      map_add' _ _ := Subtype.ext (map_add ιℓ _ _) }
+  have : Infinite (IsLocalRing.ResidueField v.valuationSubring) :=
+    (IsLocalRing.ResidueField.mapEquiv e).toEquiv.infinite_iff.mpr inferInstance
+  obtain ⟨μ, hμ_good, hμ_le⟩ := v.exists_toLin_diagonal_mem_and_map_le b
+    (fun G c hG hc ↦ by
+      simpa [RingEquiv.symm_apply_apply] using
+        h_comb G (fun p ↦ ιℓ (c p)) hG (fun p ↦ by exact_mod_cast hc p))
+    l h_good
+  exact ⟨μ, hμ_good, fun k ↦ by exact_mod_cast hμ_le k⟩
 
 /-- Let `Λ` be an operator on a complex space `Z` of finite dimension `N`, and `ιℓ` the fixed
 isomorphism from `ℂ` to `ℚ̄_ℓ`. If `c * ιℓ μ` has norm at least `ε` for every eigenvalue `μ` of
@@ -190,37 +189,16 @@ lemma exists_integral_multiple_eval_one {A A' B C : (PadicAlgCl ℓ)[X]} (hB : B
   rw [← eval_one_map, Polynomial.map_mul, ha, map_C, eval_mul, eval_C]
   exact mul_inv_cancel₀ hA_ne
 
-/-- In an ultrametric normed field, if `i < j` and `‖y ^ (j - i) - 1‖ = 1`, then a single `μ`
-cannot satisfy both `‖1 - y ^ i * μ‖₊ < 1` and `‖1 - y ^ j * μ‖₊ < 1`. -/
-private lemma one_le_nnnorm_one_sub_pow_mul_of_lt {K : Type*} [NormedField K]
-    [IsUltrametricDist K] {y μ : K} {i j : ℕ} (hij : i < j) (hy : ‖y ^ (j - i) - 1‖ = 1)
-    (hi : ‖1 - y ^ i * μ‖₊ < 1) : 1 ≤ ‖1 - y ^ j * μ‖₊ := by
-  by_contra! hj
-  -- `y^i μ` is a unit, so `y^j μ − y^i μ = y^i μ (y^(j−i) − 1)` is one too; but it is the
-  -- difference of two numbers of norm < 1.
-  have h_unit : valuation (y ^ i * μ) = 1 := by
-    simpa only [sub_sub_cancel] using valuation.map_one_sub_of_lt hi
-  have h_step : valuation (y ^ (j - i) - 1) = 1 := NNReal.eq hy
-  have h_factor : 1 - y ^ i * μ - (1 - y ^ j * μ) = y ^ i * μ * (y ^ (j - i) - 1) := by
-    rw [← pow_sub_mul_pow y hij.le]
-    ring
-  exact (valuation.map_sub_lt hi hj).ne (by rw [h_factor, map_mul, h_unit, h_step, mul_one])
-
-/-- Let `p` be a nonzero polynomial over an ultrametric normed field, and let `y^j − 1` have norm
-one for `1 ≤ j ≤ deg p`. Then for some `i` every root `μ` of `p` has `‖1 − y^i μ‖ ≥ 1`, that is,
-`y^i μ` is not congruent to one modulo the maximal ideal. -/
+/-- Let `p` be a polynomial over an ultrametric normed field, and let `y^j − 1` have norm one for
+`1 ≤ j ≤ deg p`. Then for some `i` every root `μ` of `p` has `‖1 − y^i μ‖ ≥ 1`, that is, `y^i μ` is
+not congruent to one modulo the maximal ideal. -/
 lemma exists_one_le_nnnorm_one_sub_pow_mul_root {K : Type*} [NormedField K] [IsUltrametricDist K]
-    {p : K[X]} (hp : p ≠ 0) {y : K}
+    {p : K[X]} {y : K}
     (hy : ∀ j ∈ Set.Icc 1 p.natDegree, ‖y ^ j - 1‖ = 1) :
     ∃ i : ℕ, ∀ μ ∈ p.roots, 1 ≤ ‖1 - y ^ i * μ‖₊ := by
-  -- Each root μ has y^i μ ≡ 1 for at most one i ≤ deg p, and there are at most deg p roots.
-  by_contra! h_all
-  choose μ h_root h_lt using h_all
-  have h_ne (i j : Fin (p.natDegree + 1)) (hij : i < j) : μ i ≠ μ j := fun h_eq ↦
-    (one_le_nnnorm_one_sub_pow_mul_of_lt hij (hy _ ⟨by omega, by omega⟩) (h_lt i)).not_gt
-      (h_eq ▸ h_lt j)
-  exact hp <| eq_zero_of_natDegree_lt_card_of_eval_eq_zero p (Function.Injective.of_lt_imp_ne h_ne)
-    (fun i ↦ isRoot_of_mem_roots (h_root i)) (by simp)
+  obtain ⟨i, -, hi⟩ := p.exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul
+    fun j hj1 hj2 ↦ (hy j ⟨hj1, hj2⟩).ge
+  exact ⟨i, hi⟩
 
 /-- Let `T` be a continuous map from a topological space `X` to `n × n` matrices over an
 algebraically closed ultrametric normed field `K`. Let `δ_i` be a sequence in `X` with
@@ -233,7 +211,7 @@ lemma exists_eventually_one_le_norm_eval_charpoly {X K n : Type*} [TopologicalSp
     ∃ i : ℕ, ∀ᶠ φ : X in nhds (δ i), 1 ≤ ‖(T φ).charpoly.eval 1‖ := by
   -- Choose i with 1 ≢ y^i μ for the eigenvalues μ of A. The bound on det(1 − T(φ)) is open.
   obtain ⟨i, hi⟩ : ∃ i : ℕ, ∀ μ ∈ A.charpoly.roots, 1 ≤ ‖1 - y ^ i * μ‖₊ :=
-    exists_one_le_nnnorm_one_sub_pow_mul_root (charpoly_monic A).ne_zero fun j hj ↦
+    exists_one_le_nnnorm_one_sub_pow_mul_root fun j hj ↦
       hy j ⟨hj.1, hj.2.trans (by rw [charpoly_natDegree_eq_dim]; omega)⟩
   have h_one_le : 1 ≤ ‖(1 - T (δ i)).det‖₊ := by
     rw [hTδ, det_one_sub_smul_eq_prod_roots_of_isAlgClosed, Multiset.nnNorm_prod_map]
@@ -255,14 +233,12 @@ lemma norm_coeff_comp_sub_charpoly_smul_lt_one {K n : Type*} [NormedField K] [Fi
     {i : ℕ} (h_lt : ‖(M.charpoly - H).coeff i‖ < 1) :
     ‖(C (u ^ card n) * H.comp (C u⁻¹ * X) - (u • M).charpoly).coeff i‖ < 1 := by
   have hu_ne : u ≠ 0 := norm_pos_iff.1 (one_pos.trans_eq hu.symm)
-  have h_smul : (u • M).charpoly = C (u ^ card n) * M.charpoly.comp (C u⁻¹ * X) := by
-    have h := congrArg (fun p : K[X] ↦ p.comp (C u⁻¹ * X))
-      (Matrix.charpoly_smul_comp_C_mul_X M u)
-    simpa only [comp_assoc, mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul,
-      mul_inv_cancel₀ hu_ne, C_1, one_mul, comp_X] using h
-  rw [h_smul, ← mul_sub, ← sub_comp, ← neg_sub M.charpoly H, neg_comp, mul_neg, coeff_neg,
-    coeff_C_mul, comp_C_mul_X_coeff]
-  simpa only [norm_neg, norm_mul, norm_pow, norm_inv, hu, inv_one, one_pow, one_mul, mul_one]
+  have h_coeff : (u • M).charpoly.coeff i * u ^ i = u ^ card n * M.charpoly.coeff i := by
+    simpa only [comp_C_mul_X_coeff, coeff_C_mul] using
+      congrArg (fun P : K[X] ↦ P.coeff i) (Matrix.charpoly_smul_comp_C_mul_X M u)
+  rw [coeff_sub, coeff_C_mul, comp_C_mul_X_coeff, inv_pow, ← mul_assoc,
+    ← div_eq_mul_inv, (eq_div_iff (pow_ne_zero i hu_ne)).2 h_coeff, ← sub_div, ← mul_sub]
+  simpa [norm_div, norm_mul, norm_pow, hu, norm_sub_rev] using h_lt
 
 /-- If `S : K[X]` mapped by an injective ring homomorphism `φ : K →+* L` annihilates a matrix
 `M : Matrix n n L`, and `(u • M).charpoly` has `1` as a root where `u : Lˣ` equals `φ a⁻¹`, then
@@ -466,22 +442,16 @@ open Patching LevelPlaces.LevelForm Submodule
 
 /-- Let `O` be a descent pair over the CM field E = `D.E` of admissible data `D`, and `Z` a subspace
 of `O.FormV`, the forms of the level and weight of `O` on its definite space, with their inner
-product. For a split place w the operator `O.heckePolyOnForms` is the Hecke polynomial
-∑ᵢ (−X)^i q^(i(i−1)/2) T_{w,i}, evaluated at the complex number `X`. If `Z` is stable under these
-operators for all X at all split w off the places of `O` and their conjugates, then so is its
-orthogonal complement. -/
+product. If `Z` is Hecke-stable, then so is its orthogonal complement: the adjoint of a Hecke
+polynomial operator at `w` is one at the conjugate place. -/
 lemma orthogonal_mem_invtSubmodule_heckePolyOnForms {P : Parameters} {D : Data P} {r n : Type}
     [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair D.E r n}
-    {Z : Submodule ℂ O.FormV}
-    (hZ_stable : ∀ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (X : ℂ),
-      Z ∈ (O.heckePolyOnForms (w := w) hw hS X).invtSubmodule)
-    (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (X : ℂ) :
-    Zᗮ ∈ (O.heckePolyOnForms (w := w) hw hS X).invtSubmodule := by
+    {Z : Submodule ℂ O.FormV} (hZ_stable : O.IsHeckeStable Z) : O.IsHeckeStable Zᗮ := by
+  intro w hw hS X
   -- The adjoint of a Hecke operator at `w` is a Hecke operator at `star w`, and it preserves `Z`.
   rw [Module.End.mem_invtSubmodule_iff_forall_mem_of_mem]
   refine fun y hy ↦ (mem_orthogonal Z _).2 fun z hz ↦ ?_
-  have hS' : star w ∉ O.places.conjClosure := by
-    rwa [Set.mem_union, Set.mem_preimage, star_star, or_comm]
+  have hS' : star w ∉ O.places.conjClosure := star_notMem_conjClosure hS
   have h_adj : inner ℂ (O.heckePolyOnForms hw hS X y) z =
       inner ℂ y (O.heckePolyOnForms (star_injective.ne hw) hS' (star X) z) :=
     innerAt_heckePolyOnForms (.refl ℂ) y z hw hS X

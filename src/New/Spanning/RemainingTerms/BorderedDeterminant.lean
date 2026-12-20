@@ -4,6 +4,7 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 public import New.Spanning.Unfolding.Link
 import Lib.Adelic.Adeles.StrongApproximation
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Links, lifts and gauges of a term
@@ -26,6 +27,8 @@ says that `γ` has cell rank `j`. `New.Filling.minorNorm j γ` is the absolute n
   determinant is the leading minor of order `j` (`New.Filling.det_paddedLeading`). For the matrix
   `S.frameProducts γ` its inverse gives the vectors that `f` and `γ f` share
   (`New.Filling.HasCellRank.exists_shared_frame_vector`).
+* `New.Filling.isotropicProducts`: the lattice of the products of the vectors of `Λ ∩ A` with the
+  image of the frame under an adelic element.
 * `New.Filling.latticeDisc`, `New.Filling.isotropicRowsIndex`, `New.Filling.torsionIndex`: a
   discriminant and two lattice indices. `New.submoduleIndex M M'` is the index of `M ⊓ M'` in `M'`,
   `New.colLattice` a column span.
@@ -124,10 +127,10 @@ lemma gram_linkMatrix_mul {S : Filling E 𝔰} {γ γ' : S.G E} {t : Matrix 𝔰
   let y : 𝔰.BesselIndex → E := t'.col j
   obtain ⟨hx, hγx⟩ :
       (∀ l : Fin 𝔰.ϱ, x (eStar l) = 0) ∧ ∀ l : Fin 𝔰.ϱ, (γ⁻¹.val.val *ᵥ x) (eStar l) = 0 :=
-    orthogonal_isotropicFramePair_iff.1 (congrFun (congrArg transpose ht) i)
+    orthogonal_isotropicFramePair_iff.1 (congrArg (Matrix.col · i) ht)
   obtain ⟨hy, hγy⟩ :
       (∀ l : Fin 𝔰.ϱ, y (eStar l) = 0) ∧ ∀ l : Fin 𝔰.ϱ, (γ'⁻¹.val.val *ᵥ y) (eStar l) = 0 :=
-    orthogonal_isotropicFramePair_iff.1 (congrFun (congrArg transpose ht') j)
+    orthogonal_isotropicFramePair_iff.1 (congrArg (Matrix.col · j) ht')
   change star (linkMatrix γ *ᵥ x) ᵥ* (a • S.ratMiddle E).fromBlocks 0 0 (-b • S.ratMiddle E) ⬝ᵥ
       linkMatrix γ' *ᵥ y =
     a * star x ᵥ* S.ratGram ⬝ᵥ y - b * star x ᵥ* S.ratGram ⬝ᵥ (γ * γ'⁻¹).val.val *ᵥ y
@@ -140,6 +143,12 @@ lemma gram_linkMatrix_mul {S : Filling E 𝔰} {γ γ' : S.G E} {t : Matrix 𝔰
   simp [linkMatrix_mulVec, fromBlocks_mulVec, smul_mulVec, neg_mulVec, dotProduct, mul_sum,
     sub_eq_add_neg, mul_add, mul_left_comm]
 
+omit [CMType E] in
+/-- If the column span of a matrix `y` is contained in a submodule `V`, then every column of `y`
+lies in `V`. -/
+lemma col_mem_of_colSpan_le {m σ : Type} [Fintype σ] {y : Matrix m σ E} {V : Submodule E (m → E)}
+    (hy : colSpan y ≤ V) (a : σ) : y.col a ∈ V := hy (y.col_mem_range_mulVecLin a)
+
 /-- Let `A` be the isotropic span of the basis vectors `e₁, …, e_ϱ`. The link of `γ` is the space of
 the pairs of middle coordinates (those in `X₀ ⊕ E z`) of `t` and `γ⁻¹ t`, for `t` orthogonal to `A`
 and `γ A`. Two matrices `v`, `u` with columns in the link are orthogonal for the form
@@ -148,12 +157,11 @@ lemma gram_linkForm_eq_zero_of_le_link [Fintype τ] {S : Filling E 𝔰} {γ : S
     {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E} [Fintype σ]
     {u : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) σ E}
     (hv : colSpan v ≤ link γ) (hu : colSpan u ≤ link γ) : vᴴ * S.linkForm * u = 0 := by
-  classical
   -- each entry pairs a column of `v` with a column of `u`, and both lie in the link
   rw [Matrix.mul_assoc]
   ext i j
-  have huj : u.col j ∈ link γ := hu ⟨Pi.single j 1, u.mulVec_single_one j⟩
-  have hvi : v.col i ∈ link γ := hv ⟨Pi.single i 1, v.mulVec_single_one i⟩
+  have huj : u.col j ∈ link γ := col_mem_of_colSpan_le hu j
+  have hvi : v.col i ∈ link γ := col_mem_of_colSpan_le hv i
   change star (v.col i) ⬝ᵥ S.linkForm *ᵥ u.col j = 0
   exact mem_link_iff_orthogonal.1 huj _ hvi
 
@@ -392,6 +400,14 @@ abbrev IndexBelow : Type := {a : Fin 𝔰.ϱ // a.val < j}
 /-- The rows of `Z` that belong to the isotropic vectors of the frame. -/
 abbrev isotropicRows : Matrix (Fin 𝔰.ϱ) (Fin (𝔰.ϱ + 1)) R := Z.submatrix (castSucc (n := 𝔰.ϱ)) id
 
+/-- A right inverse of the full matrix gives a left inverse of the adjoint of its first rows. -/
+lemma hasLeftInv_isotropicRows_conjTranspose [CommRing R] [StarRing R]
+    {Y X : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R} (h : Y * X = 1) :
+    HasLeftInv (isotropicRows Y)ᴴ := by
+  refine ⟨Xᴴ.submatrix castSucc id, ?_⟩
+  change (Xᴴ * Yᴴ).submatrix castSucc castSucc = 1
+  rw [← conjTranspose_mul, h, conjTranspose_one, submatrix_one _ (castSucc_injective _)]
+
 /-- The first `j` rows of `Z`, completed by rows of the identity matrix. -/
 def paddedLeading [Zero R] [One R] : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R :=
   of fun a b ↦ if a.val < ↑j then Z a b else if a = b then 1 else 0
@@ -412,7 +428,7 @@ lemma det_paddedLeading [CommRing R] {j : Fin (𝔰.ϱ + 2)}
 
 /-- If `Z *ᵥ x` is supported on the last coordinate `𝔰.top` and `x` agrees with column `b` of `1`
 from index `j ≤ b` onward, then `paddedLeading j Z *ᵥ x = Pi.single b 1`. -/
-private lemma paddedLeading_mulVec_eq_single [Semiring R] {j : Fin (𝔰.ϱ + 2)}
+private lemma paddedLeading_mulVec_eq_single [NonAssocSemiring R] {j : Fin (𝔰.ϱ + 2)}
     {Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R} {b : Fin (𝔰.ϱ + 1)} (hjb : j.val ≤ b.val)
     {x : Fin (𝔰.ϱ + 1) → R} {c : R} (hZ : Z *ᵥ x = Pi.single 𝔰.top c)
     (hx : ∀ a : Fin (𝔰.ϱ + 1), j.val ≤ a.val → x a = col 1 b a) :
@@ -440,13 +456,29 @@ abbrev frameMiddle (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex R) :
 class `c` and a subspace `V` of `X₀`. -/
 def latticeDisc : Submodule E (𝔰.κ → E) → ℝ := sublatticeDiscriminant (S.gram_classCoordX₀ c)
 
+/-- The lattice of the products of the vectors of `Λ ∩ A` with the frame `k e₁, …, k e_ϱ, k z`, for
+the standard lattice `Λ` and the isotropic space `A` spanned by `e₁, …, e_ϱ`. A vector can be moved
+by a vector of `Λ ∩ A` to one orthogonal to this frame exactly if its own products with the frame
+lie in this lattice. -/
+def isotropicProducts : Submodule (Ô E) (Fin (𝔰.ϱ + 1) → 𝔸f E) :=
+  colLattice (Ô E) (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ
+
+omit [HasEnoughRootsOfUnity E 5040] in
+/-- For `k = h_c⁻¹ γ h_c'` the lattice is spanned by rational vectors: the products of the frame
+with its image under `k` are those with its image under `γ`, as the bases of the lattices of the
+classes contain the frame. -/
+lemma isotropicProducts_translateByClassReps (c c' : S.Classes) (γ : S.G E) :
+    S.isotropicProducts (S.translateByClassReps c c' γ) =
+      colLattice (Ô E) (isotropicRows (finAdeleMatrix (S.frameProducts γ)))ᴴ := by
+  rw [isotropicProducts, frameGram_translateByClassReps]
+
 /-- Among the products of `Λ ∩ A` with the frame of `k`, the index of those that
 come from the vectors `e_a` with `a < j`. -/
 def isotropicRowsIndex : ℕ :=
   submoduleIndex
     (colLattice (Ô E)
       (submatrix ((S.latticeMiddle (𝔸f E)).frameGram k) (fun a : IndexBelow j ↦ a.1.castSucc) id)ᴴ)
-    (colLattice (Ô E) (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ)
+    (S.isotropicProducts k)
 
 /-- The index of `Λ ∩ A + k (Λ ∩ A)` in `Λ ∩ (A + k A)`, for the standard lattice `Λ` and the
 isotropic space `A`. -/

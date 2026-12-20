@@ -373,11 +373,9 @@ private lemma Modulus.vacTranslate_eq_schrodingerOp_boxIndicator {ι : Type} [Fi
         (fun x : ι → 𝔸f E ↦
           boxIndicator ι 𝔪.places (x + -(↑𝔪.generator⁻¹ : 𝔸f E) • Subtype.val ∘ w))
         X.vacElem := by
-  have h_idem : idem 𝔪.places.conjClosure * idem 𝔪.places = idem 𝔪.places := by
-    rw [idem_mul_idem, Set.inter_eq_right.2 Set.subset_union_left]
   rw [vacTranslate, ← isSchwartzBruhat_boxIndicator.schrodingerAct_idem 𝔪.isConjDisjoint_places,
     schrodingerOp_schrodingerAct_boxIndicator 𝔪.isConjDisjoint_places, projOn_vacElem,
-    smul_smul _ (idem _), h_idem]
+    smul_smul _ (idem _), idem_conjClosure_mul_idem]
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] (𝔪 : Modulus E) in
 /-- The module of the idele `𝔪.generator` is the inverse of the number N𝔪 of elements of O_E/𝔪. -/
@@ -678,10 +676,9 @@ lemma Exchange.exists_conj_modKernel_eq_swap (a b : AutChar E) :
       (fun v ↦ conj (D (𝔪.normNegOne⁻¹ • v))) = matrixFourier 𝔪.primAddChar fun v ↦ conj (D v) := by
     ext ρ
     apply sum_equiv (MulAction.toPerm 𝔪.normNegOne⁻¹)
-    simp only [Units.coe_star, AddChar.mulShift_apply, MulAction.toPerm_apply, Matrix.mul_smul,
-      trace_smul, mul_eq_mul_left_iff, map_eq_zero]
+    simp only [MulAction.toPerm_apply, Matrix.mul_smul, trace_smul]
     -- Termwise the characters agree: `𝔪.normNegOne⁻¹` is the class of `-star normNegOne`.
-    exact fun v ↦ Or.inl rfl
+    exact fun _ ↦ rfl
   rw [h_neg a b 𝔪, h_flip, h_ft, mul_assoc]
   simp [inv_mul_cancel_comm]
 

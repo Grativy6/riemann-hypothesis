@@ -4,6 +4,7 @@ public import Mathlib.NumberTheory.LSeries.PrimesInAP
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.NumberTheory.LSeries.Linearity
 import Mathlib.NumberTheory.LSeries.SumCoeff
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
 public import Lib.Analytic.EntireLFunction
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Laplace
@@ -23,7 +24,7 @@ of the Dirichlet `L`-functions modulo `q` and of their twists by `χ_K`.
 * `New.primeRemainder`: `R_q(x) = ∑_{n ≤ x} λ(n) (1/n - 1/x) - log x / φ(q) - re G_q(1)`.
 * `New.LSeriesHasSum_lambdaKResidueClass`: for odd `d` prime to `q`, the Dirichlet series of `λ`
   converges absolutely to `s / (φ(q) (s - 1)) + G_q(s)` in `re s > 1`.
-* `New.isPolar_primeRemainder`: for `d ≡ 7` modulo `8` prime to `q`, the transform of
+* `New.isPolar_primeRemainder`: for an odd prime `d` prime to `q`, the transform of
   `v ↦ R_q(e ^ v)` has at most simple poles in `re s > 0`, none at `1`, and at `s ≠ 1` with the
   residue `(n(s) - n'(s)) / (φ(q) s (1 - s))`, where `n(s)` and `n'(s)` are the sums of the orders
   at `s` of these `L`-functions and of their twists.
@@ -76,16 +77,16 @@ def logDerivMean [NeZero q] (s : ℂ) : ℂ :=
 def primeRemainder [NeZero q] (x : ℝ) : ℝ :=
   lambdaKSum d q 0 x - lambdaKSum d q 1 x - x.log / φ q - re (logDerivMean d q 1)
 
-/-- For a prime `d`, the Legendre symbol `chiK d n = (n/d)` takes the values `0`, `1` and `-1`, so
-`0 ≤ 1 - (n/d) ≤ 2`. -/
-lemma one_sub_chiK_mem_Icc (n : ℕ) : 1 - (chiK d n : ℝ) ∈ Set.Icc (0 : ℝ) 2 := by
-  obtain h_val | h_val | h_val :
-      legendreSym d n = 0 ∨ legendreSym d n = 1 ∨ legendreSym d n = -1 :=
-    quadraticChar_isQuadratic (ZMod d) ((n : ℤ) : ZMod d) <;>
-    norm_num [chiK_eq_legendreSym, h_val]
+/-- The project and Tau Ceti use the same prime weight in the residue class `1`. -/
+private lemma lambdaKResidueClass_eq_primeWeight (n : ℕ) :
+    lambdaKResidueClass d q n = TauCeti.OneSidedBound.primeWeight d q n := by
+  simp [lambdaKResidueClass, ArithmeticFunction.vonMangoldt.residueClass, Set.indicator,
+    TauCeti.OneSidedBound.primeWeight_def, chiK_eq_legendreSym, ite_mul]
 
-lemma lambdaKResidueClass_nonneg (n : ℕ) : 0 ≤ lambdaKResidueClass d q n :=
-  mul_nonneg (residueClass_nonneg 1 n) (one_sub_chiK_mem_Icc d n).1
+/-- The weight `lambdaKResidueClass d q n` is nonnegative. -/
+lemma lambdaKResidueClass_nonneg (n : ℕ) : 0 ≤ lambdaKResidueClass d q n := by
+  rw [lambdaKResidueClass_eq_primeWeight]
+  exact TauCeti.OneSidedBound.primeWeight_nonneg d q n
 
 variable {d q} in
 /-- For a prime `d` and any `q : ℕ`, the weight `lambdaKResidueClass d q n`, which is
@@ -93,9 +94,8 @@ variable {d q} in
 `Λ = vonMangoldt`. -/
 lemma lambdaKResidueClass_le_two_mul_vonMangoldt (n : ℕ) :
     lambdaKResidueClass d q n ≤ 2 * vonMangoldt n := by
-  obtain ⟨h_chi_nonneg, h_chi_le⟩ := one_sub_chiK_mem_Icc d n
-  rw [lambdaKResidueClass, mul_comm 2]
-  exact mul_le_mul (residueClass_le 1 n) h_chi_le h_chi_nonneg vonMangoldt_nonneg
+  rw [lambdaKResidueClass_eq_primeWeight]
+  exact TauCeti.OneSidedBound.primeWeight_le_two_mul_vonMangoldt d q n
 
 variable [NeZero q]
 
@@ -159,13 +159,15 @@ variable {d q}
 
 /-- The prime remainder is the normalized first Riesz sum of its quadratic weights
 after subtracting the logarithmic main term and the constant at infinity. -/
-lemma primeRemainder_eq_normalized_rieszSum {y : ℝ} (hy : 0 < y) :
+lemma primeRemainder_eq_normalized_rieszSum {y : ℝ} :
     (primeRemainder d q y : ℂ) =
       TauCeti.rieszSum (fun n ↦ (lambdaKResidueClass d q n : ℂ)) y / y -
         (φ q : ℂ)⁻¹ * Real.log y - (logDerivMean d q 1).re := by
   have weight (n : ℕ) (hn : n ∈ Icc 1 ⌊y⌋₊) (w : ℂ) :
       w / n - w / n * n / y = w * ((y : ℂ) / n - 1) / y := by
     have hn_pos : 0 < n := (mem_Icc.1 hn).1
+    have hn_le : (n : ℝ) ≤ y := (Nat.le_floor_iff' hn_pos.ne').mp (mem_Icc.1 hn).2
+    have hy : 0 < y := (Nat.cast_pos.mpr hn_pos).trans_le hn_le
     field [hn_pos.ne', hy.ne']
   simpa [primeRemainder, lambdaKSum, TauCeti.rieszSum_def, ← div_eq_inv_mul, sum_div,
     ← sum_sub_distrib] using
@@ -184,7 +186,7 @@ lemma primeRemainder_eq_sum_posPart {A : ℕ} {z : ℝ} (hz_pos : 0 < z) (hz_le 
       lambdaKResidueClass d q n * (1 / n - 1 / z)⁺ - z.log / φ q -
       re (logDerivMean d q 1) := by
   apply Complex.ofReal_injective
-  rw [primeRemainder_eq_normalized_rieszSum hz_pos, TauCeti.rieszSum_eq_sum_max_of_floor_le _ hz_le]
+  rw [primeRemainder_eq_normalized_rieszSum, TauCeti.rieszSum_eq_sum_max_of_floor_le _ hz_le]
   simp only [ofReal_sub, ofReal_div, ofReal_sum, ofReal_mul, ofReal_natCast]
   rw [div_eq_inv_mul (Real.log z : ℂ), sub_left_inj, sub_left_inj, sum_div]
   apply sum_congr rfl
@@ -207,6 +209,7 @@ lemma primeRemainder_eq_sum (A : ℕ) {z : ℝ} (hz_pos : 0 < z) (hz_le : z ≤ 
 
 /-! ### The Dirichlet series and the Laplace transform -/
 
+open scoped Classical in
 /-- Let `d` be an odd prime coprime to `q ≥ 1`, `χ_K = (·/d)` the Legendre symbol, and
 `λ = lambdaKResidueClass d q` the weight `Λ(n) (1 - χ_K(n))` on `n ≡ 1` mod `q` and `0` elsewhere.
 For `re s > 1`, the series `∑ λ(n) n ^ (-s)` converges absolutely to
@@ -249,7 +252,7 @@ lemma hasLaplace_primeRemainder (hd : d ≠ 2) (h_cop : q.Coprime d) {s : ℂ} (
       TauCeti.rieszSum a (rexp u) / (rexp u : ℂ) - (φ q : ℂ)⁻¹ * u -
         re (logDerivMean d q 1) := by
     simpa only [Real.log_exp] using primeRemainder_eq_normalized_rieszSum (d := d) (q := q)
-      (Real.exp_pos u)
+      (y := rexp u)
   have h := TauCeti.hasLaplace_normalized_riesz_remainder hs h_series.LSeriesSummable
     (φ q : ℂ)⁻¹ (re (logDerivMean d q 1))
   have hs_ne : s ≠ 0 := ne_zero_of_re_pos (by linarith)
@@ -343,7 +346,7 @@ lemma tendsto_logDerivMean_residue (κ : ℂ) {ρ : ℂ} (hρ₀ : ρ ≠ 0) (h�
   · simp only [m, sum_sub_distrib]
     field [sub_ne_zero.2 hρ₁, sub_ne_zero.2 hρ₁.symm]
 
-/-- **Poles.** Let `d ≡ 7 mod 8` be a prime coprime to `q ≥ 1`, `χ_K = (·/d)` the character of
+/-- **Poles.** Let the odd prime `d` be coprime to `q ≥ 1`, `χ_K = (·/d)` the character of
 `K = ℚ(√-d)`, and `R_q = primeRemainder d q`. The conclusion `IsPolar` says that the transform
 `∫₀^∞ R_q(e ^ v) e ^ ((1 - s) v) dv` converges absolutely for `re s > 2` and continues from there to
 a function meromorphic on `re s > 0` with at most simple poles there and the following residues.
@@ -351,14 +354,13 @@ It has no pole at `1`, where the formula below is a division by zero, of value `
 `s ≠ 1` is `∑_ψ (ord_s E_ψ - ord_s E_{ψ χ_K}) / (φ(q) s (1 - s))`, summed over the
 characters `ψ` mod `q`, where `ψ.legendreTwist d = ψ χ_K` and `E_χ = entireL χ` is `L(s, χ)`,
 times `s - 1` if `χ` is principal. -/
-lemma isPolar_primeRemainder (hd : d % 8 = 7) (h_cop : q.Coprime d) :
+lemma isPolar_primeRemainder (hd_ne : d ≠ 2) (h_cop : q.Coprime d) :
     IsPolar (fun v : ℝ ↦ primeRemainder d q (Real.exp v)) fun s : ℂ ↦
       (∑ ψ : DirichletCharacter ℂ q,
         (analyticOrderNatAt (entireL ψ) s -
           analyticOrderNatAt (entireL (ψ.legendreTwist d)) s : ℂ)) /
         φ q / (s * (1 - s)) := by
   -- The continuation is `F s / (s - 1)` with `F s = G_q(s) / s - c_q`, which vanishes at `1`.
-  have hd_ne : d ≠ 2 := by lia
   let c : ℝ := re (logDerivMean d q 1)
   let F (s : ℂ) : ℂ := logDerivMean d q s / s - c
   have h_mero : Meromorphic fun s : ℂ ↦ F s / (s - 1) := fun _ ↦ by fun_prop [logDerivMean]

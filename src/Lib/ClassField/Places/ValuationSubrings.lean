@@ -1,7 +1,8 @@
 module
 
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
-import TauCeti.NumberTheory.NumberField.FinitePlace.PadicEmbedding
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
+import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.RingTheory.Valuation.InfiniteGalois
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -13,7 +14,6 @@ import Mathlib.RingTheory.Valuation.IsTrivialOn
 import Mathlib.RingTheory.Valuation.LocalSubring
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.RingTheory.DedekindDomain.Prufer
 public import Lib.Adelic.Adeles.Basic
 public import Lib.General.Algebra.AdicCompletion
 public import Lib.General.Topology
@@ -174,16 +174,11 @@ lemma algebraMap_mem_of_isLocalization {R : Subalgebra (𝓞 K) K}
 /-- If `A` lies over `v`, its valuation restricted to `K` is equivalent to the `v`-adic one. -/
 lemma isEquiv [NumberField K] :
     (A.valuation.comap (algebraMap K Ω)).IsEquiv (v.valuation K) := by
-  let restricted := A.valuation.comap (algebraMap K Ω)
-  -- The pullback has centre `v` on the integers, so it is the local ring at `v`.
-  have centered : restricted.valuationSubring.IsCenteredAt v.asIdeal := by
-    refine ⟨fun x ↦ (A.valuation_le_one_iff _).2 (algebraMap_ringOfIntegers_mem A x), ?_⟩
-    intro x
-    exact (ValuationSubring.mem_nonunits_iff _).trans
-      (restricted.isEquiv_valuation_valuationSubring.lt_one_iff_lt_one.symm.trans (h x))
-  apply (isEquiv_iff_valuationSubring _ _).mpr
-  exact centered.eq_valuationSubringAtPrime.trans
-    (v.valuationSubringAtPrime_asIdeal.trans v.valuationSubringAtPrime_eq_valuationSubring)
+  -- On integers, valuation less than one is membership in the maximal ideal.
+  have h_liesOver : A.LiesOver v := (A.liesOver_iff).mpr fun x ↦ by
+    rw [A.mem_nonunits_iff]
+    exact h x
+  exact h_liesOver.isEquiv
 
 /-- When `A` lies over `v`, `valuationVia K A x = 1` holds if and only if
 `v.valuation K x = 1`. -/
@@ -362,8 +357,7 @@ lemma finite_ramified {U : Subgroup Γ} (hU : U.IsOpen) :
   have h_small : A.valuation (σ • (x : Ω) - (x : Ω) ^ 1) < 1 :=
     h_ine x (A.valuation_le_one ⟨_, algebraMap_ringOfIntegers_mem A x⟩)
   have h_mem : g • x - (1 : Γ) • x ∈ centerPrime Ω A := by
-    simpa [mem_centerPrime, hσ, valuationVia, ← RingOfIntegers.coe_eq_algebraMap,
-      New.smul_algebraMap_eq_algebraMap_smul] using h_small
+    simpa [mem_centerPrime, hσ, valuationVia, -New.smul_algebraMap_eq_algebraMap_smul] using h_small
   -- So `v`, the prime of `𝓞 K` under the centre of `A`, contains `I`.
   have hI_le : I ≤ v.asIdeal := by
     rw [hA.centerPrime_liesOver.over]
@@ -618,7 +612,10 @@ variable [IsGalois K L] (w : FinPlace L)
 
 /-- For a Galois extension `L / K` of number fields and a finite place `w` of `L`: the number of
 places of `L` over the place of `K` below `w`, times the ramification index and the inertia
-degree of `w`, is `[L : K]`. -/
+degree of `w`, is `[L : K]`.
+
+This is a special case of [Milne, *Algebraic Number Theory*
+(Theorem 3.34, (11), p. 59)][milne-ant2020]. -/
 lemma New.FinPlace.ncard_mul_ramificationIdx_mul_inertiaDeg :
     {u : FinPlace L | u.below K = w.below K}.ncard *
         (w.asIdeal.ramificationIdx (𝓞 K) * w.asIdeal.inertiaDeg (𝓞 K)) =

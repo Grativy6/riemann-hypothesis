@@ -21,7 +21,7 @@ the fibre measure of the Gram map on tuples of vectors.
 Notions from other files:
 * `New.LeGramFiber J E m` says that the image of `m` under `g ↦ g E` is at most the fibre measure of
   the Gram map `E' ↦ E'ᴴ J E'` over the Gram matrix of `E`.
-* `New.LeFibreMeasure μ ν π b l` says that `l` is at most the fibre measure `dμ / dν` of `π` over
+* `IsLeFiberMeasure μ ν π b l` says that `l` is at most the fibre measure `dμ / dν` of `π` over
   `b`.
 * `New.volU j` is `vol U(j)`; the measure `volume` on G₁ is Haar measure, normalised through the
   compact dual, and on the unitary group H = U(X₀) it is the Haar measure of mass one.
@@ -50,14 +50,9 @@ noncomputable section
 namespace New.RealPlace
 
 open Matrix MeasureTheory Measure Complex Fintype ENNReal Norms.L2Operator
+open TauCeti (IsLeFiberMeasure)
 
 variable {𝔰 : Shape} {n : Type} [Fintype n]
-
-/-- The matrix `J₁` of the form fixes the basis vectors `x_i` of `X₀`. -/
-theorem J₁_mul_definiteCols : 𝔰.J₁ * 𝔰.definiteCols = 𝔰.definiteCols := by
-  simp [J₁_eq, Matrix.sub_mul, Matrix.add_mul, Matrix.mul_assoc,
-    conjTranspose_definiteCols_mul_self,
-    inclMatrix_gram_eq_zero]
 
 /-- Let `f` be a measurable map to the unitary group `G₁` whose values all fix the tuple of
 vectors given by the columns of `E`. Then almost every element for the image of `μ` under `f`
@@ -72,11 +67,11 @@ theorem ae_map_mul_eq {X : Type} [MeasurableSpace X] {μ : Measure X} {f : X →
 
 /-- The definite case, with `k` the dimension of `X₀`. On `k`-tuples of vectors of `X₀`, the image
 under `h ↦ h (x_i)` of `vol U(k) / 2 ^ k` times the Haar probability measure of `H = U(X₀)`,
-embedded in `G₁` by `embedH`, is at most the fibre measure (`LeFibreMeasure`) of the Gram map
+embedded in `G₁` by `embedH`, is at most the fibre measure (`IsLeFiberMeasure`) of the Gram map
 `gramCoords` over the Gram matrix of the `x_i`, the columns of `definiteCols`. Here `volU k` is
 `vol U(k)`. -/
 theorem leFiberMeasure_definiteCols :
-    LeFibreMeasure (volume.map fun x : Matrix 𝔰.κ 𝔰.κ ℂ ↦ 𝔰.definiteCols * x) volume
+    IsLeFiberMeasure (volume.map fun x : Matrix 𝔰.κ 𝔰.κ ℂ ↦ 𝔰.definiteCols * x) volume
       (gramCoords 𝔰.J₁) (gramCoords 𝔰.J₁ 𝔰.definiteCols)
       ((ENNReal.ofReal (volU 𝔰.k / 2 ^ 𝔰.k) • volume.map embedH).map
         fun g : 𝔰.G₁ ↦ g.val.val * 𝔰.definiteCols) := by
@@ -86,7 +81,7 @@ theorem leFiberMeasure_definiteCols :
     rw [gramCoords, gram_mul, Matrix.mul_assoc _ 𝔰.J₁, J₁_mul_definiteCols,
       conjTranspose_definiteCols_mul_self,
       gramCoords]
-  have h_haar : LeFibreMeasure volume volume (gramCoords 𝔰.J₁ ∘ φ) (gramCoords 𝔰.J₁ (φ 1))
+  have h_haar : IsLeFiberMeasure volume volume (gramCoords 𝔰.J₁ ∘ φ) (gramCoords 𝔰.J₁ (φ 1))
       ((ENNReal.ofReal (volU 𝔰.k / 2 ^ 𝔰.k) • volume).map
         fun h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) ↦ h.val.val * (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) := by
     simpa only [LeGramFiber, Function.comp_def, h_gram] using leGramFiber_haar (J := 1)
@@ -118,7 +113,7 @@ theorem _root_.New.LeGramFiber.mconv_embedH_le [DecidableEq n] (e : n ⊕ 𝔰.�
     simpa [Matrix.mul_assoc, J₁_mul_definiteCols] using congrArg conjTranspose hXE
   have h_basis : LeGramFiber 𝔰.J₁ (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)
       (m ∗ₘ (ENNReal.ofReal c • volume.map embedH)) := by
-    refine hm.append e ?_ (LeFibreMeasure.trans ?_ leFiberMeasure_definiteCols (by fun_prop))
+    refine hm.append e ?_ (IsLeFiberMeasure.trans ?_ leFiberMeasure_definiteCols (by fun_prop))
       (ae_smul_measure (ae_map_mul_eq (by fun_prop) fun u ↦ by
         simp [coe_embedH, actOnCols, Matrix.sub_mul, Matrix.add_mul, Matrix.mul_assoc, hXE]) _)
     · rw [← LinearEquiv.eq_symm_apply, Shape.definiteCols, ← funext he]
@@ -152,7 +147,13 @@ theorem conjTranspose_frameCols_mul_self : 𝔰.frameColsᴴ * 𝔰.frameCols = 
 
 /-- The columns `e_a, x_i` of `freeCols` are orthonormal for the standard hermitian form. -/
 theorem conjTranspose_freeCols_mul_self : 𝔰.freeColsᴴ * 𝔰.freeCols = 1 := by
-  simp [← ext_iff, inclMatrix, Matrix.mul_apply, Matrix.one_apply, eq_comm]
+  let e : Fin 𝔰.ϱ ⊕ 𝔰.κ → 𝔰.BesselIndex := Sum.elim Sum.inl 𝔰.indexX₀
+  have h_cols : 𝔰.freeCols = inclMatrix ℂ e := by
+    ext i j : 1
+    cases j <;> rfl
+  rw [h_cols]
+  apply inclMatrix_gram_eq_one
+  rintro (i | i) (j | j) h <;> simp_all [e, Shape.indexX₀]
 
 /-- The columns `e_a, x_i` of `freeCols` are orthogonal to the frame `e_0, …, e_{ϱ-1}, z` for
 the form `J₁`. -/
@@ -227,7 +228,7 @@ private lemma gramCoords_unipotentOf_mul_dualCols_add (t : Matrix (Fin 𝔰.ϱ) 
 on `UnipotentParams` under `q ↦ unipotentOf q * dualCols` is at most the fibre measure of
 `gramCoords 𝔰.J₁` over `0`. -/
 private lemma leFiberMeasure_gramCoords_dualCols :
-    LeFibreMeasure (dualColsAffineMeasure 𝔰) volume (gramCoords 𝔰.J₁) 0
+    IsLeFiberMeasure (dualColsAffineMeasure 𝔰) volume (gramCoords 𝔰.J₁) 0
       ((volume.withDensity fun _ ↦ (2 ^ 𝔰.ϱ)⁻¹).map
         fun q : 𝔰.UnipotentParams ↦ (unipotentOf q).val.val * 𝔰.dualCols) := by
   let ψ (t : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℝ) (q : 𝔰.UnipotentParams) :
@@ -237,7 +238,7 @@ private lemma leFiberMeasure_gramCoords_dualCols :
     ext q i j
     simp [ψ, hermOfReal]
   rw [← hψ_zero]
-  refine .of_coordinates (w := fun _ _ ↦ (2 ^ 𝔰.ϱ)⁻¹) (by fun_prop) (by fun_prop)
+  refine isLeFiberMeasure_of_coordinates (w := fun _ _ ↦ (2 ^ 𝔰.ϱ)⁻¹) (by fun_prop) (by fun_prop)
     measurable_const Filter.univ_mem
     (fun t _ ↦ .of_forall fun q _ ↦ gramCoords_unipotentOf_mul_dualCols_add t q)
     (.of_forall fun q ↦ ⟨Continuous.continuousAt (by fun_prop), continuousAt_const⟩) fun K hK ↦ ?_
@@ -246,11 +247,11 @@ private lemma leFiberMeasure_gramCoords_dualCols :
 
 /-- The dual vectors `e*_a`, the columns of `dualCols`. On `ϱ`-tuples `y`, the image under
 `u ↦ u (e*_0, …, e*_{ϱ-1})` of `2^(-ϱ)` times Haar measure `New.Shape.besselHaar₀` of the unipotent
-group 𝖴⁰ is at most the fibre measure (`LeFibreMeasure`) of the map that sends `y` to its products
+group 𝖴⁰ is at most the fibre measure (`IsLeFiberMeasure`) of the map that sends `y` to its products
 with the frame `e_0, …, e_{ϱ-1}, z` (columns of `frameCols`), and to the coordinates `gramCoords` of
 its Gram matrix, over the image of `(e*_0, …, e*_{ϱ-1})`. -/
 theorem leFiberMeasure_dualCols :
-    LeFibreMeasure volume volume
+    IsLeFiberMeasure volume volume
       (fun y : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ ↦ (𝔰.frameColsᴴ * 𝔰.J₁ * y, gramCoords 𝔰.J₁ y))
       (𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.dualCols, gramCoords 𝔰.J₁ 𝔰.dualCols)
       ((((2 : ℝ≥0∞) ^ 𝔰.ϱ)⁻¹ • 𝔰.besselHaar₀.map Subtype.val).map
@@ -258,7 +259,7 @@ theorem leFiberMeasure_dualCols :
   -- Fix the products with the frame, then the Gram matrix.
   have h_dual : 𝔰.J₁ * 𝔰.frameCols * (𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.dualCols) = 𝔰.dualCols := by
     simp [← ext_iff, inclMatrix, Matrix.mul_apply, Matrix.one_apply, Fin.sum_univ_castSucc]
-  have h_linear : LeFibreMeasure volume volume (𝔰.frameColsᴴ * 𝔰.J₁ * ·)
+  have h_linear : IsLeFiberMeasure volume volume (𝔰.frameColsᴴ * 𝔰.J₁ * ·)
       (𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.dualCols) (dualColsAffineMeasure 𝔰) := by
     simpa only [h_dual] using leFiberMeasure_conjTranspose_mul_mul conjTranspose_frameCols_mul_self
       conjTranspose_freeCols_mul_self

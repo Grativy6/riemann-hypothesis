@@ -8,7 +8,7 @@ import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.Analysis.Normed.Field.Approximation
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.Topology
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Lib.PadicHodge.PeriodRings.AxTheorem
@@ -117,19 +117,8 @@ lemma padic_mem_topologicalClosure {F : Type*} [NormedField F] [PadicField F p] 
   map_mem_closure (by fun_prop) (Padic.denseRange_ratCast p x) (by simp)
 
 /-- A ring homomorphism `ι` from the algebraic closure `Ω` of `ℚ` to `ℚ̄_p` has dense image. -/
-lemma denseRange_emb_padicAlgCl : DenseRange ι := by
-  let L := ι.toRatAlgHom.fieldRange
-  have : IsAlgClosed L := IsAlgClosed.of_ringEquiv Ω L ι.toRatAlgHom.equivFieldRange.toRingEquiv
-  -- The image of `ι` contains each element algebraic over `ℚ`, since its minimal polynomial
-  -- splits over the algebraically closed field `L`.
-  have h_range : {y : PadicAlgCl p | IsAlgebraic ℚ y} ⊆ range ι := by
-    intro y hy
-    change y ∈ L
-    exact hy.isIntegral.mem_intermediateField_of_minpoly_splits (IsAlgClosed.splits _)
-  -- Because `ℚ` is dense in `ℚ_p`, the elements algebraic over `ℚ` are dense in `ℚ̄_p`.
-  intro x
-  have h_alg : IsAlgebraic ℚ_[p] x := Algebra.IsAlgebraic.isAlgebraic x
-  exact closure_mono h_range (h_alg.mem_closure_setOf_isAlgebraic (Padic.denseRange_ratCast p))
+lemma denseRange_emb_padicAlgCl : DenseRange ι :=
+  ι.denseRange_padicAlgCl
 
 /-! ### Open subgroups of the Galois group of `ℚ_p` -/
 
@@ -201,14 +190,14 @@ lemma smul_eq_self_of_mem_decompGroup_of_mem_closure (ι : Ω →+* PadicAlgCl p
   -- `σ` preserves the p-adic norm and fixes `K`, so `ι (σ x)` and `ι x` are equally far from each
   -- point of `ι(K)`; by continuity also from `ι x`, so they are equal.
   let k : K →+* PadicAlgCl p := ι.comp (algebraMap K Ω)
-  have h_dist : EqOn (nndist (ι (σ • x))) (nndist (ι x)) (range k) := by
+  have h_dist : EqOn (nnDist (ι (σ • x))) (nnDist (ι x)) (range k) := by
     rintro _ ⟨a, rfl⟩
     have h_eq := (mem_decompGroup_iff_nnnorm_eq (K := K) ι).mp hσ (x - algebraMap K Ω a)
     rw [nnDist_eq_nnNorm, nnDist_eq_nnNorm, RingHom.comp_apply, ← map_sub, ← map_sub]
     rwa [smul_sub, smul_algebraMap] at h_eq
-  have h_dist_self : nndist (ι (σ • x)) (ι x) = nndist (ι x) (ι x) :=
+  have h_dist_self : nnDist (ι (σ • x)) (ι x) = nnDist (ι x) (ι x) :=
     h_dist.closure (by fun_prop) (by fun_prop) hx
-  exact ι.injective (nndist_eq_zero.mp (h_dist_self.trans (nndist_self _)))
+  exact ι.injective (nnDist_eq_zero.mp (h_dist_self.trans (nnDist_self _)))
 
 variable (K Γ)
 
@@ -274,12 +263,15 @@ lemma exists_inducesPlace [NumberField K] {ι : Ω →+* PadicAlgCl p} {A : Valu
     (mem_fixingSubgroup_iff (Gp p)).mp g.prop _ (subset_adjoin _ _ ⟨x, rfl⟩)
   obtain ⟨⟨f, hf_cont⟩, hf : ∀ (g : (U : Subgroup (Gp p))) (x : Ω), ι (f g • x) = g • ι x⟩ :=
     exists_galois_restrict Γ (U : Subgroup (Gp p)) ι hU_fixes
-  have h_dec (g : (U : Subgroup (Gp p))) : f g ∈ decompGroup Γ ((intQpBar p).comap ι) :=
-    decompGroup.map hf (isLocalGalois_padic.mem_decompGroup (g : Gp p))
-  have h_inj (g g' : (U : Subgroup (Gp p))) (h_eq : f g = f g') : g = g' :=
-    injective_of_emb_smul_eq Γ ι hf h_eq
+  have h_dec (g : (U : Subgroup (Gp p))) : f g ∈ decompGroup Γ ((intQpBar p).comap ι) := by
+    have hg := isLocalGalois_padic.mem_decompGroup (g : Gp p)
+    rw [mem_decompGroup_iff] at hg
+    refine decompGroup.map hf (mem_decompGroup_iff.2 fun x ↦ ?_)
+    rw [Subgroup.smul_def]
+    exact hg x
+  have h_inj : Function.Injective f := injective_of_emb_smul_eq Γ ι hf
   have h_bij : Function.Bijective (f.codRestrict _ h_dec) := by
-    refine ⟨fun g g' h_eq ↦ h_inj g g' (congrArg Subtype.val h_eq), fun σ ↦ ?_⟩
+    refine ⟨h_inj.codRestrict h_dec, fun σ ↦ ?_⟩
     obtain ⟨g, hg⟩ := MonoidHom.mem_range.mp (mem_range_of_mem_decompGroup K Γ ι U
       (fun _ h ↦ (fixedFieldOf_fixingSubgroup (Γ := Gp p) (adjoin ℚ_[p] (range k))).le h)
       hf_cont hf σ.prop)
