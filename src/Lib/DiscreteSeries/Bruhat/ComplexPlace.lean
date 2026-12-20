@@ -1,6 +1,7 @@
 module
 
 import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Polar
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -149,26 +150,17 @@ lemma lintegral_eq_polar (k : κ) {g : (κ → ℂ) → ENNReal} (hg : Measurabl
       ∫⁻ r : ℝ in Ioi 0,
         ENNReal.ofReal (sphereDensity (card κ) r / 2) *
           ∫⁻ h : U 1, g (h.val.val *ᵥ √r • Pi.single k 1) := by
-  -- Average `g` over the unitary group, which preserves the volume; the average depends only on
-  -- `r = |ω|²`, whose law is given by `measurePreserving_normSq_sphereDensity`.
-  have : Nonempty κ := ⟨k⟩
-  have rot (h : U 1) : ∫⁻ ω : κ → ℂ, g (h.val.val *ᵥ ω) = ∫⁻ ω : κ → ℂ, g ω :=
-    (complexPlace.measurePreserving_mulVec _ (U.det (by simp) h).property.1).lintegral_comp hg
-  calc ∫⁻ ω, g ω = ∫⁻ h : U 1, ∫⁻ ω, g (h.val.val *ᵥ ω) := by simp [rot]
-    _ = ∫⁻ ω, ∫⁻ h : U 1, g (h.val.val *ᵥ ω) := lintegral_lintegral_swap (by fun_prop)
-    _ = ∫⁻ ω : κ → ℂ, ∫⁻ h : U 1, g (h.val.val *ᵥ √‖star ω ⬝ᵥ ω‖ • Pi.single k 1) := by
-      -- a unitary `u` takes `ω` to the multiple of the basis vector with the same norm
-      refine lintegral_congr fun ω ↦ ?_
-      obtain ⟨u, hu⟩ := exists_unitary_mulVec_eq ω (v := √‖star ω ⬝ᵥ ω‖ • Pi.single k 1)
-        (by simp (disch :=
-          positivity) [← ofReal_mul, norm_of_nonneg', dotProduct, conj_mul', Pi.single_apply])
-      rw [← lintegral_mul_right_eq_self _ u]
-      simp [← mulVec_mulVec, hu]
-    _ = _ := by
-      -- pass from `ω` to `r = |ω|²`
-      refine ((measurePreserving_normSq_sphereDensity (κ := κ)).lintegral_comp
-        (f := fun r : ℝ ↦ ∫⁻ h : U 1, g (h.val.val *ᵥ √r • Pi.single k 1)) (by fun_prop)).trans ?_
-      exact lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)
+  have density (r : ℝ) :
+      sphereDensity (card κ) r / 2 = π ^ card κ * r ^ (card κ - 1) /
+        (Nat.factorial (card κ - 1) : ℝ) := by
+    unfold sphereDensity
+    ring
+  have radialVector (r : ℝ) : √r • (Pi.single k 1 : κ → ℂ) = Pi.single k (√r : ℂ) := by
+    rw [← Pi.single_smul' k]
+    simp [Algebra.smul_def]
+  simpa only [density, radialVector] using
+    Matrix.unitaryGroupOf.lintegral_eq_lintegral_Ioi_lintegral_mulVec_single volume k
+      hg.aemeasurable
 
 /-- In the squared radius r = 2t + a, the Jacobian of the dilation cancels the half in
 the radial density. For k > 1 its positive-part extension vanishes off the positive half-line. -/
