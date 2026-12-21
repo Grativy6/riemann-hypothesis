@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.RepresentationTheory.DiscreteSeries.CircleMean
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
 public import Lib.DiscreteSeries.Rigidity.RepresentationsAndCasimirs
 import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
@@ -178,6 +179,14 @@ private lemma lowerLiePart_zero_eq (Z : Matrix n n ℂ) :
   rw [hN]
   change lowerMask ε' o Z - signMatrix ε * starL' ℝ (lowerMask ε' o Z) * signMatrix ε = _
   rw [starL'_apply, star_eq_conjTranspose]
+
+private lemma lowerLiePart_zero_eq_tauCeti (Z : Matrix n n ℂ) :
+    lowerLiePart ε ε' o 0 Z = TauCeti.DiscreteSeries.lowerLiePart ε ε' o 0 Z := by
+  have h_mask : lowerMask ε' o Z = TauCeti.DiscreteSeries.lowerMask ε' o Z := by
+    ext i j
+    rw [lowerMask_apply, TauCeti.DiscreteSeries.lowerMask_apply]
+  rw [lowerLiePart_zero_eq, TauCeti.DiscreteSeries.lowerLiePart_apply, h_mask]
+  simp [signMatrix, TauCeti.Fock.signMatrix_eq_diagonal]
 
 /-- A chart at `1` adapted to the triangular matrices. Let `E` send `0` to `1` with strict
 derivative the identity. Let `L` be real linear, with every `E (L Z)` block diagonal for `ε`, and
@@ -574,14 +583,9 @@ variable [CompleteSpace X]
 `J = diag ε` and `N` is the part of `Z` below the diagonal for `o` inside the blocks of `ε'`. -/
 lemma exp_lowerLiePart_zero_mem_blockDiagAlg (Z : Matrix n n ℂ) :
     NormedSpace.exp (lowerLiePart ε ε' o 0 Z) ∈ blockDiagAlg ε' := by
-  have h_mem : lowerLiePart ε ε' o 0 Z ∈ blockDiagAlg ε' :=
-    mem_blockDiagAlg.2 fun i j h_sign ↦ by
-      rw [lowerLiePart_zero_eq, Matrix.sub_apply, signMatrix_mul_conjTranspose_mul_apply,
-        lowerMask_apply, lowerMask_apply]
-      simp only [h_sign, h_sign.symm, and_false, ↓reduceIte, map_zero, mul_zero, zero_mul,
-        sub_zero]
-  rw [mem_blockDiagAlg_iff_commute] at h_mem ⊢
-  exact h_mem.exp_right
+  rw [lowerLiePart_zero_eq_tauCeti, mem_blockDiagAlg]
+  exact TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero.mp
+    (TauCeti.DiscreteSeries.exp_lowerLiePart_mem_blockDiagonalSubalgebra ε ε' o 0 Z)
 
 /-- Let `x` be highest of weight `u` for the order `-o` and the blocks of `ε'`, with `o` injective.
 Then `lowerLiePart ε ε' o 0 Y = N - J Nᴴ J` acts on `x` as `N = lowerMask ε' o Y`: the strictly
@@ -608,13 +612,10 @@ lemma HCParam.IsKHighest.apply_lowerLiePart_zero (ho : o.Injective) {ρ : GlModu
 inside the blocks of `ε'`. -/
 lemma lowerMask_lowerLiePart_zero (Z : Matrix n n ℂ) :
     lowerMask ε' o (lowerLiePart ε ε' o 0 Z) = lowerMask ε' o Z := by
+  rw [lowerLiePart_zero_eq_tauCeti]
   ext i j
-  rw [lowerMask_apply, lowerLiePart_zero_eq, Matrix.sub_apply,
-    signMatrix_mul_conjTranspose_mul_apply, lowerMask_apply, lowerMask_apply]
-  by_cases h_lower : o j < o i ∧ ε' i = ε' j
-  · simp only [h_lower, and_self, ↓reduceIte, h_lower.1.asymm, false_and, map_zero, mul_zero,
-      zero_mul, sub_zero]
-  · simp only [h_lower, ↓reduceIte]
+  simpa only [lowerMask_apply, TauCeti.DiscreteSeries.lowerMask_apply] using
+    congrFun₂ (TauCeti.DiscreteSeries.lowerMask_lowerLiePart ε ε' o 0 Z) i j
 
 /-- Let `x` be highest for the order `-o` and the blocks of `ε'`, with `o` injective, and let `c` be
 a continuous coefficient map for `ρ` (its derivative along `exp (s • Y)` is given by `ρ Y`). Write
@@ -729,10 +730,7 @@ private lemma HCParam.IsKHighest.differentiableAt_borelExtension (ho : o.Injecti
   -- Near `y` we have `extend = inChart ∘ ψ ∘ shift`, because `v Z` has zero diagonal.
   have tri_diag (Z : Matrix n n ℂ) (i : n) : tri Z i i = (1 + Z) i i := by
     dsimp only [tri, v]
-    rw [Matrix.add_apply, Matrix.add_apply, sub_apply, one_apply_eq_self, Matrix.sub_apply,
-      lowerLiePart_zero_eq, Matrix.sub_apply, signMatrix_mul_conjTranspose_mul_apply,
-      lowerMask_apply]
-    simp only [lt_irrefl, false_and, ↓reduceIte, map_zero, mul_zero, zero_mul, sub_zero]
+    simp [Matrix.add_apply, Matrix.sub_apply, lowerLiePart_zero_eq_tauCeti]
   refine (comp_diff.comp y shift.differentiableAt).congr_of_eventuallyEq (factor.mono ?_)
   rintro y' ⟨tri_borel, h_factor⟩
   change extend y' = inChart (ψ (shift y'))
