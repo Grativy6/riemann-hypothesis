@@ -305,7 +305,7 @@ lemma injective_rTensor_of_field_maps_factor [PerfectRing S p]
 end CharPBase
 
 /-- The relation f = g T in terms of T⁻¹: (g - f T⁻¹) = -(f - g T) T⁻¹. -/
-lemma invert_toLaurent_C_sub_C_mul_X {R : Type} [CommRing R] (f g : R) :
+lemma invert_toLaurent_C_sub_C_mul_X {R : Type*} [CommRing R] (f g : R) :
     invert (C g - C f * X).toLaurent = -(C f - C g * X).toLaurent * T (-1) := by
   have h_inv : (T 1 * T (-1) : R[T;T⁻¹]) = 1 := by rw [← T_add, add_neg_cancel, T_zero]
   simp only [map_sub, map_mul, toLaurent_C, toLaurent_X, invert_C, invert_T]

@@ -13,7 +13,6 @@ import TauCeti.RingTheory.DiscreteValuationRing.ColumnReduction
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import Lib.Adelic.Hecke.ClassSums
 public import Lib.PadicHodge.TateSen
-import Lib.General.NumberTheory.CoefficientRings
 import Lib.PadicHodge.Crystalline.HodgeTateForms
 
 /-!
