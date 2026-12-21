@@ -8,6 +8,7 @@ import TauCeti.NumberTheory.NumberField.Discriminant.Archimedean
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.Different.Monogenic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Derivative
 public import New.Reduction.Data.FieldsAndPlaces
 import Lib.ClassField.Places.ProfiniteGalois
 import Lib.ClassField.Places.ValuationSubrings
@@ -177,10 +178,8 @@ lemma natCast_eq_eval_derivative_mul {R : Type*} [CommRing R] {N : ℕ} {ζ : R}
 /-- The derivative of the cyclotomic polynomial of level `q₁`, evaluated at a primitive `q₁`-th
 root of unity `z ∈ 𝓞 E`, divides `q₁` in `𝓞 E`. -/
 lemma eval_derivative_cyclotomic_dvd_q₁ (hz : IsPrimitiveRoot z (P.q₁ s)) :
-    (cyclotomic (P.q₁ s) (𝓞 (P.E s))).derivative.eval z ∣ P.q₁ s := by
-  obtain ⟨Q, hQ⟩ := cyclotomic.dvd_X_pow_sub_one (P.q₁ s) (𝓞 (P.E s))
-  exact ⟨Q.eval z * z, natCast_eq_eval_derivative_mul (ne _) hz.pow_eq_one
-    (hz.isRoot_cyclotomic one_le) hQ⟩
+    (cyclotomic (P.q₁ s) (𝓞 (P.E s))).derivative.eval z ∣ P.q₁ s :=
+  (hz.isRoot_cyclotomic one_le).eval_derivative_cyclotomic_dvd
 
 /-- Let `z ∈ 𝓞 E` be a primitive `q₁`-th root of unity. The value at `z` of the derivative of the
 cyclotomic polynomial of level `q₁` generates the different of `E/K`, and `𝓞 E = 𝓞 K[z]`. -/
