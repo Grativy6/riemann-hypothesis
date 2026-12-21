@@ -1,6 +1,7 @@
 module
 
 public import TauCeti.AlgebraicGeometry.RationalPoint.Image
+public import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.DiscreteSubset
@@ -8,7 +9,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
-import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 public import Lib.Cohomology.Etale.Basic
 public import Lib.General.Geometry.DenseComplexPoints
 public import Lib.Shimura.AbelianScheme.Basic
@@ -73,7 +73,7 @@ morphism over `Spec k` from the unit object `𝟙_` (`Spec k` over itself) to `X
 lemma exists_point_mem {k : Type*} [Field k] [IsAlgClosed k] (X : Over (Spec (.of k)))
     [LocallyOfFiniteType X.hom] {S : Set X.left} (hS : IsLocallyClosed S) (hS_ne : S.Nonempty) :
     ∃ x : 𝟙_ (Over (Spec (.of k))) ⟶ X, x.left (default : Spec (.of k)) ∈ S := by
-  obtain ⟨x, hx_section, hx_mem⟩ := hS.exists_rationalPoint_mem X.hom hS_ne
+  obtain ⟨x, hx_section, _⟩ := hS.exists_rationalPoint_mem X.hom hS_ne
   have hx_default : x (default : Spec (.of k)) ∈ S := by
     rwa [Subsingleton.elim (default : Spec (.of k)) (IsLocalRing.closedPoint k)]
   exact ⟨homMk x hx_section, hx_default⟩
@@ -160,7 +160,7 @@ lemma AddObj.smoothOfRelativeDimension_of_fibres {S : Scheme} {κ : Type} {g : �
   obtain ⟨n, U, hU, V, hV, hxV, hVU, hn⟩ :=
     A.hom.exists_isStandardSmoothOfRelativeDimension_of_smooth x
   let c : Spec (.of ℂ) := IsLocalRing.closedPoint ℂ
-  obtain ⟨i, hi⟩ : ∃ i : κ, (y i).left c ∈ V := hy.exists_mem_open V.isOpen ⟨x, hxV⟩
+  obtain ⟨i, _⟩ : ∃ i : κ, (y i).left c ∈ V := hy.exists_mem_open V.isOpen ⟨x, hxV⟩
   suffices h_fibre : SmoothOfRelativeDimension n (snd A.hom (η i)) by
     obtain rfl : n = g := h_dim i n h_fibre
     exact ⟨U, hU, V, hV, hxV, hVU, hn⟩
@@ -187,7 +187,7 @@ end GeometricPoints
 /-!
 ## Geometric reducedness of smooth morphisms and integral abelian varieties
 
-An étale algebra over a domain is reduced (`New.Variety.isReduced_of_etale`), and an
+An étale algebra over a reduced ring is reduced (`New.Variety.isReduced_of_etale`), and an
 abelian scheme over an algebraically closed field is integral. Here `New.IsAbelianScheme` asks a
 commutative group scheme to be smooth, proper and divisible (multiplication by each `m ≠ 0` is
 onto); divisibility takes the place of the usual connectedness of the fibres, and the instance
@@ -200,10 +200,10 @@ open CategoryTheory AlgebraicGeometry Algebra MorphismProperty TensorProduct Set
 
 namespace New.Variety
 
-/-- An étale algebra over an integral domain is reduced. Étaleness of `B` over the domain `A` is
+/-- An étale algebra over a reduced ring is reduced. Étaleness of `B` over the reduced ring `A` is
 an explicit hypothesis, from which the algebra structure is inferred. -/
-@[stacks 033B "for an étale algebra over a domain"]
-lemma isReduced_of_etale {A B : Type*} [CommRing A] [CommRing B] [IsDomain A] {alg : Algebra A B}
+@[stacks 033B "for an étale algebra over a reduced ring"]
+lemma isReduced_of_etale {A B : Type*} [CommRing A] [CommRing B] [IsReduced A] {alg : Algebra A B}
     (h_etale : Algebra.Etale A B) : IsReduced B := by
   -- Every étale algebra is smooth, and a smooth algebra over a reduced ring is reduced.
   exact TauCeti.isReduced_of_smooth A B
@@ -272,13 +272,6 @@ def New.Variety.AllSpecializeTo (S : Scheme)
     (Q : ∀ {k : Type} [Field k], (Spec ⟨k⟩ ⟶ S) → Prop) : Prop :=
   ∀ s : S, ∃ (k : Type) (_ : Field k) (_ : IsAlgClosed k) (t : Spec ⟨k⟩ ⟶ S),
     s ⤳ t (IsLocalRing.closedPoint k) ∧ Q t
-
-/-- For a point `s` of a scheme `Z`, the morphism from the spectrum of the stalk at `s` to `Z` is
-flat. -/
-instance {Z : Scheme} (s : Z) : Flat (fromSpecStalk Z s) :=
-  -- Every stalk map of `Spec 𝒪_{Z,s} ⟶ Z` is an isomorphism, hence flat.
-  Flat.of_stalkMap _ fun _ ↦
-    RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso _)
 
 /-- A flat morphism of schemes is injective on stalks. -/
 lemma New.stalkMap_injective_of_flat {X Y : Scheme} (q : X ⟶ Y) [Flat q] (x : X) :

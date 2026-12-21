@@ -6,13 +6,23 @@ Names below omit the prefix `New.`. Throughout, `P : Parameters` and `D : Data P
 
 To trust the result, read `Statements.lean`, the five statements of `Main.lean` and the list of axioms that `#print axioms` gives. All other definitions occur only inside the proof. The rest of this guide is for reading the proof.
 
-`Statements.lean` states the theorems in Mathlib's terms. `Main.lean` derives them from `grh` (no Dirichlet L-function vanishes in re s > 1/2, the pole excepted), with the two lemmas of `New/Main`. First read the files that fix the data: `New/Reduction/Data/FieldsAndPlaces`, `New/Reduction/Data/AdmissibleData` (a table near its top translates letters into names), `New/Reduction/Data/LevelAndTwists` and `New/Reduction/Data/Sizes`. Then read `New/Reduction/Lattices/Heights` for heights, `New/Reduction/Lattices/TwistedLattice` for index and covolume, `New/Reduction/PrimeSums` and `New/Reduction/IntegralTargetForms` for the quantities compared, `New/Reduction/ShortAndEnough` for Theorems A and B (named below), `New/Determinant/Twist/LongForms` for Theorem C, and `New/Reduction/MainInequality`. Its head lists the inputs, what cancels and the errors. `New/Reduction/OneSidedBound` ends with `grh`.
+`Statements.lean` states the theorems in Mathlib's terms. `Main.lean` derives them from `grh` (no Dirichlet L-function vanishes in re s > 1/2, the pole excepted), with the two lemmas of `New/Main`. For a first reading of the argument, follow these interfaces:
+
+| Step | File | What passes to the next step |
+|---|---|---|
+| Admissible data | [Data/AdmissibleData](src/New/Reduction/Data/AdmissibleData.lean), [Data/Sizes](src/New/Reduction/Data/Sizes.lean) | Fields, places, levels and scale bounds. The table near the top of `AdmissibleData` translates letters into names; see also `FieldsAndPlaces` and `LevelAndTwists`. |
+| Arithmetic framework | [Heights](src/New/Reduction/Lattices/Heights.lean), [TwistedLattice](src/New/Reduction/Lattices/TwistedLattice.lean), [IntegralTargetForms](src/New/Reduction/IntegralTargetForms.lean) | A common determinant to which both local integrality and archimedean size estimates apply. |
+| Prime sums | [PrimeSums](src/New/Reduction/PrimeSums.lean) | The main amount and the exact expression of the total remainder in terms of the prime remainders. |
+| Theorems A and B | [ShortAndEnough](src/New/Reduction/ShortAndEnough.lean) | An upper bound for size and index of short forms, and enough translates to span almost all of the target. |
+| Theorem C | [LongForms](src/New/Determinant/Twist/LongForms.lean) | A lower bound for covolume plus twice the index, using auxiliary forms to complete the family. |
+| Comparison | [MainInequality](src/New/Reduction/MainInequality.lean) | `star_inequality`: cancellation of the main amount leaves an upper bound for the total remainder. The head of `MainInequality` lists the inputs, what cancels and the errors. |
+| Analytic reduction | [OneSidedBound](src/New/Reduction/OneSidedBound.lean), [Criterion](src/New/Reduction/Zeros/Criterion.lean) | The one-sided bound for the prime remainder implies the zero-free half-plane via the Landau criterion. |
 
 The spaces and maps, with ranks (words and letters: sections 2 and 3): source forms on X₀ (k) go by the Poincaré series to forms of principal level on Y₀ (r), which `D.e₀` projects to the target forms, and from Y₀ by m lifts to Y_m (r + mt). Source forms also go by m lifts to X_m (r + mt + 1) and by restriction to Y_m. The single lifts are W_j (r) → V_j (r + t).
 
 The three main theorems are A, short forms (`D.span_short_integralRamified_eq_top`, `D.indexLe_normalizedPoincare`), B, enough forms (`D.enough_forms`), and C, integral forms are long (`D.integral_forms_long`). The main inequality `star_inequality` combines them. The first table of `INDEX.md` says each in a line.
 
-`New/UpperBound/Objects/LabelsAndIndexTypes`, `New/UpperBound/Objects/Rows` (target forms), `New/UpperBound/Objects/Columns` (source forms, chain data, composite lift), `New/UpperBound/Objects/RowChain` (the chain Y₀ → Y_m) and `New/UpperBound/Objects/PoincareMap` define the main objects. Ramified source forms, local prime sums, gains and exceptional primes are in `New/UpperBound/Size/ShortColumns`. `New/Determinant/Chain/NormOfChain` defines the two determinants. `New/Determinant/Twist/FitTwists` defines regular families of twists.
+`New/UpperBound/Objects/LabelsAndIndexTypes`, `New/UpperBound/Objects/Rows` (target forms), `New/UpperBound/Objects/Columns` (source forms, chain data, composite lift), `New/UpperBound/Objects/RowChain` (the chain Y₀ → Y_m) and `New/UpperBound/Objects/PoincareMap` define the main objects. Local prime sums, gains and exceptional primes are in `New/UpperBound/Size/PrimeMeasures`; ramified source forms are in `New/UpperBound/Size/ShortColumns`. `New/Determinant/Chain/NormOfChain` defines the two determinants. `New/Determinant/Twist/FitTwists` defines regular families of twists.
 
 The folders of `New` follow the order of the argument. The background results that it uses are in `Lib`. Folders are not layers: files of different folders import each other in both directions. `CONTENTS.md` lists every file with its title.
 
@@ -63,12 +73,12 @@ The parameters are a multiple q₀ of 18480 and a prime d ≡ q₀/2 − 1 mod q
 | b-place, weight | `D.bPlaces`, `D.weight` | b-places are ≡ −1 mod q₀, form a sparse set (`Parameters.IsSparse`, built after Behrend: for primes ℓ ≤ kt and 0 < i < j < l₀, no σ, ±ℓ^i σ, ±ℓ^j σ all lie in it, modulo the part of q₁ prime to ℓ) and have weight b = a/x; all other places have weight a/x₁ |
 | chosen place | `D.IsChosen` | prime dividing `D.piM`, half of those above M = p₀p₁ |
 | twist | `D.Twist`, `D.MFoldTwist` | automorphic character of U(1) of weight 0 (anticyclotomic), tamely ramified on a set `Q` of places prime to MN that is disjoint from its conjugate; m-fold if its first m powers still ramify at every place of `Q` |
-| height bound | `HeightLe` | a family y with one number for each ι : ℂ ≃ ℚ̄_ℓ (`PrimePadicIso`) has height at most c if some H ≠ 0, α and h_ℓ ≥ 0 have log ‖σH‖ ≤ α for all automorphisms σ of ℂ, ‖ι(H·y_ι)‖ ≤ ℓ^(h_ℓ) for all ι, and α + ∑ h_ℓ log ℓ ≤ c. Heights add in products and may be negative; for the constant family 1 the product formula gives c ≥ 0 (`HeightLe.nonneg_of_one`) |
+| height bound | `TauCeti.PrimePadicIso.HeightLe` | a family y with one number for each ι : ℂ ≃ ℚ̄_ℓ (`TauCeti.PrimePadicIso`) has height at most c if some H ≠ 0, α and h_ℓ ≥ 0 have log ‖σH‖ ≤ α for all automorphisms σ of ℂ, ‖ι(H·y_ι)‖ ≤ ℓ^(h_ℓ) for all ι, and α + ∑ h_ℓ log ℓ ≤ c. Heights add in products and may be negative; for the constant family 1 the product formula gives c ≥ 0 (`TauCeti.PrimePadicIso.HeightLe.nonneg_of_one`) |
 | twisted lattice | `TwistedLattice`, `D.targetLattice` | maps from one space to inner product spaces with integral vectors, one map for each twist; the target forms with the chains `D.Θ` |
 | index, covolume | `TwistedLattice.IndexLe`, `TwistedLattice.CovolumeLe` | index at most ∑ δ_ℓ log ℓ: at each ι one integral matrix, the same for all twists of modulus prime to ℓ, with determinant of valuation at most δ_ℓ, makes the lifts of the family integral (`TwistedLattice.integralVectors`); covolume: a bound for the logarithm of the Gram determinant of the untwisted lifts at every conjugate |
 | main amount, remainder | `D.mainAmount`, `D.totalRemainder` | m·k times the cost `D.directionAmount` of one direction; the prime sums at the a-places less their expected value |
 | prime sum, gain | `D.primeSum`, `D.localPrimeSum`, `D.gain` | the sum of Λ(ν)(1 − χ_K(ν))·(y/ν − κ(−νσ))₊ over 1 ≤ ν ≤ a, at an order y and a place σ; its part at p divided by 2 log p, and the exponent of p asked to divide the composite lift |
-| error unit, budget | `D.errorUnit`, `D.denominatorBudget`, `Selmer.clearingBound` | unit f·a·(log b)³ of the errors; that unit divided by m·k, which bounds the sum over ℓ of the numbers β_ℓ, where a determinant of ℓ-adic size at least exp(−dim·r·β_ℓ) clears the denominators of one lift (`D.ClearsProjection`); the share of one ℓ, as an exponent of ℓ |
+| error unit, budget | `D.errorUnit`, `D.denominatorBudget`, `Selmer.clearingBound` | the error unit is f·a·(log b)³. Dividing it by m·k gives the denominator budget for each lift. The local clearing bound is an exponent of ℓ. |
 | source form | `D.SourceForm`, `D.ramifiedSourceForms` | algebraic modular form on U(X₀), of weight (a, 0, …, 0) at the a-places and 0 elsewhere, of level principal at the chosen places with last row ≡ (0, …, 0, 1) mod π_N (`D.levelX`); ramified if its mean under the scalings at each prime dividing `D.piN` is 0 |
 | target form | `D.targetForms` | good form on U(Y₀): parameter `D.targetParameter` at infinity, level principal at the chosen places only, so no level at N or at the twist (`D.principalForms`) |
 | label | `IsLabel`, `labelIdem` | monic squarefree polynomial of degree r over a residue field, nonzero at 0, naming one of Green's characters of GL_r and its idempotent |
@@ -77,7 +87,7 @@ The parameters are a multiple q₀ of 18480 and a prime d ≡ q₀/2 − 1 mod q
 | cut | `Floors.PlaceData.IsCut` | truncated Bessel function |
 | lift | `Space.lift`, `Kernel.lift`, `D.lowerChain`, `D.goodLift` | theta lift: adelic, by class sums, the chain Y₀ → Y_m, and W_j → V_j. The folder `New/Congruences/Lifting` is p-adic Hodge theory, and the predicate `Lift` is Shintani lifting |
 | string | `Grading`, `Selmer.HasLiftTrace` | the m − 1 − j vectors added to X_j to give Y_j, j < m: hyperbolic pairs, and a middle vector if their number is odd. Also the sum of consecutive powers of the inverse cyclotomic character in the representation of a lift |
-| jet | `jet`, `schurJet` | P(∂)F(0) for a theta series F. For a monomial P = X^α, this is α! times the coefficient of X^α in F, where α! is the product of the factorials of the exponents. |
+| jet | `MvPolynomial.jetPairing`, `schurJet` | P(∂)F(0) for a theta series F. For a monomial P = X^α, this is α! times the coefficient of X^α in F, where α! is the product of the factorials of the exponents. |
 | seesaw | `D.seesaw_identity` | on ramified source forms, `D.lowerChain` ∘ (Poincaré series) is c times `D.compositeLift` for a chain datum of the twist, with one c ≠ 0 for all twists; the right side is a finite combination of chains X₀ → X_m restricted to Y_m, and the theorem does not say that it is nonzero; an iterated seesaw identity |
 | filling | `Filling`, `D.isSpread_goodPoincare` | translates of Poincaré series (`D.poincare`) spread over the target forms; a Petersson-type second moment |
 | floor | `Shape.Form.floorGroup` | step of the tower of subgroups fixing the first hyperbolic pairs |
@@ -97,7 +107,7 @@ The parameters are a multiple q₀ of 18480 and a prime d ≡ q₀/2 − 1 mod q
 | composite lift, chain datum | `D.compositeLift`, `D.IsChainDatum`, `D.restrictedChain` | finite combination of chains of m lifts between the definite spaces X₀, …, X_m, glued in pairs of lifts (`D.gluedTensor`), then restricted to Y_m and multiplied by a product of powers of the conjugates of π̄_N (`D.restrictToY`); its coefficients, integral away from the modulus of the twist and bounded in size only for the empty modulus; its expansion in translates of the vacuum (`New/Derivatives/Vacuum`), used for sizes and at primes p ≠ N (`D.IsChainDatum.exists_isWeakChainDatum_compositeLift_eq`) |
 | idle direction | `D.directionAmount` | one of the about k further directions in which a lift differentiates; each is charged the upper bound for its size less its guaranteed divisibility, and `D.heightLe_liftDeterminant_ratio` repays it |
 | exceptional, marked | `D.IsExceptional`, `D.IsMarked`, `D.IsFullMark` | an inert prime p ≢ ±1 mod m for which the place −p^e is an a-place for some odd e with p^(e−1) < m; a set of primes above p, induced by a-places, with at most one of each conjugate pair for an exceptional p below x₁; full if it meets the pair induced by every a-place |
-| stably unramified | `HasPrimitiveRoot5040` | CM field that contains a primitive root of unity of order 5040; then E/E⁺ is unramified at the finite places |
+| stably unramified | `HasEnoughRootsOfUnity E 5040` | CM field that contains a primitive root of unity of order 5040; then E/E⁺ is unramified at the finite places |
 | polar | `IsPolar` | function E = O(e^v) whose transform ∫₀^∞ E(v) e^((1−s)v) dv is meromorphic, with at most simple poles, of given residues, in re s > 0 |
 | rapid | `Space.IsRapid` | decaying faster than every power of `Space.height`, which measures the distance into the cusp |
 | edge, arrow | `IsEdge`, `IsArrow` | edge: real theta datum that lifts forms of one type to another, in both directions; arrow: adelic datum that does so in one direction, from rapid forms |
@@ -105,6 +115,8 @@ The parameters are a multiple q₀ of 18480 and a prime d ≡ q₀/2 − 1 mod q
 | tie | `Selmer.tieRelations` | linear relation between the values of a cocycle at a tame generator and at a Frobenius element of an auxiliary place |
 | even class, odd class | `Selmer.evenClasses`, `Selmer.shaOdd` | cocycle modulo ℓ^ν in a Tate twist, with local conditions above ℓ, unramified off ℓ (even classes: and off the added places), even or odd under complex conjugation; for the twist 0 odd classes have no parity condition |
 | most Frobenii | `mostFrobenii` | filter on Frobenius data; a property that holds for most of them holds on a dense set |
+
+Fix a lift index j. A regular family chooses a twist for each isomorphism ι from ℂ to ℚ̄_ℓ, and one logarithmic bound γ_ℓ works for every ι above ℓ. If Z is the space of lifts for the j-th power of the twist at ι, some operator clears the projection to Z and has determinant of ℓ-adic norm at least exp(−dim(Z)·r·γ_ℓ). For every finite set T of primes, ∑_{ℓ∈T} γ_ℓ ≤ `D.denominatorBudget`. The proof of `New.exists_isRegularFamily` takes γ_ℓ = (`Selmer.clearingBound D ℓ` + v_ℓ(h))·log ℓ, where h is the number of classes of U(1) at `D.chosenLevel`. [Definition of the budget](src/New/Determinant/Twist/FitTwists.lean) · [Construction of the regular family](src/New/Congruences/FitTwistsExist.lean)
 
 Letters used in comments, and their names in Lean:
 
@@ -129,7 +141,7 @@ Some comments, names and file names use other words: column for source form (als
 
 ## 3. Sizes
 
-q₀ and d are fixed, and x → ∞; x is the point at which R_{q₀} is bounded above. The numbers q₁ = q₀T, q₂ = (q₀d)^(s+6) and Ω = exp(γ − Re L′/L(1, χ_K))·2π/rd_E depend on x, although `P.q₂` and `P.bigOmega` carry the prefix P. The primes p₀, p₁, N are ≡ 1 mod q₂², and κ_j(τ) = κ(τ) + (j + 1/2)Δ. The scales x, x₁ and b are integers, stored with their logarithms (`D.logX`, `D.logX₁`, `D.logB`). The lemma `D.scale_inequalities` collects five bounds: (log b)¹⁰⁰ ≤ x, x^(10⁶) ≤ x₁, x₁^(10⁶) ≤ b, (log x₁)⁶ ≤ log b and log log b ≥ 10¹²·`P.constantBound`. Here `P.constantBound` bounds the constants that depend on q₀ and d only. With the table below, log b, x, x₁, b, M, N increase in this order. For 0 < ε < 1/100, `eventually_exists_data` takes x₁ = ⌊exp(x^(ε/6))⌋ and log b in [x^ε, x^ε + 1].
+q₀ and d are fixed, and x → ∞; x is the point at which R_{q₀} is bounded above. The numbers q₁ = q₀T, q₂ = (q₀d)^(s+6) and Ω = exp(γ − Re L′/L(1, χ_K))·2π/rd_E depend on x, although `P.q₂` and `P.bigOmega` carry the prefix P. The primes p₀, p₁, N are ≡ 1 mod q₂², and κ_j(τ) = κ(τ) + (j + 1/2)Δ. The scales x, x₁ and b are integers, stored with their logarithms (`D.logX`, `D.logX₁`, `D.logB`). The lemma `D.scale_inequalities` collects five bounds: (log b)¹⁰⁰ ≤ x, x^1000 ≤ x₁, x₁^100 ≤ b, (log x₁)⁶ ≤ log b and log log b ≥ 100·`P.constantBound`. Here `P.constantBound` bounds the constants that depend on q₀ and d only. With the table below, log b, x, x₁, b, M, N increase in this order. For 0 < ε < 1/100, `eventually_exists_data` takes x₁ = ⌊exp(x^(ε/6))⌋ and log b in [x^ε, x^ε + 1].
 
 | Letter | Role | Size |
 |---|---|---|
@@ -137,8 +149,8 @@ q₀ and d are fixed, and x → ∞; x is the point at which R_{q₀} is bounded
 | r, k | ranks, r a power of 3, k = r + 1 − m | r in [x⁵, 3x⁵], k in [r/2, r] |
 | t | the ranks n_j = k + j(t + 1) grow by t + 1 | 5r |
 | s = `D.towerExp` | exponent of 2 in q₁/q₀, 2^s = m²² | at most 32 log x |
-| l₀ = `l₀ s` | least power of 3 above 27s | at most 81s |
-| T = `towerDeg s` | number of a-places, 3·l₀·2^s = q₁/q₀ | in [x¹¹, x¹¹ (log b)^(1/5)] |
+| l₀ = `TauCeti.OneSidedBound.l₀ s` | least power of 3 above 27s | at most 81s |
+| T = `TauCeti.OneSidedBound.towerDeg s` | number of a-places, 3·l₀·2^s = q₁/q₀ | in [x¹¹, x¹¹ (log b)^(1/5)] |
 | f | number of infinite places of E | T φ(q₀) |
 | Δ | the gap between the weights of consecutive lifts | 2r⁸ |
 | a | the order of the derivative at the a-places | x·b |
@@ -148,7 +160,7 @@ q₀ and d are fixed, and x → ∞; x is the point at which R_{q₀} is bounded
 
 There are at least T / log b b-places. Y₀ is X₀ plus ϱ = `D.ϱ` hyperbolic planes and one line of norm −N (`D.spaceY_gram_eq`), with m = 2ϱ + 2.
 
-Constants. 18480 = 16·3·5·7·11 divides q₀. The parameters ask q₀ ∣ 2(d + 1) and q₀ ∤ d + 1 (`New/Reduction/Data/FieldsAndPlaces`), so 16 ∣ 2(d + 1) and d ≡ 7 mod 8. Primes dividing q₀ split in K, so a prime that does not split is at least 13 (`Parameters.thirteen_le_of_chiK_ne_one`). 5040 = 7!, the order of the root of unity in `HasPrimitiveRoot5040`, divides q₁. For 0 < ε < 1/100 and large integers x, R_{q₀}(x) ≤ (64 φ(q₀) + 3)·x^(−1/2 + 6ε); the exponent comes from log⁶ b / m with log b ≤ 2x^ε (`eventually_primeRemainder_natCast_le`).
+Constants. 18480 = 16·3·5·7·11 divides q₀. The parameters ask q₀ ∣ 2(d + 1) and q₀ ∤ d + 1 (`New/Reduction/Data/FieldsAndPlaces`), so 16 ∣ 2(d + 1) and d ≡ 7 mod 8. Primes dividing q₀ split in K, so a prime that does not split is at least 13 (`Parameters.thirteen_le_of_chiK_ne_one`). 5040 = 7!, the order of the root of unity in `HasEnoughRootsOfUnity E 5040`, divides q₁. For 0 < ε < 1/100 and large integers x, R_{q₀}(x) ≤ (64 φ(q₀) + 3)·x^(−1/2 + 6ε); the exponent comes from log⁶ b / m with log b ≤ 2x^ε (`eventually_primeRemainder_natCast_le`).
 
 The class `D.HasLogBound u F l` of `New/Reduction/Data/Magnitudes` states |F| ≤ exp l if `u` is true, and exp l ≤ F if `u` is false (`D.HasLogUpper`, `D.HasLogLower`). The exponent `l` is an output parameter: instance search computes it from the shape of F. Products add exponents. Sums take the maximum, plus 1 for an upper bound.
 
@@ -159,7 +171,7 @@ For a product of exponents or a nested maximum, callers can supply `D.le_of_hasL
 ## 4. Conventions
 
 - `Lib` holds results classed as known in the literature and missing from Mathlib, with the steps of their proofs. It imports nothing from `New`. `New` holds the set-up, the steps of the argument, and known results stated on the data. This sorting is a working classification. The section "Relation to the literature" in a file's head gives sources or related work, and `INDEX.md` collects them. `REFERENCES.md` lists the citations and says which were compared with their sources.
-- Both folders use the namespace `New`. The exceptions are `Statements.lean`, `Main.lean`, and some lemmas and definitions in Mathlib's namespaces. The names of the folder and of the namespace make no claim of novelty. Sub-namespaces need not follow folders.
+- Both folders use the namespace `New`. The exceptions are `Statements.lean`, `Main.lean`, and some lemmas and definitions in the namespaces of Mathlib and of Tau Ceti. The names of the folder and of the namespace make no claim of novelty. Sub-namespaces need not follow folders.
 - Local `seal`, `attribute` and `set_option` lines steer elaboration and automation. The options set inside files concern the transparency used in unification, the size of instance search, and one warning. Local instances can matter for reading a statement.
 - Many objects come from `choose` or `epsilon` (`D.spaceY`). The lemmas next to them give their properties. Harish-Chandra parameters mostly appear doubled, so they are integers (`D.targetParameter` is not doubled).
 - Letters recur. Φ: the group `D.Φ` of infinite places, the CM type `PlaceEmbedding.Φ`, or a theta datum. ι: an isomorphism ℂ ≃ ℚ̄_ℓ, an index type or, in comments, the chain `D.lowerChain`. ϱ: `D.ϱ` or the Heisenberg operator. ψ: the additive character, a tame part, or a discrete series coefficient. θ: a family of twists, the theta functional, or an eigensystem; ϑ is one twist. G: the adelic group `G` or `Filling.G`. κ: column counts of a diagram, the weight `D.weight` in comments, or the index type of X₀. s: the exponent `D.towerExp`, a list of signs, an element of `D.chosenGL`, or the complex variable. d: `P.d` or, in comments, the dimension `D.targetDim`. D: the data or, in comments, a dimension. In comments also: μ_j⁰ for the character `D.untwistedLiftChar j` of lift j, ω for `D.chiMLocal`, w and w_j for κ and κ_j, π for π_N, and N for `D.chosenGroupOrder` in the Selmer bounds.
@@ -174,7 +186,7 @@ For a product of exponents or a nested maximum, callers can supply `D.le_of_hasL
 | `IsVoid` | `simp` rewrites `IsEmpty α` to this synonym and stops there. |
 | Instance priorities | A list of Mathlib instances is tried later. A second, short list is in `Lib/General/NumberTheory/CoefficientRings`, and some instances of the development have low priority. |
 
-Besides these, five Mathlib lemmas get the tag `fun_prop` where they are first needed, and some definitions of the development are marked irreducible. Other settings end with their declaration, section or file: `seal … in`, `open scoped Classical in`, `set_option`, a few `attribute [-simp]`, `attribute [-instance]` and `attribute [local simp]` lines, and `attribute [local instance low] Fintype.ofFinite` in files that sum over finite types. A name in an `open` line may switch on scoped instances, coercions or `simp` lemmas of the development.
+Besides these, four Mathlib lemmas get the tag `fun_prop` where they are first needed, and some definitions of the development are marked irreducible. Other settings end with their declaration, section or file: `seal … in`, `open scoped Classical in`, `set_option`, a few `attribute [-simp]`, `attribute [-instance]` and `attribute [local simp]` lines, and `attribute [local instance low] Fintype.ofFinite` in files that sum over finite types. A name in an `open` line may switch on scoped instances, coercions or `simp` lemmas of the development.
 
 Coercions hide routine maps. A bundled object is read as its type (`DiscreteModule`, `Lift.GalLattice`). A form, a representation, a functor or a valuation subring is applied like a function: `F g`, `ρ g`, `F A`, and `A x` for the valuation of `x`. An element of `U J` is read as a matrix, an element of `E` as an adele, a point of `Gf` (the finite adelic points) as a point of `G`, a polynomial as a vector of Fock space, and a twist as its tame character.
 
