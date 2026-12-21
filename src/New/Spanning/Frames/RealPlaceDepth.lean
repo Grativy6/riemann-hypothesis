@@ -2,6 +2,7 @@ module
 
 public import New.Spanning.Frames.RealPlaceGauge
 public import TauCeti.Analysis.Matrix.L2OpNorm
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.StableDepth.RealPlace
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
@@ -558,7 +559,7 @@ def RealPlaceSizes.gauge (hρ : ρ ≤ L := by rfl) : Gauge hF.complexData := by
 /-! ### Lengths and the depth at the complex place -/
 
 /-- The length of the vector y at the point g: the Euclidean length of g⁻¹ y. -/
-def lengthAt (g : 𝔰.G₁) (y : 𝔰.BesselIndex → ℂ) : ℝ := ‖toLp 2 (g⁻¹.val.val *ᵥ y)‖
+abbrev lengthAt (g : 𝔰.G₁) (y : 𝔰.BesselIndex → ℂ) : ℝ := TauCeti.lengthAt g.val y
 
 /-- The length at the point g of the class of y modulo the e_b, b < l: the infimum of the lengths
 at g of its lifts. -/
@@ -576,12 +577,11 @@ section Depth
 
 variable {a : Fin 𝔰.ϱ} {g g' : 𝔰.G₁} {l : ℕ} {y : 𝔰.BesselIndex → ℂ} {t : ℝ}
 
-/-- Non-negativity of gauge length at group element `g`. -/
-lemma lengthAt_nonneg : 0 ≤ lengthAt g y := norm_nonneg _
+open TauCeti (lengthAt_nonneg)
 
 /-- Homogeneity of gauge length under complex scalar multiplication. -/
-lemma lengthAt_smul (c : ℂ) : lengthAt g (c • y) = ‖c‖ * lengthAt g y := by
-  simp [lengthAt, norm_smul, mulVec_smul]
+lemma lengthAt_smul (c : ℂ) : lengthAt g (c • y) = ‖c‖ * lengthAt g y :=
+  TauCeti.lengthAt_smul c
 
 /-- The length of the class of `y` modulo the `e_b`, `b < l`, is nonnegative. -/
 lemma inducedLength_nonneg : 0 ≤ inducedLength g l y := Real.iInf_nonneg fun _ ↦ lengthAt_nonneg
@@ -629,7 +629,7 @@ lemma RealPlaceSizes.mem_stableProducts_iff {x y : 𝔰.G₁}
       ∃ ω ω' : 𝔰.BesselIndex → ℂ, IsOrthogonalBelow a ω ∧ ω (eStar a) = c ∧ CongrBelow a ω ω' ∧
         lengthAt x ω ^ 2 + lengthAt (x * y) ω' ^ 2 < 1 := by
   simp only [PlaceData.stableProducts, PlaceData.IsStable, complexData_closePairs, lengthAt,
-    mem_image, mem_ofPred_eq]
+    TauCeti.lengthAt_def, mem_image, mem_ofPred_eq]
   tauto
 
 variable (a) in
