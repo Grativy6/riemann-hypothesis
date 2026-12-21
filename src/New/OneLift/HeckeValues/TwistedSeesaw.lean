@@ -213,6 +213,33 @@ theorem CriticalPair.trivialLiftClassSum_mem {l : ℕ} [Fact l.Prime] {ϑ : D.Ta
     fun g ↦
     N.smul_mem ⟨_, mul_mem h_quot (h_gram g)⟩ (hF g)
 
+/-- The squared norm of `Y.trivialLift` factors as the class sum of `1` on `U(1)` at
+`Y.chosenLevel` times the class sum over `Y.descentPair.levelGroup` of the conjugated Gram pairing
+between `Y.kernelForm g` and `Y.trivialLift`. -/
+private lemma norm_trivialLift_sq_eq_stdClassSum (Y : LValueData D.E (Fin m)) (g : Gf D.E Unit) :
+    (‖Y.trivialLift‖ : ℂ) ^ 2 = stdClassSum Y.chosenLevel 1 *
+      stdClassSum Y.descentPair.levelGroup fun h ↦
+        starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) := by
+  -- By adjointness `‖trivialLift‖²` is the class sum over `U(1)` of the pairing of the kernel with
+  -- `trivialLift`, which does not depend on the point of `U(1)`, since the operators
+  -- `normalizedCentralOp` fix `trivialLift`.
+  have h_const (k : Gf D.E Unit) :
+      inner ℂ (Y.kernelForm (k * g)) Y.trivialLift = inner ℂ (Y.kernelForm g) Y.trivialLift := by
+    rw [mul_comm' k g, ← normalizedCentralOp_kernelForm, ← inner_normalizedCentralOp,
+      normalizedCentralOp_trivialLift]
+  have h_norm : (‖Y.trivialLift‖ : ℂ) ^ 2 = stdClassSum Y.chosenLevel fun _ ↦
+      starRingEnd ℂ (inner ℂ (Y.kernelForm g) Y.trivialLift) := by
+    simpa [map_classSum, normalizedDescent_eq_inner_kernelForm, h_const] using
+      congrArg (starRingEnd ℂ) (Y.inner_trivialLift g Y.trivialLift)
+  have h_inner_eq : starRingEnd ℂ (inner ℂ (Y.kernelForm g) Y.trivialLift) =
+      stdClassSum Y.descentPair.levelGroup fun h ↦
+        starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) := by
+    rw [LevelPlaces.LevelForm.inner_eq_stdClassSum (Y.kernelForm g) Y.trivialLift,
+      map_classSum (starRingEnd ℂ)]
+    rfl
+  rw [h_norm, h_inner_eq, classSum_mul]
+  simp only [Pi.one_apply, one_mul]
+
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.sum in
 /-- Let `ϑ` be a tame character, `g` a point of `Gf D.E Unit`, and `F` a map from `Gf D.E (Fin m)`
@@ -231,18 +258,7 @@ theorem CriticalPair.smul_apply_trivialLiftClassSum {ϑ : D.TameChar}
     ((stdClassSum (lValueData hq.hasLiftRank ϑ).chosenLevel 1 * P.vacuumScale D.towerExp ^ m) • L)
         (trivialLiftClassSum hq ϑ F) =
       B * integralAlgebraicPart hq.hasLiftRank ϑ * A := by
-  -- By adjointness `‖trivialLift‖²` is the class sum over `U(1)` of the pairing of the kernel with
-  -- `trivialLift`, which does not depend on the point of `U(1)`, since the operators
-  -- `normalizedCentralOp` fix `trivialLift`.
   let Y : LValueData D.E (Fin m) := lValueData hq.hasLiftRank ϑ
-  have h_const (k : Gf D.E Unit) :
-      inner ℂ (Y.kernelForm (k * g)) Y.trivialLift = inner ℂ (Y.kernelForm g) Y.trivialLift := by
-    rw [mul_comm' k g, ← normalizedCentralOp_kernelForm, ← inner_normalizedCentralOp,
-      normalizedCentralOp_trivialLift]
-  have h_norm : (‖Y.trivialLift‖ : ℂ) ^ 2 = stdClassSum Y.chosenLevel fun _ ↦
-      starRingEnd ℂ (inner ℂ (Y.kernelForm g) Y.trivialLift) := by
-    simpa [map_classSum, normalizedDescent_eq_inner_kernelForm, h_const] using
-      congrArg (starRingEnd ℂ) (Y.inner_trivialLift g Y.trivialLift)
   -- Both sides reduce to the same class sum over `h`, whose summands agree by `h_pair`.
   have h_row : q.rowLengthSum = 0 := by
     simp only [CriticalPair.rowLengthSum, hq.1, Nat.sub_self, sum_const_zero]
@@ -257,17 +273,6 @@ theorem CriticalPair.smul_apply_trivialLiftClassSum {ϑ : D.TameChar}
       ← smul_eq_mul, ← map_smul, ← smul_eq_mul (B * A), ← map_smul]
     congr 1; funext j
     simpa only [Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, mul_assoc] using! h_pair h j
-  have h_inner_eq : starRingEnd ℂ (inner ℂ (Y.kernelForm g) Y.trivialLift) =
-      stdClassSum Y.descentPair.levelGroup fun h ↦
-        starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) := by
-    rw [LevelPlaces.LevelForm.inner_eq_stdClassSum (Y.kernelForm g) Y.trivialLift,
-      map_classSum (starRingEnd ℂ)]
-    rfl
-  have h_norm_eq : (‖Y.trivialLift‖ : ℂ) ^ 2 = stdClassSum Y.chosenLevel 1 *
-      stdClassSum Y.descentPair.levelGroup fun h ↦
-        starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) := by
-    rw [h_norm, h_inner_eq, classSum_mul]
-    simp only [Pi.one_apply, one_mul]
   rw [smul_apply, smul_eq_mul, trivialLiftClassSum, map_nsmul, map_classSum, nsmul_eq_mul]
   simp only [ContinuousLinearMap.map_smulₛₗ, h_lift, apply_eq_evalForm, map_smul, map_mul,
     map_div₀, map_pow, map_natCast, smul_eq_mul, mul_assoc]
@@ -281,7 +286,7 @@ theorem CriticalPair.smul_apply_trivialLiftClassSum {ϑ : D.TameChar}
     funext fun h ↦ by rw [h_gram h]; ring]
   simp only [← mul_classSum, ← classSum_mul]
   rw [integralAlgebraicPart, algPart, h_lift, norm_smul, Complex.ofReal_mul, mul_pow,
-    ← Complex.mul_conj', map_pow, h_norm_eq, Fintype.card_fin]
+    ← Complex.mul_conj', map_pow, norm_trivialLift_sq_eq_stdClassSum Y g, Fintype.card_fin]
   push_cast
   ring
 
