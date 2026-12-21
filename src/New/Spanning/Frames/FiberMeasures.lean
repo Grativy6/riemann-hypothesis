@@ -105,7 +105,7 @@ def lastEntrySphereIndex (π : Aˣ) (t : A) : skewAdjoint A :=
 /-- For a unit `u` and an s-finite measure `ζ`, the map
 `(t, (s, w), z) ↦ ((s, (w, u t)), z)`, which appends `u t` to the vector `w`, carries
 `modulus u • dt` times `ds dw dζ` to the volume of `A × (κ ⊕ Unit → A)` times `ζ`. -/
-lemma measurePreserving_append_last {Z : Type} [MeasurableSpace Z] (ζ : Measure Z) [SFinite ζ]
+lemma measurePreserving_append_last {Z : Type*} [MeasurableSpace Z] (ζ : Measure Z) [SFinite ζ]
     (u : Aˣ) :
     MeasurePreserving
       (fun ((t, (s, w), z) : A × (A × (κ → A)) × Z) ↦ ((s, w ⊕ᵥ fun _ : Unit ↦ u * t), z))
