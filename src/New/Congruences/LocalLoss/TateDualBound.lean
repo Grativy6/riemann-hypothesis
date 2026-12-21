@@ -67,7 +67,7 @@ def New.Selmer.ComesFromClass {Γ d : Type} [PadicIntegerRing R ℓ] [Group Γ] 
     (∀ (g : Γ) (x : Y), t (Y.ρ g x) = σ g • t x) ∧ ∃ a ∈ crysCocycles Y.ρ, t ∘ a = s
 
 /-- Coordinatewise reduction modulo `ℓ ^ m` of vectors over `R`. -/
-abbrev New.Selmer.reduceVecModPow {R : Type} [CommRing R] (ℓ : ℕ) {d : Type} (m : ℕ) :
+abbrev New.Selmer.reduceVecModPow {R : Type*} [CommRing R] (ℓ : ℕ) {d : Type*} (m : ℕ) :
     (d → R) →ₗ[R] d → QuotSpan (ℓ ^ m : R) :=
   (mkQ (R ∙ (ℓ : R) ^ m)).compLeft d
 
