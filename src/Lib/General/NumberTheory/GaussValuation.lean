@@ -4,7 +4,7 @@ import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.RingTheory.Valuation.AbsolutelyIntegrallyClosed
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
-import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.RingTheory.Valuation.GeomSum
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 import TauCeti.RingTheory.LocalRing.ResidueField.Polynomial
 public import Lib.GaloisRep.Main.SelmerModules
@@ -388,17 +388,13 @@ has valuation at least `n ρ`: it is the product of the factors `∑_{i < ℓ} �
 `h < n`, each congruent to `ℓ` modulo `α - 1`, and `v(ℓ) = 1 ≥ ρ`. -/
 lemma le_ellVal_geom_sum (hρ : ρ ≤ 1) {α : intQpBar ℓ} (hα : (ρ : ℝ≥0) ≤ ellVal (α - 1).val)
     (n : ℕ) : (n : ℝ≥0∞) * (ρ : ℝ≥0) ≤ ellVal (∑ i ∈ range (ℓ ^ n), α ^ i).val := by
-  have h_factor (h : ℕ) : (ρ : ℝ≥0) ≤ ellVal (∑ i ∈ range ℓ, (α ^ ℓ ^ h) ^ i).val := by
-    set β : intQpBar ℓ := α ^ ℓ ^ h
-    have h_dvd : α - 1 ∣ ∑ i ∈ range ℓ, (β ^ i - 1) :=
-      dvd_sum fun i _ ↦ (sub_one_dvd_pow_sub_one α _).trans (sub_one_dvd_pow_sub_one β i)
-    have hℓ : (ρ : ℝ≥0) ≤ ellVal (ℓ : intQpBar ℓ).val := by simpa [ellVal_ell] using hρ
-    rw [show ∑ i ∈ range ℓ, β ^ i = ∑ i ∈ range ℓ, (β ^ i - 1) + ℓ by simp]
-    exact (le_min (hα.trans (dvd_iff_ellVal_le.1 h_dvd)) hℓ).trans (min_ellVal_le_ellVal_add _ _)
-  induction n with
-  | zero => simp
-  | succ n ih => grw [pow_succ, TauCeti.geom_sum_range_mul, ellVal_val_mul, Nat.cast_succ,
-      add_one_mul, ih, h_factor n]
+  have hℓ : (ρ : ℝ≥0) ≤ ellAddVal (ℓ : intQpBar ℓ) := by
+    simpa [ellAddVal_apply, ellVal_ell] using hρ
+  have h_min : (ρ : ℝ≥0) ≤ min (ellAddVal (α - 1)) (ellAddVal (ℓ : intQpBar ℓ)) :=
+    le_min hα hℓ
+  simpa only [ellAddVal_apply, nsmul_eq_mul] using
+    (nsmul_le_nsmul_right h_min n).trans
+      (ellAddVal.nsmul_min_le_map_geom_sum_pow zero_le ℓ n)
 
 /-- A root of unity `ζ` of order `ℓ ^ (h + 1)` has `v(ζ - 1) = 1 / φ(ℓ ^ (h + 1))`, where `φ` is
 Euler's function. -/
