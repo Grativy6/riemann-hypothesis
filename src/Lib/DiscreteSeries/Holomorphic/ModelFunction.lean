@@ -120,19 +120,15 @@ quotients of principal minors of weights `u τ`) by the character of weight `u` 
 theorem holMinorsPi_diagTorus_mul (t : n → Circle) (h : Φ → USign ε) :
     holMinorsPi ε u ((fun _ : Φ ↦ diagTorus ε t) * h) =
       (∏ τ : Φ, ∏ i : n, (t i : ℂ) ^ u τ i) * holMinorsPi ε u h := by
-  have h_minors (w : n → ℤ) (g : USign ε) :
-      weightMinors w ((diagTorus ε t * g : USign ε) : Matrix n n ℂ) =
-        (∏ i : n, (t i : ℂ) ^ w i) * weightMinors w g := by
-    simp [diagTorus, Matrix.GeneralLinearGroup.det_ne_zero]
-  simp only [holMinorsPi, ← prod_mul_distrib]
+  simp only [holMinorsPi, Pi.mul_apply, ← prod_mul_distrib]
   refine prod_congr rfl fun τ _ ↦ ?_
-  -- the characters of the numerator and of the denominator differ by that of weight `u τ`
-  have h_char (w w' : n → ℤ) :
-      ∏ i, (t i : ℂ) ^ (w i + w' i) = (∏ i, (t i : ℂ) ^ w i) * ∏ i, (t i : ℂ) ^ w' i := by
-    simp [zpow_add₀, prod_mul_distrib]
-  have h_ne (w : n → ℤ) : ∏ i, (t i : ℂ) ^ w i ≠ 0 := by simp [prod_ne_zero_iff, zpow_ne_zero]
-  simp only [Pi.mul_apply, holMinors, h_minors, h_char]
-  rw [mul_assoc, mul_div_assoc, mul_div_mul_left _ _ (h_ne _)]
+  have h_minors (g : USign ε) :
+      holMinors ε (u τ) g = TauCeti.DiscreteSeries.holMinors ε (u τ) (g : Matrix n n ℂ) := by
+    rw [holMinors, TauCeti.DiscreteSeries.holMinors_def]
+    simp only [weightMinors_eq_principalMinorProd (Matrix.GeneralLinearGroup.det_ne_zero g.val)]
+  rw [h_minors (diagTorus ε t * h τ), h_minors (h τ)]
+  simpa only [Subgroup.coe_mul, Units.val_mul, diagTorus, IsUnit.unit_spec] using
+    TauCeti.DiscreteSeries.holMinors_diagonal_mul ε (u τ) (coe_ne_zero <| t ·) (h τ : Matrix n n ℂ)
 
 omit [DecidableEq n] [Fintype Φ] in
 /-- Let the order `o` be injective with the signs `1` first and each `u τ` be K-dominant, that is,
