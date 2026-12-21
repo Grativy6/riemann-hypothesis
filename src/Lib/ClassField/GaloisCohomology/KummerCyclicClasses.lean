@@ -729,11 +729,9 @@ lemma corestrictH0_ofBase_eq_norm (U : OpenSubgroup Γ) [IsProGalois U.toSubgrou
   have : MulAction.IsPretransitive Γ (L →ₐ[K] Ω) :=
     MulAction.isPretransitive_compHom (G := L →ₐ[K] Ω) (toAlgAut_surjective Γ)
   have h_stab : U.toSubgroup = MulAction.stabilizer Γ φ := by
-    rw [(eq_fixingSubgroup_of_isProGalois (L := L) (V := U.toSubgroup)).1]
-    ext g
-    rw [mem_fixingSubgroup_iff, MulAction.mem_stabilizer_iff]
-    exact ⟨fun h ↦ AlgHom.ext fun x ↦ h _ ⟨x, rfl⟩, fun h _ ⟨x, hx⟩ ↦
-      hx ▸ DFunLike.congr_fun h x⟩
+    exact (eq_fixingSubgroup_of_isProGalois (L := L) (V := U.toSubgroup)).1.trans <|
+      congrArg (Subgroup.comap (toAlgAut Γ K Ω))
+        (TauCeti.FieldTheory.stabilizer_algHom_eq_fixingSubgroup φ).symm
   -- Cosets of the stabilizer of `φ` are the embeddings of `L` into `Ω`.
   let e := (Subgroup.quotientEquivOfEq h_stab).trans (TauCeti.quotientStabilizerEquiv Γ φ)
   have he (q : Γ ⧸ U.toSubgroup) : e q = q.out • φ := by
