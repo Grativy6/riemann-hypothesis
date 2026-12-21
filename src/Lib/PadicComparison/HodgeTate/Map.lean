@@ -562,13 +562,14 @@ private lemma map_contractionSection {c d : HodgeTatePair} (f : c ⟶ d) (v : fo
       (contractionCocycle.component f v, 0) + (0, formCoeff.map f v) := by simp
 
 namespace HodgeTatePair
+variable {M L : AbFunctor HodgeTatePair}
 
 /-- Let `M`, `L` be functors on pairs, `M` with flat values, `x` a class of degree `a` on `M` and
 `y` a total class on `L`, both with coefficients `formCoeff` (`Λ = ⋀ M`). The `true` component
 (`piAbFunctor.π _ true`) of the class of `tensorContractionCocycle`, after the external product of
 `x` and `y`, is the class of `contractionCocycle` applied to the first factor `x`. -/
 lemma cup_comp_tensorContractionCocycle_π_true {a : ℕ}
-    {M L : AbFunctor HodgeTatePair} [HasFlatValues M] (x : H M formCoeff a)
+    [HasFlatValues M] (x : H M formCoeff a)
     (y : TotalH L formCoeff) :
     (comp (.cup x.toTotalH y) tensorContractionCocycle.cohomClass).comp
         (.homClass (piAbFunctor.π _ true)) =
@@ -591,7 +592,7 @@ lemma cup_comp_tensorContractionCocycle_π_true {a : ℕ}
 `x` and `y`, is the class of `contractionCocycle` applied to the second factor `y`, times the sign
 `(-1) ^ a` for moving it past `x`. -/
 lemma cup_comp_tensorContractionCocycle_π_false {a : ℕ}
-    {M L : AbFunctor HodgeTatePair} [HasFlatValues M] (x : H M formCoeff a)
+    [HasFlatValues M] (x : H M formCoeff a)
     (y : TotalH L formCoeff) :
     (comp (.cup x.toTotalH y) tensorContractionCocycle.cohomClass).comp
         (.homClass (piAbFunctor.π _ false)) =
@@ -631,7 +632,7 @@ lemma tensorContractionCocycle_comp_wedgePairing :
 /-- Base case `l = 0` of `contractionPow_cup`: applying `contractionPow 0` after the wedge
 product agrees with the external product `cross` of the two `contractionPow 0` classes, because
 the degree-zero projection `algebraMapInv` is multiplicative. -/
-private lemma contractionPow_zero_cup {M L : AbFunctor HodgeTatePair} [HasFlatValues M]
+private lemma contractionPow_zero_cup [HasFlatValues M]
     (x : TotalH M formCoeff) (y : TotalH L formCoeff) :
     comp (TotalH.cup x y) (pullbackAlong wedgePairing (contractionPow 0)) =
       cross (comp y (contractionPow 0)) (comp x (contractionPow 0)) := by
@@ -647,7 +648,7 @@ private lemma contractionPow_zero_cup {M L : AbFunctor HodgeTatePair} [HasFlatVa
 /-- Inductive Leibniz step for `contractionPow_cup`: applying `contractionPow (l + 1)` after
 the wedge product splits into two `contractionPow l` terms, one where the contraction acts on
 `y` (with sign `(-1) ^ a` and the grade involution on `x`) and one where it acts on `x`. -/
-private lemma contractionPow_succ_cup {a : ℕ} {M L : AbFunctor HodgeTatePair} [HasFlatValues M]
+private lemma contractionPow_succ_cup {a : ℕ} [HasFlatValues M]
     (l : ℕ) (x : H M formCoeff a) (y : TotalH L formCoeff) :
     comp (TotalH.cup x.toTotalH y) (pullbackAlong wedgePairing (contractionPow (l + 1))) =
       (-1 : ℤ) ^ a •
@@ -672,7 +673,7 @@ Write `u_l(z)` for a class `z` with coefficients `formCoeff` (`(S, M) ↦ ⋀_T 
 projection of `⋀ M` onto `T`. Write `x ∧ y` for `TotalH.cup` followed by `wedgePairing`, and `X × Y`
 for `cross Y X`, the external product followed by `T ⊗ T → T`. For `x` of degree `a` and any `y`,
 `u_l(x ∧ y) = ∑_{h ≤ l} C(l, h) (-1)^((a + h)(l - h)) u_h(x) × u_{l-h}(y)`. -/
-lemma contractionPow_cup {a : ℕ} {M L : AbFunctor HodgeTatePair} [HasFlatValues M]
+lemma contractionPow_cup {a : ℕ} [HasFlatValues M]
     (l : ℕ) (x : H M formCoeff a) (y : TotalH L formCoeff) :
     comp (TotalH.cup x.toTotalH y) (pullbackAlong wedgePairing (contractionPow l)) =
       ∑ h ∈ range (l + 1), l.choose h • (-1 : k) ^ ((a + h) * (l - h)) •
