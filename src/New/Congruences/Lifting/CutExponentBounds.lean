@@ -563,6 +563,45 @@ lemma SidePairing.exists_stop_of_isLongGap {ε : k.Letter → ℤˣ} {s β : k.L
       (sub_mem_kerWithOrders_of_pointsOver hx (phi_pow_smul_mem_pointsOver hx₀)) hq'
       fun a u hu v _ ↦ h_rule a u hu v⟩
 
+/-- If every letter has a cut at most `2 J + 1` steps back, then the nearest cut before each letter
+`i` is `i.stepBack (l i)` for some `l` with `l i ≤ 2 J + 1`; and `l i` is the least positive number
+of steps back to a cut. -/
+private lemma exists_isNearestCut {cut : k.Letter → Prop} {J : ℕ}
+    (h_cut_before : ∀ i : k.Letter, ∃ l ∈ Set.Ioc 0 (2 * J + 1), cut (i.stepBack l)) :
+    ∃ l : k.Letter → ℕ, (∀ i, l i ≤ 2 * J + 1) ∧
+      (∀ i : k.Letter, i.IsNearestCut cut (l i)) ∧
+      ∀ i, IsLeast {a : ℕ | 0 < a ∧ cut (i.stepBack a)} (l i) := by
+  have h_nearest (i : k.Letter) : ∃ l : ℕ, l ≤ 2 * J + 1 ∧ i.IsNearestCut cut l := by
+    classical
+    obtain ⟨⟨h_pos, h_le⟩, h_cut⟩ := Nat.find_spec (h_cut_before i)
+    exact ⟨Nat.find (h_cut_before i), h_le, h_pos, h_cut, fun a ⟨ha_pos, ha_lt⟩ ha_cut ↦
+      Nat.find_min (h_cut_before i) ha_lt ⟨⟨ha_pos, ha_lt.le.trans h_le⟩, ha_cut⟩⟩
+  choose l hl_le hl_nearest using h_nearest
+  refine ⟨l, hl_le, hl_nearest, fun i ↦ ?_⟩
+  exact ⟨⟨(hl_nearest i).pos, (hl_nearest i).cut_stepBack⟩, fun a ⟨ha_pos, ha_cut⟩ ↦
+    le_of_not_gt fun ha_lt ↦ (hl_nearest i).not_cut a ⟨ha_pos, ha_lt⟩ ha_cut⟩
+
+/-- Let the jumps of a side `R` lie in `[-η, η]` and in far windows of width `V` at `β` with signs
+`σ`, let `η ≥ 1`, `V + 4 η ≤ W`, `s i + W ≤ p n`, let the size conditions `CutSizes` hold, and let
+each cut `i` be one at which the cokernel is killed, with `l i ≤ 2 J + 1`. Then there are standard
+points `x i` over `p ^ (6 κ)` at the cuts, which also have the depth that a plain cut asks. -/
+private lemma exists_pointsOver_cutOrders_and_plainDepth {cut : k.Letter → Prop}
+    {s β : k.Letter → ℕ} {η V W X δ κ b n J s₀ G : ℕ} {l : k.Letter → ℕ} {R : PairingSide O}
+    {σ : k.Letter → ℤˣ} (hη : 1 ≤ η) (hW : V + 4 * η ≤ W)
+    (hR : ∀ i : k.Letter, FitsWindows η (σ i) (β i) V (R.jumpSet i))
+    (h_sizes : k.CutSizes s β W X δ κ b n J s₀ G) (h_shift : ∀ i : k.Letter, s i + W ≤ p * n)
+    (h_killing : ∀ i : k.Letter, cut i → i.IsKillingCut s β W J G s₀ κ)
+    (hl_le : ∀ i : k.Letter, l i ≤ 2 * J + 1) (d : R.paramLattice) :
+    ∃ x : k.Letter → R.extensionLattice.Ambient,
+      (∀ i, cut i → x i ∈ R.pointsOver d i (6 * κ) (cutOrders (s i) η (l i))
+        (standardDepth (s i) η (l i + 1))) ∧
+      ∀ i, cut i → x i ∈ R.pointsOver d i (6 * κ) (raisedOrdersAtZero (-η))
+        (plainDepth (s i) η (l i) η) := by
+  choose! x hx using fun i hi ↦
+    pointsOver_cutOrders_nonempty hη hW hR h_sizes le_rfl (h_shift i) (h_killing i hi) (hl_le i) d
+  exact ⟨x, hx, fun i hi ↦
+    mem_pointsOver_plainDepth_of_cutOrders (hR i) (h_killing i hi) (hx i hi)⟩
+
 /-- The scheme of cuts, a chosen set of letters. Let paired sides have their jumps in the low window
 `[-η, η]` and in opposite far windows `∓ε i • [β i, β i + V]`. Suppose that `η ≥ 1`, `V + 4 η ≤ W`,
 that the shifts have `s i + W ≤ p n`, and that the size conditions `CutSizes` hold: `2 b` bounds all
@@ -590,35 +629,17 @@ lemma SidePairing.isScaledCupCoboundary_of_cut_windows {cut : k.Letter → Prop}
   -- far window at the pivot is negative leads; its stop is its own point at a plain cut, and comes
   -- from the long gap at the other cuts.
   -- The letter `i.stepBack (l i)` is the nearest cut before `i`.
-  have h_nearest (i : k.Letter) : ∃ l : ℕ, l ≤ 2 * J + 1 ∧ i.IsNearestCut cut l := by
-    classical
-    obtain ⟨⟨h_pos, h_le⟩, h_cut⟩ := Nat.find_spec (h_cut_before i)
-    exact ⟨Nat.find (h_cut_before i), h_le, h_pos, h_cut, fun a ⟨ha_pos, ha_lt⟩ ha_cut ↦
-      Nat.find_min (h_cut_before i) ha_lt ⟨⟨ha_pos, ha_lt.le.trans h_le⟩, ha_cut⟩⟩
-  choose l hl_le hl_nearest using h_nearest
-  have hl_least (i : k.Letter) : IsLeast {a : ℕ | 0 < a ∧ cut (i.stepBack a)} (l i) :=
-    ⟨⟨(hl_nearest i).pos, (hl_nearest i).cut_stepBack⟩, fun a ⟨ha_pos, ha_cut⟩ ↦
-      le_of_not_gt fun ha_lt ↦ (hl_nearest i).not_cut a ⟨ha_pos, ha_lt⟩ ha_cut⟩
+  obtain ⟨l, hl_le, hl_nearest, hl_least⟩ := exists_isNearestCut h_cut_before
   have h_kill (i : k.Letter) (hi : cut i) : h.tateDualSide.KillsCokernel i κ (s i) := by
     refine killsCokernel_of_isKillingCut h_sizes (fun j w hw ↦ ?_) (h_killing i hi)
     have h_near := tateDualSide_jump_near h (h_window j) hw
     simp only [abs_eq_max_neg] at h_near
     omega
-  -- The standard points of a side `R`; they also have the depth that a plain cut asks.
-  have h_points {R : PairingSide O} {σ : k.Letter → ℤˣ}
-      (hR : ∀ i : k.Letter, FitsWindows η (σ i) (β i) V (R.jumpSet i)) (d : R.paramLattice) :
-      ∃ x : k.Letter → R.extensionLattice.Ambient,
-        (∀ i, cut i → x i ∈ R.pointsOver d i (6 * κ) (cutOrders (s i) η (l i))
-          (standardDepth (s i) η (l i + 1))) ∧
-        ∀ i, cut i →
-          x i ∈ R.pointsOver d i (6 * κ) (raisedOrdersAtZero (-η))
-            (plainDepth (s i) η (l i) η) := by
-    choose! x hx using fun i hi ↦
-      pointsOver_cutOrders_nonempty hη hW hR h_sizes le_rfl (h_shift i) (h_killing i hi) (hl_le i) d
-    exact ⟨x, hx, fun i hi ↦
-      mem_pointsOver_plainDepth_of_cutOrders (hR i) (h_killing i hi) (hx i hi)⟩
-  obtain ⟨x, hx, hx_plain⟩ := h_points hU c
-  obtain ⟨x', hx', hx'_plain⟩ := h_points hU' c'
+  -- The standard points of the two sides; they also have the depth that a plain cut asks.
+  obtain ⟨x, hx, hx_plain⟩ :=
+    exists_pointsOver_cutOrders_and_plainDepth hη hW hU h_sizes h_shift h_killing hl_le c
+  obtain ⟨x', hx', hx'_plain⟩ :=
+    exists_pointsOver_cutOrders_and_plainDepth hη hW hU' h_sizes h_shift h_killing hl_le c'
   refine h.isScaledCupCoboundary_of_stops cut l s x x' hl_least h_kill
     (fun i hi ↦ mem_standardPoints_of_plainDepth (hx_plain i hi))
     (fun i hi ↦ mem_standardPoints_of_plainDepth (hx'_plain i hi)) (fun i hi ↦ ?_) (by omega)
