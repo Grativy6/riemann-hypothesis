@@ -10,6 +10,7 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.LinearAlgebra.Trace.Ideal
 import TauCeti.RingTheory.LocalRing.Multinomial
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Homogeneous
 public import Lib.GLn.SchurModule.Basic
@@ -674,17 +675,6 @@ end SchurAlgebra
 
 section Trace
 
-/-- An endomorphism of a finite free module with values in `J` times the module has its trace in
-the ideal `J`. -/
-lemma trace_mem_of_forall_mem_smul_top {O : Type*} [CommSemiring O] {M : Type*} [AddCommMonoid M]
-    [Module O M] [Free O M] [Module.Finite O M] {J : Ideal O} {f : End O M}
-    (hf : ∀ v : M, f v ∈ J • (⊤ : Submodule O M)) : trace O M f ∈ J := by
-  have h_dual (l : Dual O M) : J • (⊤ : Submodule O M) ≤ Submodule.comap l J :=
-    smul_le.2 fun c hc v _ ↦ by simpa using J.mul_mem_right (l v) hc
-  let b := Free.chooseBasis O M
-  rw [trace_eq_matrix_trace O b]
-  exact J.sum_mem fun i _ ↦ by simpa [toMatrix_apply] using h_dual (b.coord i) (hf (b i))
-
 variable {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O] (τ : Fin k → ℕ)
   (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W)) (ρ : Fin k → ℤ) (t : ℤ)
   (η : (Fin k × Fin k →₀ ℕ) → O)
@@ -859,8 +849,10 @@ lemma largeWeightTrace_mem [IsDomain O] [ValuationRing O] (h_adj : IsAdjointWeig
     (hψ : ∀ a ∈ levi W τ, ∀ α : Fin k × Fin k →₀ ℕ,
       t < weight (fun v : Fin k × Fin k ↦ ρ v.1) α → (conjSubst ι a ψ).coeff α ∈ J) :
     largeWeightTrace τ ι hW ρ t η ψ ∈ J := by
-  have : Free O (largeWeightSubmodule O τ ρ t d) := free_largeWeightSubmodule τ ρ t
-  refine trace_mem_of_forall_mem_smul_top fun v ↦ (mem_smul_top_iff ..).2 ?_
+  rw [largeWeightTrace_apply]
+  refine LinearMap.trace_mem_of_range_le_smul_top _ J ?_
+  rintro _ ⟨v, rfl⟩
+  apply (mem_smul_top_iff ..).2
   exact dualOperator_mulVec_mem_smul τ ι hW ρ t η h_adj hψ v.val v.prop
 
 end Trace
