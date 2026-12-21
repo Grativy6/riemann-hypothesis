@@ -578,14 +578,15 @@ abbrev BallBase : Type := Fin (card n - 1) → ℂ
 `v` of `E` other than `v₀`. -/
 abbrev BallFibre : Type _ := (ℂ × BallBase n) × ({v : InfinitePlace E // v ≠ v₀} → n → ℂ)
 
-variable {E n} {V V' : Type} [FinComplexSpace V] [FinComplexSpace V']
-  {ℓ : Matrix n n ℂ} {Q : RealVectors E n ≃L[ℝ] V}
-
 /-- Scaling by a complex number is scaling by its real part plus scaling by its imaginary part
 times `Complex.I`. -/
-lemma smul_eq_re_smul_add_im_smul (a : ℂ) (z : V) : a • z = a.re • z + a.im • Complex.I • z := by
+lemma smul_eq_re_smul_add_im_smul {V : Type*} [AddCommMonoid V] [Module ℝ V] [Module ℂ V]
+    [IsScalarTower ℝ ℂ V] (a : ℂ) (z : V) : a • z = a.re • z + a.im • Complex.I • z := by
   match_scalars
   simp
+
+variable {E n} {V V' : Type} [FinComplexSpace V] [FinComplexSpace V']
+  {ℓ : Matrix n n ℂ} {Q : RealVectors E n ≃L[ℝ] V}
 
 /-- If `(E ⊗ ℝ)ⁿ` is isomorphic over `ℝ` to the complex vector space `V`, the complex dimension of
 `V` is `abelianDim E n`, the number of indices times the number of infinite places of `E`. -/
