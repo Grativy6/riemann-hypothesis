@@ -59,6 +59,10 @@ section Moduli
 
 variable {f f' : D.MFoldTwist → ℝ}
 
+section Pair
+
+variable (p : D.CriticalPair)
+
 variable (D) in
 /-- The product over `1 ≤ z ≤ s` of the ratios `|L^{MQ}(z, (ν ϑ)⁻¹) / L^M(z, ν⁻¹)|` of Hecke values,
 where `L^M` omits the chosen places and their conjugates, and `L^{MQ}` also the places of the
@@ -69,7 +73,7 @@ noncomputable def lRatioProd (ν : AutChar D.E) (s : ℕ) (ϑ : D.TameChar) : �
 
 /-- The character `ν` of a pair and its inverse have the same `L`-function away from the chosen
 places and their conjugates. -/
-lemma CriticalPair.L_inv (p : D.CriticalPair) :
+lemma CriticalPair.L_inv :
     p.character⁻¹.L {w : FinPlace D.E | D.IsChosen w} =
       p.character.L {w : FinPlace D.E | D.IsChosen w} :=
   p.hasWeight.L_inv p.tamePart_eq_one
@@ -81,7 +85,7 @@ lemma lRatioProd_nonneg (ν : AutChar D.E) (s : ℕ) (ϑ : D.TameChar) : 0 ≤ D
 /-- For a pair `p = (ν, z)`, the number `lRatioProd` is the product over `1 ≤ i ≤ z` of the ratios
 `CriticalPair.ratio` `= |L(i, (ν ϑ)⁻¹)| / |L(i, ν⁻¹)|` of the pairs `p.lowerPoint i = (ν, i)`; the
 sign argument of `CriticalPair.ratio` has its default value `1`. -/
-lemma CriticalPair.ofReal_lRatioProd (p : D.CriticalPair) (ϑ : D.TameChar) :
+lemma CriticalPair.ofReal_lRatioProd (ϑ : D.TameChar) :
     (D.lRatioProd p.character p.z ϑ : ℂ) = ∏ z ∈ Icc 1 p.z, (p.lowerPoint z).ratio ϑ := by
   rw [lRatioProd, Complex.ofReal_prod]
   exact prod_congr rfl fun z hz ↦ by simp [CriticalPair.ratio, CriticalPair.lowerPoint,
@@ -92,7 +96,7 @@ character `ϑ` with places `ϑ.Q`, the number `lValueProd` up to `z` for `(ν ϑ
 places together with `ϑ.Q` is a product of three factors. They are `lValueProd` for `ν` and the
 chosen places, `ϑ.normQ ^ z ^ 2`, and `D.lRatioProd ν z ϑ ^ 2`, the square of the product of ratios
 of Hecke L-values. -/
-lemma CriticalPair.lValueProd_mul_inv_eq (p : D.CriticalPair) (ϑ : D.TameChar) :
+lemma CriticalPair.lValueProd_mul_inv_eq (ϑ : D.TameChar) :
     lValueProd ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) (p.character * ϑ.toAutChar)⁻¹ p.z =
       lValueProd {w : FinPlace D.E | D.IsChosen w} p.character p.z * (ϑ.normQ : ℝ) ^ p.z ^ 2 *
         D.lRatioProd p.character p.z ϑ ^ 2 := by
@@ -108,7 +112,7 @@ lemma CriticalPair.lValueProd_mul_inv_eq (p : D.CriticalPair) (ϑ : D.TameChar) 
   exact_mod_cast h_eq
 
 /-- At the powers of the trivial twist the product of the ratios of Hecke values is `1`. -/
-lemma CriticalPair.lRatioProd_one_pow (p : D.CriticalPair) (n : ℕ) :
+lemma CriticalPair.lRatioProd_one_pow (n : ℕ) :
     D.lRatioProd p.character p.z ((1 : D.MFoldTwist).pow n) = 1 := by
   refine prod_eq_one fun z hz ↦ ?_
   -- the ratio at the trivial twist is `L / L`, and it is not zero
@@ -190,7 +194,7 @@ lemma HasAbsUpToNormPower.exists_norm_div_eq (h_abs : D.HasAbsUpToNormPower c f)
 Suppose `‖c ϑ‖²` is a constant `C` times `lValueProd` up to `z` for `(ν ϑⁿ)⁻¹` and the places of
 `𝔪`. Then `‖c ϑ‖² = C' N(Q)ᵏ (f ϑ)²` with `C'` and `k` independent of `ϑ`, where `f ϑ` is the
 product `lRatioProd` of the ratios of Hecke values at `ϑⁿ`. -/
-lemma CriticalPair.hasAbsUpToNormPower_of_norm_sq_eq_lValueProd (p : D.CriticalPair) (e : ℕ)
+lemma CriticalPair.hasAbsUpToNormPower_of_norm_sq_eq_lValueProd (e : ℕ)
     [NeZero e] (n : ℕ) {C : ℝ}
     (hc : ∀ ϑ : D.MFoldTwist, ‖c ϑ‖ ^ 2 =
       C * lValueProd (D.twistModulus ϑ e).places (p.character * ϑ.toAutChar ^ n)⁻¹ p.z) :
@@ -202,6 +206,8 @@ lemma CriticalPair.hasAbsUpToNormPower_of_norm_sq_eq_lValueProd (p : D.CriticalP
     p.lValueProd_mul_inv_eq (ϑ.pow n)
   rw [hc, places_twistModulus, h_prod, zpow_natCast]
   ring
+
+end Pair
 
 variable (D) in
 /-- `F` is the product of the ratios of Hecke values of a ramified pair at the `n`-th powers of the

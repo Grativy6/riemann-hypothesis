@@ -773,6 +773,35 @@ lemma exists_linearMap_eq_smul_mem_integralForms {P : Parameters} {D : Data P} {
   rw [mem_integralForms_ofIso_iff, hw_eq]
   simpa [sq, mul_smul, Nat.cast_smul_eq_nsmul ℂ] using h_ell
 
+/-- Let `b` be a basis of `Z`, and let each diagonal operator `toLin b b (diagonal (l k))` take to
+forms integral at `ιℓ` the projections to `Z` of forms integral at `ιℓ` and orthogonal to the false
+lifts. Then one diagonal operator `toLin b b (diagonal μ)` does so, with
+`‖ιℓ (l k k)‖ ≤ ‖ιℓ (μ k)‖` for every `k`. -/
+private lemma exists_diagonal_mem_integralForms_norm_ge {P : Parameters} {D : Data P} {ℓ : ℕ}
+    [ThePrime ℓ] [PadicIso ℓ] {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+    [DecidableEq n] {O : DescentPair D.E r n} {E : MonoidAlgebra ℂ (O.ChosenGL r)}
+    {Z : Submodule ℂ O.FormV} {m : ℕ} (b : Basis (Fin m) ℂ Z) (l : Fin m → Fin m → ℂ)
+    (h_good : ∀ (k : Fin m) (y : O.FormV), y ∈ integralForms (PadicPlace.ofIso ιℓ) →
+      O.IsOrthogonalToFalseLifts E Zᗮ y → (Matrix.toLin b b (Matrix.diagonal (l k))
+        (Z.orthogonalProjectionOnto y) : O.FormV) ∈ integralForms (PadicPlace.ofIso ιℓ)) :
+    ∃ μ : Fin m → ℂ, (∀ y : O.FormV, y ∈ integralForms (PadicPlace.ofIso ιℓ) →
+      O.IsOrthogonalToFalseLifts E Zᗮ y → (Matrix.toLin b b (Matrix.diagonal μ)
+        (Z.orthogonalProjectionOnto y) : O.FormV) ∈ integralForms (PadicPlace.ofIso ιℓ)) ∧
+      ∀ k : Fin m, ‖ιℓ (l k k)‖ ≤ ‖ιℓ (μ k)‖ := by
+  let Good : Set (Module.End ℂ Z) := {Λ | ∀ y : O.FormV,
+    y ∈ integralForms (PadicPlace.ofIso ιℓ) → O.IsOrthogonalToFalseLifts E Zᗮ y →
+      (Λ (Z.orthogonalProjectionOnto y) : O.FormV) ∈ integralForms (PadicPlace.ofIso ιℓ)}
+  have h_comb (G' : Fin m → Module.End ℂ Z) (d : Fin m → PadicAlgCl ℓ)
+      (hG' : ∀ p : Fin m, G' p ∈ Good) (hd : ∀ p : Fin m, ‖d p‖ ≤ 1) :
+      ∑ p : Fin m, ιℓ.symm (d p) • G' p ∈ Good := by
+    intro y hy_int hy
+    simp only [LinearMap.sum_apply, LinearMap.smul_apply, Submodule.coe_sum, Submodule.coe_smul]
+    have h_nnnorm (p : Fin m) : ‖d p‖₊ ≤ 1 := hd p
+    exact sum_mem fun p _ ↦
+      (integralForms _).smul_mem ⟨ιℓ.symm (d p), by simpa [PadicPlace.ιₚ_ofIso] using h_nnnorm p⟩
+        (hG' p y hy_int hy)
+  exact exists_diagonal_mem_norm_ge b h_comb l h_good
+
 /-- Bound for denominators. Let the twist `ϑ` have ramification at most `ram` (`IsAuxTwist`), let
 `sel` be finite, and let `Z` be spanned by lift generators: forms in `Z`, of a type compatible with
 `ϑ` (a lift setting) inside the image of the group-algebra element `E`, that lift Hecke eigenvalues
@@ -814,27 +843,17 @@ theorem exists_operator_ellVal_le_liftValuationBound {P : Parameters} {D : Data 
   have h_eigenvalue (k p : ι) : ∃ μ : ℂ, G k (ω p) = μ • (ω p).toSmoothForm :=
     hG_eig k (ω p) (IsLiftGenerator.mono (hωA p) le_top)
   choose eig h_eig using h_eigenvalue
-  let Good : Set (Module.End ℂ Z) := {Λ | ∀ y : O.FormV,
-    y ∈ integralForms (PadicPlace.ofIso ιℓ) → O.IsOrthogonalToFalseLifts E Zᗮ y →
-      (Λ (Z.orthogonalProjectionOnto y) : O.FormV) ∈ integralForms (PadicPlace.ofIso ιℓ)}
-  have h_good (k : ι) : Matrix.toLin b b (Matrix.diagonal (eig k)) ∈ Good := by
-    intro y hy_int hy
+  have h_good (k : ι) (y : O.FormV) (hy_int : y ∈ integralForms (PadicPlace.ofIso ιℓ))
+      (hy : O.IsOrthogonalToFalseLifts E Zᗮ y) :
+      (Matrix.toLin b b (Matrix.diagonal (eig k)) (Z.orthogonalProjectionOnto y) : O.FormV) ∈
+        integralForms (PadicPlace.ofIso ιℓ) := by
     -- both sides are linear in the vector of `Z` and agree on the basis `b`
     have h_lin : (toSmoothForm : O.FormV →ₗ[ℂ] (stdSpace D.E n).forms (O.columnCount, O.detExp)) ∘ₗ
         Z.subtype ∘ₗ Matrix.toLin b b (Matrix.diagonal (eig k)) = G k ∘ₗ Z.subtype :=
       b.ext fun p ↦ by simp [Matrix.diagonal, hb, h_eig]
     exact hG_int k y hy_int hy _ (LinearMap.congr_fun h_lin (Z.orthogonalProjectionOnto y))
-  have h_comb (G' : ι → Module.End ℂ Z) (d : ι → PadicAlgCl ℓ) (hG' : ∀ p : ι, G' p ∈ Good)
-      (hd : ∀ p : ι, ‖d p‖ ≤ 1) : ∑ p : ι, ιℓ.symm (d p) • G' p ∈ Good := by
-    intro y hy_int hy
-    simp only [LinearMap.sum_apply, LinearMap.smul_apply, Submodule.coe_sum, Submodule.coe_smul]
-    have h_nnnorm (p : ι) : ‖d p‖₊ ≤ 1 := hd p
-    exact sum_mem fun p _ ↦
-      (integralForms _).smul_mem ⟨ιℓ.symm (d p), by simpa [PadicPlace.ιₚ_ofIso] using h_nnnorm p⟩
-        (hG' p y hy_int hy)
-  obtain ⟨μ, hμ_good, hμ_ge⟩ : ∃ μ : ι → ℂ, Matrix.toLin b b (Matrix.diagonal μ) ∈ Good ∧
-      ∀ k : ι, ‖ιℓ (eig k k)‖ ≤ ‖ιℓ (μ k)‖ :=
-    exists_diagonal_mem_norm_ge b h_comb eig h_good
+  obtain ⟨μ, hμ_good, hμ_ge⟩ :=
+    exists_diagonal_mem_integralForms_norm_ge (m := finrank ℂ (span ℂ A)) b eig h_good
   refine ⟨Matrix.toLin b b (Matrix.diagonal μ), fun ν hν ↦ ?_, hμ_good⟩
   obtain ⟨k, rfl⟩ : ∃ k : ι, μ k = ν := (hasEigenvalue_toLin_diagonal_iff μ b).1 hν
   calc ellVal (ιℓ (μ k)) ≤ ellVal (ιℓ (eig k k)) := ellVal_le_ellVal (hμ_ge k)

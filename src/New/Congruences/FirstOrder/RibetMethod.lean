@@ -1,6 +1,7 @@
 module
 public import Lib.Speed
 import Lib.General.LinearAlgebra.Eigenvalues
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Amitsur
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Ribet
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 import TauCeti.LinearAlgebra.Matrix.Trace.Ideal
@@ -66,7 +67,7 @@ lemma exists_family_algHom_charpoly_mem {A : Type*} [CommRing A] [Algebra A (Y �
     rfl
   have hκ_apply (c : O) (x : Y) : algebraMap A (Y → L) (κ c) x = algebraMap O L c :=
     congrFun (RingHom.congr_fun hκ c) x
-  refine ⟨ρ, fun x r i j ↦ ?_, amitsur_charpoly_mem_of_span ρ ?_⟩
+  refine ⟨ρ, fun x r i j ↦ ?_, ρ.charpoly_coeff_mem_range_of_span (basis G A).span_eq ?_⟩
   · induction r using induction_on with
     | of g =>
       change ρ (mapRingHom G κ (.single g 1)) i j x = algebraMap O L (u x (.single g 1) i j)
@@ -84,8 +85,8 @@ lemma exists_family_algHom_charpoly_mem {A : Type*} [CommRing A] [Algebra A (Y �
       rw [h_smul, map_smul ρ, Matrix.smul_apply, Algebra.smul_def, Pi.mul_apply, hκ_apply,
         hr, map_smul (u x), Matrix.smul_apply, smul_eq_mul,
         map_mul (algebraMap O L)]
-  · -- The group elements span `A[G]`.
-    refine eq_top_mono (span_mono ?_) (basis G A).span_eq
+  · -- The group elements span `A[G]`, and their characteristic polynomials have coefficients
+    -- in the image of `A`.
     rintro _ ⟨g, rfl⟩ k
     obtain ⟨c, hc⟩ := h_coeff g k
     refine ⟨c, hc.trans (funext fun x ↦ ?_)⟩
@@ -110,7 +111,8 @@ lemma Selmer.exists_mul_eq_algebraMap_det {A Λ : Type*} [CommRing A] [Ring Λ]
     ∃ D : A, (algebraMap A (Y → L) D = fun x : Y ↦ algebraMap O L (u x w).det) ∧
       ∃ v : Λ, ρ (v * w') = algebraMap A (Matrix σ σ (Y → L)) D := by
   let _ := instAL
-  obtain ⟨v, D, hD, hv, -⟩ := exists_adjugate_of_charpoly_mem ρ h_charpoly w'
+  obtain ⟨v, D, hD, hv, -⟩ :=
+    ρ.exists_mul_eq_smul_one_of_charpoly_coeff_mem_range (h_charpoly w')
   refine ⟨D, funext fun x ↦ ?_, v, ?_⟩
   · change Pi.evalRingHom (fun _ : Y ↦ L) x (algebraMap A (Y → L) D) = algebraMap O L (u x w).det
     rw [← hD, RingHom.map_det, RingHom.map_det, RingHom.mapMatrix_apply, RingHom.mapMatrix_apply]

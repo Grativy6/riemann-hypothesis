@@ -4,12 +4,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import Mathlib.AlgebraicGeometry.AffineSpace
-import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
-import Mathlib.CategoryTheory.EffectiveEpi.Comp
-import Mathlib.CategoryTheory.ExtremalEpi
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.TotallySplit
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
 public import Lib.General.Geometry.LineBundles
 

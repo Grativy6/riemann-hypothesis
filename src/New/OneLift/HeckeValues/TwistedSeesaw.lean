@@ -106,8 +106,7 @@ theorem _root_.New.exists_norm_le_norm_twisted_classSum {l : ℕ} [Fact l.Prime]
     rationalU1_sup_integralU1_le_comap hS hΓ hK
   have h_det (g : Gf E Unit) : unitaryFinitePart (detFin 1 g) = g := by
     ext
-    simp [G.det, U.det, Gf.atPlace, unitaryFinitePart_entry]
-    rfl
+    simp [G.det, U.det, Gf.atPlace, unitaryFinitePart_entry, G.toUnitary, mkAdelicGL]
   have h_lift (ψ : AddChar (Additive (Gf E Unit ⧸ Γ ⊔ K)) ℂ) :
       ∃ χ : tameChars S, ∀ g : Gf E Unit, χ.val.1.val (detFin 1 g) = ψ (.ofMul ⟦g⟧) := by
     obtain ⟨χ, hχ⟩ : ∃ χ : tameChars S, ∀ u : unitary (𝔸 E),

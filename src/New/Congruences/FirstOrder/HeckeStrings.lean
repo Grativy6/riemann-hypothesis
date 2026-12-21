@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Polynomial.Norm
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.Analysis.Polynomial.Monic.Ultrametric
 import TauCeti.Analysis.Polynomial.Ultra
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.RingTheory.Valuation.IntegralCombination
@@ -138,21 +139,6 @@ open Matrix Polynomial Fintype GaloisRep ComplexOrder IsUltrametricDist Patching
 
 variable {ℓ : ℕ} [ThePrime ℓ]
 
-/-- If `R` is monic and all coefficients of `Q * R` have norm less than one, then so do all
-coefficients of `Q`. -/
-lemma norm_coeff_lt_one_of_mul_monic {Q R : (PadicAlgCl ℓ)[X]} (hR : R.Monic)
-    (h_lt : ∀ i : ℕ, ‖(Q * R).coeff i‖ < 1) (i : ℕ) :
-    ‖Q.coeff i‖ < 1 := by
-  obtain ⟨j, hj⟩ := exists_eq_supNorm (Q * R)
-  calc ‖Q.coeff i‖ ≤ (Q * R).supNorm := norm_coeff_le_of_mul_monic hR (le_supNorm _) i
-    _ = ‖(Q * R).coeff j‖ := hj
-    _ < 1 := h_lt j
-
-lemma norm_eval_one_lt_one {K : Type*} [SeminormedRing K] [IsUltrametricDist K] {Q : K[X]}
-    (h_lt : ∀ i : ℕ, ‖Q.coeff i‖ < 1) : ‖Q.eval 1‖ < 1 := by
-  obtain ⟨j, -, hj⟩ := exists_norm_finsetSum_le (Finset.range (Q.natDegree + 1)) Q.coeff
-  simpa only [eval_eq_sum_range, one_pow, mul_one] using hj.trans_lt (h_lt j)
-
 /-- Let B be monic, C integral, AB ≡ C ≡ A'B coefficientwise modulo the maximal ideal of the
 integers `intQpBar ℓ` of ℚ̄_ℓ, and ‖A'(1)‖ ≥ 1. Then A divides an integral polynomial e with
 e(1) = 1. -/
@@ -160,34 +146,13 @@ lemma exists_integral_multiple_eval_one {A A' B C : (PadicAlgCl ℓ)[X]} (hB : B
     (hC : ∀ i : ℕ, ‖C.coeff i‖ ≤ 1) (hAB : ∀ i : ℕ, ‖(A * B - C).coeff i‖ < 1)
     (hA'B : ∀ i : ℕ, ‖C.coeff i - (A' * B).coeff i‖ < 1) (hA'_one : 1 ≤ ‖eval 1 A'‖) :
     ∃ e : (intQpBar ℓ)[X], A ∣ e.map (intQpBar ℓ).subtype ∧ e.eval 1 = 1 := by
-  -- Monic factors cancel in bounds on coefficients: `A` is integral and `A ≡ A'`, so `A(1)` has
-  -- norm at least one, and `e = A / A(1)` is integral.
-  have hAB_int (i : ℕ) : ‖(A * B).coeff i‖ ≤ 1 :=
-    calc ‖(A * B).coeff i‖ = ‖(A * B - C).coeff i + C.coeff i‖ := by rw [coeff_sub, sub_add_cancel]
-      _ ≤ max ‖(A * B - C).coeff i‖ ‖C.coeff i‖ := norm_add_le_max _ _
-      _ ≤ 1 := max_le (hAB i).le (hC i)
-  have hA_int (i : ℕ) : ‖A.coeff i‖ ≤ 1 := norm_coeff_le_of_mul_monic hB hAB_int i
-  have h_prod (i : ℕ) : ‖((A - A') * B).coeff i‖ < 1 :=
-    calc ‖((A - A') * B).coeff i‖
-        = ‖(A * B - C).coeff i + (C.coeff i - (A' * B).coeff i)‖ := by
-          rw [sub_mul, coeff_sub, coeff_sub, sub_add_sub_cancel]
-      _ ≤ max ‖(A * B - C).coeff i‖ ‖C.coeff i - (A' * B).coeff i‖ := norm_add_le_max _ _
-      _ < 1 := max_lt (hAB i) (hA'B i)
-  have h_diff_one : ‖(A - A').eval 1‖ < 1 :=
-    norm_eval_one_lt_one (norm_coeff_lt_one_of_mul_monic hB h_prod)
-  have hA_one : 1 ≤ ‖A.eval 1‖ := by
-    -- the two norms differ, so the norm of the sum is their maximum
-    have h := norm_add_eq_max_of_norm_ne_norm (h_diff_one.trans_le hA'_one).ne'
-    rw [← eval_add, add_sub_cancel] at h
-    exact h ▸ le_max_of_le_left hA'_one
-  have hA_ne : A.eval 1 ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hA_one)
-  obtain ⟨a, ha⟩ : ∃ a : (intQpBar ℓ)[X], a.map (intQpBar ℓ).subtype = A :=
-    (mem_lifts _).mp <| (lifts_iff_coeff_lifts _).mpr fun i ↦ ⟨⟨_, hA_int i⟩, rfl⟩
-  let u : intQpBar ℓ := ⟨(A.eval 1)⁻¹, (norm_inv _).trans_le (inv_le_one_of_one_le₀ hA_one)⟩
-  refine ⟨a * Polynomial.C u, ⟨_, by rw [Polynomial.map_mul, ha]⟩, Subtype.ext ?_⟩
-  change (intQpBar ℓ).subtype ((a * Polynomial.C u).eval 1) = 1
-  rw [← eval_one_map, Polynomial.map_mul, ha, map_C, eval_mul, eval_C]
-  exact mul_inv_cancel₀ hA_ne
+  obtain ⟨e, he_dvd, he_int, he_one⟩ := hB.exists_dvd_eval_eq_one hC hAB
+    (fun i ↦ by simpa only [coeff_sub, norm_sub_rev] using hA'B i) norm_one.le hA'_one
+  obtain ⟨e₀, rfl⟩ : ∃ e₀ : (intQpBar ℓ)[X], e₀.map (intQpBar ℓ).subtype = e :=
+    (mem_lifts _).mp <| (lifts_iff_coeff_lifts _).mpr fun i ↦ ⟨⟨_, he_int i⟩, rfl⟩
+  refine ⟨e₀, he_dvd, Subtype.ext ?_⟩
+  change (intQpBar ℓ).subtype (e₀.eval 1) = 1
+  rwa [← eval_one_map]
 
 /-- Let `p` be a polynomial over an ultrametric normed field, and let `y^j − 1` have norm one for
 `1 ≤ j ≤ deg p`. Then for some `i` every root `μ` of `p` has `‖1 − y^i μ‖ ≥ 1`, that is, `y^i μ` is

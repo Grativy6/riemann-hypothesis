@@ -442,11 +442,8 @@ lemma tripleBlock_mul_conjAtSplit (x : GL n (𝔸f E)) (y : GL n E) (μ : n)
   ext p
   rw [mem_tripleBlock, mem_tripleBlock, localAut_mul_conjAtSplit,
     range_splittingRadical_conj_self hb]
-  constructor
-  · rintro ⟨a, ha, rfl⟩
-    exact ⟨b * a, mul_mem hb ha, by rw [map_mul, mul_assoc]⟩
-  · rintro ⟨a, ha, rfl⟩
-    exact ⟨b⁻¹ * a, mul_mem (inv_mem hb) ha, by rw [mul_assoc, ← map_mul, mul_inv_cancel_left]⟩
+  refine (Equiv.mulLeft b).exists_congr fun a ↦ ?_
+  simp only [Equiv.coe_mulLeft, mul_mem_cancel_left hb, map_mul, mul_assoc]
 
 /-- An element `z` of `GL n E` carries the block of `(xK, y, μ)` to the block of
 `(z x K, z y z⁻¹, μ)`. -/

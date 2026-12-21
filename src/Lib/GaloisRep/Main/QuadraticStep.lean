@@ -442,7 +442,6 @@ lemma exists_isQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMF
     [HasEnoughRootsOfUnity E 5040] (n : ℕ) (hn : n ≠ 0) :
     ∃ (χ : QZChar Gal(Ω/E)) (D : ℕ) (_ : HasQuadSubfield D (stepField χ)),
       IsQuadraticStep E n χ D := by
-  classical
   -- `χ` is the quadratic character of `E(b)`, `b ^ 2 = α * t`, where `α * star α = D` and `t` is
   -- real; then `stepField χ = E(√-D)`.
   obtain ⟨i, hi_sq, -⟩ := HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one (E := E)

@@ -1,6 +1,6 @@
 module
 
-import Mathlib.Algebra.Azumaya.Basic
+import TauCeti.Algebra.Module.ZMod.PrimePowerSurjective
 import TauCeti.Order.WellFounded.Basic
 public import Lib.GaloisRep.Main.Defs
 public import New.Congruences.FirstOrder.KummerMaps
@@ -114,56 +114,6 @@ lemma New.Selmer.linearIndependent_of_notMem_span_Iio {F V J : Type} [DivisionRi
     exact ih.insert fun h ↦ hv j (Submodule.span_mono
       (Set.image_mono (s := (s : Set J)) (t := Set.Iio j) fun x hx ↦ h_lt x hx) h)
 
-/-- A submodule `N` of `ι → ZMod (ℓ ^ ν)` (`ν > 0`) whose coordinatewise reduction modulo `ℓ`
-surjects onto `ι → ZMod ℓ` is the whole module, by Nakayama's lemma since `(ℓ)` is nilpotent in
-`ZMod (ℓ ^ ν)`. -/
-private lemma New.Selmer.eq_top_of_surjective_castMod {ℓ ν : ℕ} [NeZero ℓ] (hν : 0 < ν) {ι : Type}
-    [Fintype ι] (N : Submodule (ZMod (ℓ ^ ν)) (ι → ZMod (ℓ ^ ν)))
-    (h_surj : ∀ v : ι → ZMod (ℓ ^ ν), ∃ w ∈ N,
-      ∀ i : ι, ZMod.castHom (dvd_pow_self ℓ hν.ne') (ZMod ℓ) (w i) =
-        ZMod.castHom (dvd_pow_self ℓ hν.ne') (ZMod ℓ) (v i)) :
-    N = ⊤ := by
-  let 𝔪 : Ideal (ZMod (ℓ ^ ν)) := .span {(ℓ : ZMod (ℓ ^ ν))}
-  have h_sup : ⊤ ≤ N ⊔ 𝔪 • ⊤ := fun v _ ↦ by
-    obtain ⟨w, hw, h_eq⟩ := h_surj v
-    have h_dvd (i : ι) : (ℓ : ZMod (ℓ ^ ν)) ∣ v i - w i := by
-      simpa using map_dvd (Int.castRingHom (ZMod (ℓ ^ ν)))
-        ((ZMod.natCast_eq_natCast_iff (w i).val (v i).val ℓ).1
-          (by simpa using h_eq i)).dvd
-    choose t ht using h_dvd
-    rw [show v = w + (ℓ : ZMod (ℓ ^ ν)) • t from funext fun i ↦ by simp [← ht i]]
-    exact Submodule.add_mem_sup hw
-      (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top)
-  have h_jacobson : 𝔪 ≤ Ring.jacobson (ZMod (ℓ ^ ν)) := (Ideal.span_singleton_le_iff_mem _).2
-    (nilradical_le_jacobson _ ⟨ν, (Nat.cast_pow ℓ ν).symm.trans (ZMod.natCast_self _)⟩)
-  exact eq_top_iff.2 (Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top h_jacobson h_sup)
-
-/-- Let `ν > 0`, and let the maps `ψ i` from a group to `ℤ/ℓ^ν` send products to sums. If their
-reductions modulo `ℓ` are linearly independent, then together they take every family of values (by
-Nakayama's lemma). -/
-lemma New.Selmer.surjective_of_linearIndependent_cast {ℓ ν : ℕ} [Fact ℓ.Prime] (hν : 0 < ν)
-    {A ι : Type} [Group A] [Fintype ι] {ψ : ι → A → ZMod (ℓ ^ ν)}
-    (h_mul : ∀ (i : ι) (a b : A), ψ i (a * b) = ψ i a + ψ i b)
-    (h_indep : LinearIndependent (ZMod ℓ) fun (i : ι) (a : A) ↦ ((ψ i a).cast : ZMod ℓ)) :
-    Surjective fun (a : A) (i : ι) ↦ ψ i a := by
-  -- The image spans modulo `ℓ`, so by Nakayama's lemma it is everything.
-  let red : ZMod (ℓ ^ ν) →+* ZMod ℓ := ZMod.castHom (dvd_pow_self ℓ hν.ne') (ZMod ℓ)
-  let Ψ : Additive A →+ ι → ZMod (ℓ ^ ν) :=
-    .mk' (fun a i ↦ ψ i a.toMul) fun a b ↦ funext fun i ↦ h_mul i _ _
-  let Ψ₁ : Additive A →+ ι → ZMod ℓ := (red.toAddMonoidHom.compLeft ι).comp Ψ
-  have h_span : (⊤ : Submodule (ZMod ℓ) (ι → ZMod ℓ)) ≤ Ψ₁.range.toZModSubmodule ℓ := by
-    rw [← span_flip_eq_top_iff_linearIndependent.2 h_indep, Submodule.span_le]
-    exact fun _ ⟨a, ha⟩ ↦ ⟨.ofMul a, ha⟩
-  -- So the image and the multiples of `ℓ` generate everything.
-  let N : Submodule (ZMod (ℓ ^ ν)) (ι → ZMod (ℓ ^ ν)) := Ψ.range.toZModSubmodule (ℓ ^ ν)
-  have h_top : N = ⊤ :=
-    New.Selmer.eq_top_of_surjective_castMod hν N fun v ↦ by
-      obtain ⟨a, ha⟩ : ∃ a, Ψ₁ a = fun i ↦ red (v i) := h_span Submodule.mem_top
-      exact ⟨Ψ a, ⟨a, rfl⟩, fun i ↦ congrFun ha i⟩
-  intro v
-  obtain ⟨a, ha⟩ : v ∈ N := h_top ▸ Submodule.mem_top
-  exact ⟨a.toMul, ha⟩
-
 namespace New.Selmer
 
 variable {ℓ : ℕ} {E : Type} [ThePrime ℓ] [Field E] [CMFieldWithRoot5040 E]
@@ -221,13 +171,13 @@ lemma exists_apply_eq_prod_mul {ν t : ℕ} (γ : Gal(Ω/E)) {g : Gal(Ω/E)}
       _ = (∏ a' ∈ insert a s, (c.val ^ d - c.val ^ a'.val)) * ψ g := by
           rw [hbψ hψ, prod_insert ha, mul_assoc]
 
-/-- The separating element for the auxiliary places. Let `ν > 0`, let `ψ i` be maps of exponent
-`ty i` and `ψ₀` a map of exponent `e`. Suppose the reductions modulo `ℓ` (`reductionModL`) of the
-`ψ i` with `ty i = e` are linearly independent, and the reduction of `ψ₀` is not in their span. Then
-some `u` with `cyclotomicCharMod Ω (ℓ ^ ν) u = 1` has `ψ i u = 0` for all `i` and
+/-- The separating element for the auxiliary places. Let `ψ i` be maps of exponent `ty i` and `ψ₀` a
+map of exponent `e`. Suppose the reductions modulo `ℓ` (`reductionModL`) of the `ψ i` with
+`ty i = e` are linearly independent, and the reduction of `ψ₀` is not in their span. Then some `u`
+with `cyclotomicCharMod Ω (ℓ ^ ν) u = 1` has `ψ i u = 0` for all `i` and
 `ψ₀ u = ∏_{k ≠ e} (cyc γ ^ e - cyc γ ^ k)` over the `k < t`. Here `cyc` is
 `cyclotomicCharMod Ω (ℓ ^ ν)` and `Ω` is the algebraic closure of `ℚ`. -/
-lemma exists_separating_element {ν t : ℕ} (hν : 0 < ν) (γ : Gal(Ω/E)) (e : Fin t) {I : Type}
+lemma exists_separating_element {ν t : ℕ} (γ : Gal(Ω/E)) (e : Fin t) {I : Type}
     [Fintype I] (ty : I → Fin t) {ψ : I → Gal(Ω/E) → ZMod (ℓ ^ ν)}
     (hψ : ∀ i : I, HasKummerType ν (ty i) (ψ i))
     (h_indep : LinearIndependent (ZMod ℓ) fun i : {i : I | ty i = e} ↦ reductionModL (ψ i))
@@ -239,16 +189,17 @@ lemma exists_separating_element {ν t : ℕ} (hν : 0 < ν) (γ : Gal(Ω/E)) (e 
         (cyclotomicCharMod Ω (ℓ ^ ν) γ).val ^ k.val) := by
   -- `ψ₀` and the maps of exponent `e` together are onto; let `g` go to `1` under `ψ₀` and to `0`
   -- under the others.
-  let Ψ (o : Option {i : I | ty i = e}) (g : (cyclotomicCharMod (Γ := Gal(Ω/E)) Ω (ℓ ^ ν)).ker) :
-      ZMod (ℓ ^ ν) := o.elim (ψ₀ g) fun i ↦ ψ i g
+  let Ψ : Option {i : I | ty i = e} →
+      Additive (cyclotomicCharMod (Γ := Gal(Ω/E)) Ω (ℓ ^ ν)).ker →+ ZMod (ℓ ^ ν)
+    | none => .mk' (fun g ↦ ψ₀ g.toMul) fun a b ↦ hψ₀.map_mul a.toMul.2 b.toMul.2
+    | some i => .mk' (fun g ↦ ψ i g.toMul) fun a b ↦ (hψ i).map_mul a.toMul.2 b.toMul.2
   have h_onto : Surjective fun g o ↦ Ψ o g := by
-    refine surjective_of_linearIndependent_cast hν ?_ ?_
-    · rintro (_ | i) a b
-      exacts [hψ₀.map_mul a.property b.property, (hψ i).map_mul a.property b.property]
-    · convert h_indep.option h_notMem using 1
-      funext o
-      cases o <;> rfl
-  obtain ⟨g, hg⟩ := h_onto fun o ↦ o.elim 1 fun _ ↦ 0
+    refine LinearIndependent.surjective_pi_of_cast <|
+      LinearIndependent.of_comp (LinearMap.funLeft (ZMod ℓ) (ZMod ℓ) Additive.ofMul) ?_
+    convert h_indep.option h_notMem using 1
+    funext o
+    cases o <;> rfl
+  obtain ⟨g, hg⟩ := (h_onto.comp Additive.ofMul.surjective) fun o ↦ o.elim 1 fun _ ↦ 0
   have hg₀ : ψ₀ g = 1 := congrFun hg none
   have hg_zero (i : I) (hi : ty i = e) : ψ i g = 0 := congrFun hg (some ⟨i, hi⟩)
   -- Remove the other exponents by conjugation.
@@ -498,7 +449,7 @@ lemma TriangleEntry.exists_mayFollow {ν t y h : ℕ} {γ g : Gal(Ω/E)} (hν : 
     (fun i : {i : I | ty i = e} ↦ (f i).isNuSplitPlace) (primeBelow_inj.comp Subtype.val_injective)
     fun i ↦ reductionModL (f i).kummerCandidate
   obtain ⟨u, hu, hψu, hψ₀u⟩ :=
-    exists_separating_element hν γ e ty h_type h_indep hψ₀.hasKummerType h_notMem
+    exists_separating_element γ e ty h_type h_indep hψ₀.hasKummerType h_notMem
   obtain ⟨x₀, hW₀, hx₀, h_notMem₀, h_avoid, hψ₀x, hψx, h_even⟩ :=
     exists_frobeniusDatum hg hu (hW _) h_type T₀ hψ₀.hasKummerType
   have h_dvd : 2 * ψ₀ x₀.frob ∣ ↑(ℓ ^ (y * h)) := by

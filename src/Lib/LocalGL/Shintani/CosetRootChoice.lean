@@ -184,8 +184,10 @@ private lemma exists_twistedNorm_eq_single {k k' C : Type*} [Field k] [Field k']
       (↑((Units.map (mapAlgAut k C σ).toRingHom.toMonoidHom).twistedNorm (orderOf σ) z) : k'[C]) =
         single c (1 : k') := by
   let s : k'[C] →+* k'[C] := (mapAlgAut k C σ).toRingHom
-  have h_tame : IsTameAtLevel s (orderOf σ) (algebraMap k' k'[C] 1) := by
-    refine (isTameAtLevel_gal σ).of_semiconj (algebraMap k' k'[C]) (by simp [s, Semiconj]) ?_
+  have h_tame : TauCeti.TameHilbert90.IsTameAtLevel s (orderOf σ) (algebraMap k' k'[C] 1) := by
+    have h_semi : Semiconj (algebraMap k' k'[C]) σ s := by simp [s, Semiconj]
+    refine (σ.isTameAtLevel_orderOf (isOfFinOrder_of_finite σ)).of_semiconj (algebraMap k' k'[C])
+      (RingHom.ext fun x ↦ (h_semi x).symm) ?_
     -- `mapAlgAut_apply` is left out: it turns `s` into `mapAlgEquiv k C σ`, whose power simp
     -- does not evaluate
     ext <;> simp [s, ← AlgEquiv.coe_pow, ← map_pow, -mapAlgAut_apply]

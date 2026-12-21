@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Ring.Divisibility.Lemmas
 import Mathlib.RingTheory.PiTensorProduct
+public import TauCeti.RingTheory.Hilbert90.TameLevel
 public import Lib.GaloisRep.BaseChange.Defs
 import Lib.GaloisRep.Hilbert90.TameActions
 import Lib.General.LinearAlgebra.MatrixPolynomials
@@ -23,9 +24,9 @@ an automorphism `σ` of `L/K` acting through `New.adeleMap`, deduced from Tau Ce
 `RingEquiv.exists_isUnit_mul_finiteAdeleEquiv_eq`.
 
 The main results `New.exists_fixed_orthonormal_frame` and `New.unitary_hilbert90_at_level` share
-these hypotheses: `New.IsProfiniteRing O` (`O` is profinite); `New.IsTameAtLevel τ p 0`, which says
-that `τ ^ p = 1`, `0 < p` and some element has trace `1`; `τ` commutes with `star` and fixes `c`,
-and `c - star c` is a unit.
+these hypotheses: `New.IsProfiniteRing O` (`O` is profinite);
+`TauCeti.TameHilbert90.IsTameAtLevel τ p 0`, which says that `τ ^ p = 1`, `0 < p` and some element
+has trace `1`; `τ` commutes with `star` and fixes `c`, and `c - star c` is a unit.
 
 The lemmas before them concern the polynomial `X * (-w) ^ k`, for an inverse `w` of `1 + m X` modulo
 `Q`, and endomorphisms of `O[X]/Q`; they state their own hypotheses.
@@ -40,8 +41,9 @@ The lemmas before them concern the polynomial `X * (-w) ^ k`, for an inverse `w`
 * `New.hilbert90_finite_idele`: Hilbert 90 for the finite ideles, for an automorphism of `L/K`.
 
 Notions from other files:
-* `New.IsTameAtLevel σ p m`: `σ ^ p = 1` with `0 < p`, `σ m = m`, some element has trace `1` modulo
-  `m`, and no `σ ^ i` with `0 < i < p` is trivial modulo a prime not containing `m`.
+* `TauCeti.TameHilbert90.IsTameAtLevel σ p m`: `σ ^ p = 1` with `0 < p`, `σ m = m`, some element
+  has trace `1` modulo `m`, and no `σ ^ i` with `0 < i < p` is trivial modulo a prime not
+  containing `m`.
 * `New.IsProfiniteRing R`: every sequence has a unique limit modulo each natural number `M ≠ 0`,
   along the hyperfilter.
 
@@ -60,7 +62,7 @@ open IsDedekindDomain (FiniteAdeleRing)
 
 section UnitaryHilbert90
 
-open Matrix Polynomial AdjoinRoot Finset Ideal New.U RingHom
+open Matrix Polynomial AdjoinRoot Finset Ideal New.U RingHom TauCeti.TameHilbert90
 
 namespace New
 
@@ -134,11 +136,12 @@ private lemma adjoinRoot_star_generators {Q w : O[X]} {k : ℕ} {ρ : AdjoinRoot
 omit [StarRing O] in
 /-- If `θ` applies `τ` to the coefficients of `O[X]/Q` and `τ` is tame at level `x`, then `θ` is
 tame at level `x`. -/
-private lemma IsTameAtLevel.adjoinRoot {Q : O[X]} {θ : AdjoinRoot Q →+* AdjoinRoot Q}
+private lemma _root_.TauCeti.TameHilbert90.IsTameAtLevel.adjoinRoot {Q : O[X]}
+    {θ : AdjoinRoot Q →+* AdjoinRoot Q}
     (hθ : ∀ q : O[X], θ (mk Q q) = mk Q (q.map τ)) {x : O} (ht : IsTameAtLevel τ p x) :
     IsTameAtLevel θ p (AdjoinRoot.of Q x) := by
   have hθ_of (a : O) : θ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (τ a) := by simp [hθ, ← mk_C]
-  refine ht.of_semiconj (AdjoinRoot.of Q) (fun a ↦ (hθ_of a).symm) <| RingHom.ext fun z ↦ ?_
+  refine ht.of_semiconj (AdjoinRoot.of Q) (RingHom.ext hθ_of) <| RingHom.ext fun z ↦ ?_
   obtain ⟨q, rfl⟩ := mk_surjective z
   simp [iterate_mk_eq_mk_map_pow hθ, ht.pow_eq_one, RingHom.one_def]
 
@@ -365,9 +368,9 @@ lemma exists_fixed_orthonormal_frame (hO : IsProfiniteRing O) {c : O}
     {h : Matrix n n O} (hh_unit : IsUnit h) (h_herm : hᴴ = h) (h_fixed : h.map τ = h) :
     ∃ g W : Matrix n n O, g = 1 + W * (h - 1) ∧ g.map τ = g ∧ gᴴ * h * g = 1 := by
   have : TauCeti.IsProfiniteRing O := ⟨hO⟩
-  obtain ⟨e, he⟩ := h_tame_zero.2.1
+  obtain ⟨e, he⟩ := h_tame_zero.exists_dvd_sum_range_pow_sub_one
   obtain ⟨g, ⟨W, hg⟩, hfix, hframe⟩ := TauCeti.TameHilbert90.exists_fixed_orthonormal_frame
-    h_tame_zero.2.2.1 (sub_eq_zero.1 (zero_dvd_iff.1 he)) hτ hc hc_unit hh_unit h_herm h_fixed
+    h_tame_zero.pow_eq_one (sub_eq_zero.1 (zero_dvd_iff.1 he)) hτ hc hc_unit hh_unit h_herm h_fixed
   exact ⟨g, W, hg, hfix, hframe⟩
 
 /-- Hilbert 90 for the unitary group `U 1` (matrices with `gᴴ g = 1`) at level `m`. Let `O` be
@@ -385,15 +388,12 @@ lemma unitary_hilbert90_at_level (hO : IsProfiniteRing O) {m c : O}
     ∃ (g : U (1 : Matrix n n O)) (W : Matrix n n O),
       s * mapEnd hτ g = g ∧ (g : Matrix n n O) = 1 + m • W := by
   have : TauCeti.IsProfiniteRing O := ⟨hO⟩
-  obtain ⟨e, he⟩ := h_tame_zero.2.1
-  have ht : TauCeti.TameHilbert90.IsTameAtLevel τ p m :=
-    ⟨h_tame.1, h_tame.2.1, h_tame.2.2.1, h_tame.2.2.2.1,
-      fun _ hi P _ hP ↦ h_tame.2.2.2.2 _ hi P hP⟩
+  obtain ⟨e, he⟩ := h_tame_zero.exists_dvd_sum_range_pow_sub_one
   have h_norm : (GeneralLinearGroup.map τ).twistedNorm p (s : GL n O) = 1 := by
     rw [MonoidHom.twistedNorm_eq_list_prod_iterate]
     exact (map_twistedNorm (U 1).subtype (fun _ ↦ rfl) p s).symm.trans (Units.ext hs_norm)
   obtain ⟨g, hg_mem, W, hg_cob, hg_val⟩ :=
-    ht.exists_mem_unitaryGroupOf_mul_map_eq_of_twistedNorm_eq_one_of_isProfiniteRing
+    h_tame.exists_mem_unitaryGroupOf_mul_map_eq_of_twistedNorm_eq_one_of_isProfiniteRing
       (sub_eq_zero.1 (zero_dvd_iff.1 he)) hτ hc hc_unit hm_star s.2 hs h_norm
   exact ⟨⟨g, hg_mem⟩, W, Subtype.ext hg_cob, hg_val⟩
 
@@ -444,7 +444,7 @@ lemma exists_orthonormal_frame_Ô [HasEnoughRootsOfUnity E 5040] {b : Matrix n n
   -- This is `exists_fixed_orthonormal_frame` for the trivial automorphism.
   obtain ⟨z, hz⟩ := exists_isUnit_sub_star_Ô (E := E)
   obtain ⟨g, W, hg, -, h_frame⟩ := exists_fixed_orthonormal_frame isProfiniteRing_intAdeles
-    isTameAtLevel_one rfl hz (by simp) hb_unit hb_herm rfl
+    (TauCeti.TameHilbert90.isTameAtLevel_id _) rfl hz (by simp) hb_unit hb_herm rfl
   exact ⟨g, W, hg, h_frame⟩
 
 /-- Let the CM field `E` contain a primitive root of unity of order 5040. Every

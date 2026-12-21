@@ -7,6 +7,7 @@ import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.SimpleRing.Principal
 public import Mathlib.Topology.Algebra.Group.Units -- shake: keep (needed public by an exposed definition)
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
 import TauCeti.Data.Finset.Basic
 import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 public import Lib.DiscreteSeries.Haar.CayleyChart
@@ -97,12 +98,10 @@ def unitaryLie : Submodule ℝ (Matrix n n ℂ) where
 def expU {J : Matrix n n ℂ} (X : unitaryLie J) : U J where
   val := X.val.isUnit_exp.unit
   property := by
-    -- Exponentiate the relation `J * X = -Xᴴ * J`.
-    have h_semiconj : SemiconjBy J X.val (-X.valᴴ) :=
-      (eq_neg_of_add_eq_zero_right X.property).trans (neg_mul X.valᴴ J).symm
-    -- `using!`: the two sides differ in the topology instance under which `exp` is taken.
-    simpa [mem_unitaryGroupOf_iff, star_eq_conjTranspose, ← exp_conjTranspose] using!
-      h_semiconj.exp_neg_mul_mul_exp_eq_self
+    let Y : unitaryLieAlgebraOf J :=
+      ⟨X.val, mem_unitaryLieAlgebraOf_iff.2 (eq_neg_of_add_eq_zero_left X.property)⟩
+    simpa only [mem_unitaryGroupOf_iff, TauCeti.coe_expU, IsUnit.unit_spec] using
+      (TauCeti.expU Y).property
 
 /-! ### Parameters and weights -/
 

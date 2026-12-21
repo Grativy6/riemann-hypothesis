@@ -312,27 +312,6 @@ lemma simpleRootSum_weylRatio_conj {q : ℕ → Aˣ} {s : T.G} (hs : s ∈ floor
   · -- just above the diagonal only the entry of floor `a` survives
     simp only [floorUnipotent_superdiag_eq_zero b hs (Fin.val_ne_of_ne hab), mul_zero, zero_mul]
 
-/-- Let j ≤ a + 1 and ε ≤ 1, let k satisfy `F.IsPairingKernel (a + 1) k (weylRatio j p q)`, and let
-n = `P.heisenbergElem a t` with t = (ω, β). Then `F.partialCorrelation (a + 1) k` at (n^ε x, n y) is
-the integral over σ, for `F.floorMeasure (a + 1)`, of ψ(-ξ h(ω, σ⁻¹ f_(a+1))) times
-`F.partialCorrelation (a + 2) k` at (σ x, σ y). Here ψ is the additive character of the place `P`, h
-is the form with Gram matrix `T.splitGram`, and f = (e_0, …, e_{ϱ-1}, z) is the frame. The frequency
-ξ is (p_a / q_a - ε) / M if a < j (that is, j = a + 1), and (1 - ε) / M otherwise. -/
-lemma partialCorrelation_weylRatio_heisenbergElem {q : ℕ → Aˣ} {ε : ℕ} (hε : ε ≤ 1) (hj : j ≤ a + 1)
-    (hk : F.IsPairingKernel (a + 1) k (weylRatio j p q))
-    (t : ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) × skewAdjoint A) (x y : T.G) :
-    F.partialCorrelation (a + 1) k (P.heisenbergElem a t ^ ε * x) (P.heisenbergElem a t * y) =
-      ∫ σ : T.G,
-        ψ (-(F.levelUnit⁻¹.val * ((if a < j then (p a / q a).val else 1) - ε)) *
-            star (inclMatrix A Subtype.val *ᵥ t.1) ⬝ᵥ T.splitGram *ᵥ orbitPoint a.succ σ) *
-          F.partialCorrelation (a + 1 + 1) k (σ * x) (σ * y) ∂F.floorMeasure (a + 1) := by
-  refine partialCorrelation_heisenbergElem_eq_integral a hk (fun s hs ↦ ?_) t x y
-  have h_pow : simpleRootSum (s ^ ε) = ε * simpleRootSum s := by
-    obtain rfl | rfl := Nat.le_one_iff_eq_zero_or_eq_one.1 hε <;>
-      simp [simpleRootSum_eq_zero_of_mem_besselH]
-  rw [simpleRootSum_weylRatio_conj a hs hj, h_pow]
-  ring
-
 /-- The conjugated and translated Heisenberg substitution
 `(heisenbergElem a w)⁻¹ * (t⁻¹ * heisenbergElem a v * t) *`
 `(heisenbergElem a w * heisenbergElem a z)` on floor `a`. -/

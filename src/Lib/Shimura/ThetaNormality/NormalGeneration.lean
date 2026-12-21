@@ -74,16 +74,6 @@ variable {V : Type} [FinComplexSpace V]
 
 variable [IsFullRankLattice L] [hp : IsPosRiemann B]
 
-omit [IsFullRankLattice L] [hp : IsPosRiemann B] in
-/-- The dual lattice of Tau Ceti's packaged Appell–Humbert datum agrees with `B.dualLattice`:
-swapping the arguments of the Riemann form only changes its sign. -/
-private lemma IsAppellHumbert.dualSubmodule_toAppellHumbertData :
-    hB.toAppellHumbertData.riemannForm.dualSubmodule L = B.dualLattice := by
-  rw [RealComplexForm.dualLattice, Submodule.copy_eq]
-  ext x
-  refine forall₂_congr fun l _ ↦ ?_
-  rw [hB.toAppellHumbertData_riemannForm, riemannForm_swap, Submodule.neg_mem_iff]
-
 /-- Schur orthogonality for the translates of theta functions. Let translation by every point of
 the dual lattice permute the points `a s`, `s ∈ T`, of the dual lattice modulo `L`. With
 `U a = thetaShift B a`, theta functions satisfy `d * ∑ s, U (-a s) g z * U (a s) f w = |T| f z g w`,
@@ -100,7 +90,7 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
   let D := hB.toAppellHumbertData
   have hD : D.IsPositive := hB.isPositive_toAppellHumbertData hp
   have h_dual : D.riemannForm.dualSubmodule L = B.dualLattice :=
-    hB.dualSubmodule_toAppellHumbertData
+    hB.toAppellHumbertData_dualSubmodule
   have h_space : D.thetaSpace = B.thetaSpace χ :=
     Submodule.ext fun _ ↦ hB.mem_thetaSpace_toAppellHumbertData
   have h_main := hD.finrank_mul_sum_twistedTranslate_mul_twistedTranslate
@@ -128,7 +118,7 @@ lemma IsAppellHumbert.exists_proportional_orbit_lattice {O : Type*} [CommRing O]
   let D := hB.toAppellHumbertData
   have hD : D.IsPositive := hB.isPositive_toAppellHumbertData hp
   have h_dual : D.riemannForm.dualSubmodule L = B.dualLattice :=
-    hB.dualSubmodule_toAppellHumbertData
+    hB.toAppellHumbertData_dualSubmodule
   have h_space : D.thetaSpace = B.thetaSpace χ :=
     Submodule.ext fun _ ↦ hB.mem_thetaSpace_toAppellHumbertData
   have h_shift (a : V) (x : V → ℂ) : D.twistedTranslate a x = B.thetaShift a x :=

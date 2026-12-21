@@ -101,6 +101,18 @@ lemma pairTheta_of_isEmpty {m : Type} [Fintype m] [DecidableEq m] {t : m → ℤ
   rw [pairTheta, pairWeil_apply, Subsingleton.eq_one (G.onHom (g, h)), h_datum]
   simp [H, mul_assoc]
 
+/-- When `Hom(W, V)` has rank zero (`m × n` empty), the theta kernel of `(W, V)` at the datum
+with the vacuum as archimedean part and `Φ` at the ramified places of `𝔠` is
+`α (det h) * β (det g)⁻¹ * Φ 0`. -/
+lemma pairTheta_vacVector_of_isEmpty {m : Type} [Fintype m] [DecidableEq m] {t : m → ℤˣ}
+    [IsEmpty (m × n)] (V : Space E m t) (α β : AutChar E) {μ : InfinitePlace E → ℤ}
+    (𝔠 : SplitTameChar E μ) (Φ : Matrix m n (LocProd 𝔠.ramifiedPlaces) → ℂ)
+    (g : G E s) (h : G E t) :
+    pairTheta W V α β (localDatum W V vacVector Φ 𝔠.readsAt) (g, h) =
+      (α.val h.det : ℂ) * (β.val g.det : ℂ)⁻¹ * Φ 0 := by
+  simp only [pairTheta_of_isEmpty, projReal_eq_self_of_mem_finitePart, vacElem_mem_finitePart,
+    theta_vacElem_of_isEmpty, mul_one]
+
 /-- The theta kernel of the pair `(0, W)` twisted by `α` and `β`, at the datum with the vacuum as
 archimedean part and the function `Ψ` at the ramified places of `𝔠`, is `α (det g) * Ψ 0`. -/
 lemma pairTheta_source_zero (α β : AutChar E) {μ : InfinitePlace E → ℤ}
@@ -109,8 +121,7 @@ lemma pairTheta_source_zero (α β : AutChar E) {μ : InfinitePlace E → ℤ}
     pairTheta (stdSpace E Empty) W α β
         (localDatum (stdSpace E Empty) W vacVector Ψ 𝔠.readsAt) (h, g) =
       α.val g.det * Ψ 0 := by
-  simp only [pairTheta_of_isEmpty, Subsingleton.eq_one h, map_one, Circle.coe_one, inv_one,
-    mul_one, projReal_eq_self_of_mem_finitePart, vacElem_mem_finitePart, theta_vacElem_of_isEmpty]
+  simp [pairTheta_vacVector_of_isEmpty, Subsingleton.eq_one h]
 
 /-- For the pair `(W, 0)`, the theta integral at `1` of the datum with the vacuum as archimedean
 part and the function `Φ` at the ramified places of `𝔠` is the volume of `[U(0)]`, the domain of
@@ -122,9 +133,7 @@ lemma thetaLarge_stdSpace_empty_vacVector_one {μ : InfinitePlace E → ℤ}
   have h_kernel (h : G E (1 : Empty → ℤˣ)) :
       pairTheta W (stdSpace E Empty) (rankTwist 𝔠.character⁻¹ n) (rankTwist 𝔠.character⁻¹ n)
         (localDatum W (stdSpace E Empty) vacVector Φ 𝔠.readsAt) (1, h) = Φ 0 := by
-    simp only [pairTheta_of_isEmpty, Subsingleton.eq_one h, map_one, Circle.coe_one, inv_one,
-      one_mul, projReal_eq_self_of_mem_finitePart, vacElem_mem_finitePart, theta_vacElem_of_isEmpty,
-      mul_one]
+    simp [pairTheta_vacVector_of_isEmpty, Subsingleton.eq_one h]
   simp only [thetaLarge, thetaIntegral, h_kernel, integral_const, Complex.real_smul]
 
 end RankZero

@@ -105,23 +105,36 @@ theta coordinate `x.thetaCoord s` and `x.intAction a` is multiplication by `a �
 def thetaProduct (μ : K → D.dualTorsion) (w z : V) : ℂ :=
   ∏ k : K, x.thetaCoord (μ k) (x.intAction (p k).1 z + x.intAction (p k).2 w)
 
+/-- Moving the coefficients `a l ∈ 𝓞 E` across `x.automorphyForm` by adjunction collapses
+`∑ l, x.automorphyForm (x.intAction (a l) u) (x.intAction (b l) z)` to
+`x.automorphyForm u (x.intAction (∑ l, star (a l) * b l) z)`. -/
+private lemma sum_automorphyForm_intAction (a b : K → 𝓞 E) (u z : V) :
+    ∑ l : K, x.automorphyForm (x.intAction (a l) u) (x.intAction (b l) z) =
+      x.automorphyForm u (x.intAction (∑ l : K, star (a l) * b l) z) := by
+  simp [map_sum, adjoint]
+
 variable {a} in
 /-- If `a : K → 𝓞 E` satisfies `∑ l, star (a l) * a l = r` (`ha`), then the product over `l` of
 the canonical multipliers `x.multiplier (x.intAction (a l) u)` equals `x.multiplier u ^ r`. -/
 private lemma prod_multiplier_intAction {r : ℕ} (ha : ∑ l : K, star (a l) * a l = r) (u : V) :
     ∏ l : K, x.multiplier (x.intAction (a l) u) = x.multiplier u ^ r := by
-  have h_chi : x.automorphyForm.riemannForm
-      (x.intAction (D.rescaledBeta * ∑ l, star (a l) * a l) u) u =
-      x.automorphyForm.riemannForm (x.intAction (D.rescaledBeta * r) u) u := by
-    rw [ha]
-  simp only [mul_sum, mul_left_comm D.rescaledBeta] at h_chi
+  have h_comm (l : K) : x.intAction D.rescaledBeta (x.intAction (a l) u) =
+      x.intAction (a l) (x.intAction D.rescaledBeta u) := by
+    rw [← mul_apply_eq_comp, ← map_mul, mul_comm, map_mul, mul_apply_eq_comp]
+  have h_sum (v w : V) :
+      ∑ l : K, x.automorphyForm (x.intAction (a l) v) (x.intAction (a l) w) =
+        r * x.automorphyForm v w := by
+    simpa [ha] using x.sum_automorphyForm_intAction a a v w
+  have h_chi : ∑ l : K, x.automorphyForm.riemannForm
+        (x.intAction D.rescaledBeta (x.intAction (a l) u)) (x.intAction (a l) u) =
+      r * x.automorphyForm.riemannForm (x.intAction D.rescaledBeta u) u := by
+    simp [riemannForm_def, h_comm, ← sum_div, sum_sub_distrib, ← Complex.im_sum, h_sum, ← mul_sub,
+      mul_div_assoc]
   -- `exp (π i r c) = exp (π i c) ^ r`.
   have h_pow (c : ℂ) : cexp (Real.pi * I * (r * c)) = cexp (Real.pi * I * c) ^ r := by
     simp [← exp_natCast_mul, mul_left_comm]
-  -- By adjunction and `h_chi`, the multipliers give `x.multiplier u ^ r`.
-  simp [← ofReal_inj, riemannForm_def, adjoint, div_eq_inv_mul, canonicalMultiplier] at h_chi ⊢
-  simp only [← mul_sum] at h_chi
-  simp only [← exp_sum, ← mul_sum, h_chi, h_pow]
+  simp only [canonicalMultiplier, ← exp_sum, ← mul_sum, ← ofReal_sum, h_chi, ofReal_mul,
+    ofReal_natCast, h_pow]
 
 variable {a} in
 /-- If `a : K → 𝓞 E` and `μ : K → D.dualTorsion` satisfy `∑ l, star (a l) • μ l = t` (`ht`) and
@@ -165,19 +178,16 @@ private lemma thetaShift_thetaProduct_eq_prod (hp : IsRiemannTuple p D) (u z : V
   -- Moving each coefficient across `x.automorphyForm` by adjunction turns `hp` into identities of
   -- sums.
   have h_norm (z' : V) :
-      ∑ l, x.automorphyForm u (x.intAction (star (p l).1) (x.intAction (p l).1 z')) =
+      ∑ l, x.automorphyForm (x.intAction (p l).1 u) (x.intAction (p l).1 z') =
         D.paddedNorm * x.automorphyForm u z' := by
-    simpa [map_sum, mul_sum, adjoint] using congrArg
-      (fun c : 𝓞 E ↦ x.automorphyForm u (x.intAction c z')) hp_norm
-  have h_orth : ∑ l, x.automorphyForm u (x.intAction (star (p l).1) (x.intAction (p l).2 w)) =
-      0 := by
-    simpa [map_sum, mul_sum, adjoint] using congrArg
-      (fun c : 𝓞 E ↦ x.automorphyForm u (x.intAction c w)) hp_orth
+    simpa [hp_norm] using x.sum_automorphyForm_intAction (fun l ↦ (p l).1) (fun l ↦ (p l).1) u z'
+  have h_orth : ∑ l, x.automorphyForm (x.intAction (p l).1 u) (x.intAction (p l).2 w) = 0 := by
+    simpa [hp_orth] using x.sum_automorphyForm_intAction (fun l ↦ (p l).1) (fun l ↦ (p l).2) u w
   -- The twisted translation of the product is the product of the twisted translations: their
   -- exponents add up by `h_norm` and `h_orth`.
-  simp [adjoint, div_eq_inv_mul, thetaShift_apply, exp_add, exp_neg, thetaProduct]
-  simp only [prod_mul_distrib, prod_inv_distrib, ← exp_sum, ← mul_sum, h_orth, h_norm, exp_zero,
-    inv_one, one_mul, mul_left_comm (2⁻¹ : ℂ), add_right_comm]
+  simp [thetaShift_apply, thetaProduct, div_eq_inv_mul, exp_add, exp_neg, prod_mul_distrib,
+    prod_inv_distrib, ← exp_sum, ← mul_sum, h_orth, h_norm, mul_left_comm (2⁻¹ : ℂ),
+    add_right_comm]
 
 /-- Let `p k = (a_k, b_k)` with `∑ ā_k a_k = r` and `∑ ā_k b_k = 0` (`hp`), let `∑ ā_k μ_k = t`
 (`ht`), and let `y` lie in the lattice over `D.dualTorsion`. Write `x.thetaProduct p μ w` for the

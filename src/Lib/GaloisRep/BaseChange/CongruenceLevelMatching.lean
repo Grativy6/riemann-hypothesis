@@ -2,6 +2,7 @@ module
 
 import Mathlib.RingTheory.Polynomial.IsIntegral
 import Mathlib.RingTheory.Valuation.Integral
+public import TauCeti.RingTheory.Hilbert90.TameLevel
 public import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
 import Lib.ClassField.Local.ArtinMap
 import Lib.GaloisRep.Hilbert90.TameActions
@@ -25,16 +26,16 @@ match in the sense of `New.IsMatchingPair`.
   profinite ring with tame action, the cocycles split and the indicator functions of the level form
   a matching pair.
 * `New.IsStepUnramifiedAt`: `w` is unramified in `E'`, and `μ ∘ Nm` kills the local units above `w`.
-* `New.exists_isTameAtLevel_intAdeleMap`: `σ ≠ 1` is tame (`New.IsTameAtLevel`) on the integral
-  adeles of `E'` at every `σ`-fixed level that vanishes at the totally ramified places dividing a
-  fixed integer `C`.
+* `New.exists_isTameAtLevel_intAdeleMap`: `σ ≠ 1` is tame
+  (`TauCeti.TameHilbert90.IsTameAtLevel`) on the integral adeles of `E'` at every `σ`-fixed level
+  that vanishes at the totally ramified places dividing a fixed integer `C`.
 * `New.exists_isBaseChangeLevel`: below any open subgroup `H` over `E` there are local levels over
   `E'` whose groups above any set of places are `σ`-stable, have split cocycles, and carry matching
   indicator functions.
 
 Notions from other files:
-* `New.IsTameAtLevel`: the conditions on a ring endomorphism `τ` with `τ ^ p = 1` and a level `m`
-  under which descent works.
+* `TauCeti.TameHilbert90.IsTameAtLevel`: the conditions on a ring endomorphism `τ` with `τ ^ p = 1`
+  and a level `m` under which descent works.
 * `New.CocyclesSplit`: every `s` in `K` of twisted norm `1` under `τ` is a coboundary `t * (τ t)⁻¹`
   on the support of `u`, for some `t ∈ K` that is `1` off it.
 * `New.IsMatchingPair`: a function `f` and a twisted function `φ` match, one characteristic
@@ -60,7 +61,7 @@ comparison of trace formulas in base change at places with a principal congruenc
 
 section UnitPairs
 
-open Matrix Polynomial New U Set
+open Matrix Polynomial New U Set TauCeti.TameHilbert90
 
 /-- If `ι Y = v • (g - 1)` with `ι` injective, `ι` carries `τ` to `σ`, and `σ` fixes `v` and the
 characteristic polynomial of `g`, then `τ` fixes the characteristic polynomial of `Y`. -/
@@ -184,7 +185,7 @@ lemma New.exists_twisted_root_of_smul_sub_one {O R n : Type} [CommRing O] [CommR
     refine IsUnit.of_mul_eq_one_right (1 + m • Y)ᴴ ?_
     simp [conjTranspose_smul, hm_star, add_mul, h_rel]
   obtain ⟨y, z, z', h_roots⟩ := exists_isTwistedRoot_of_charpoly_eq hO hτ_tame hc h_unit hτ hm_star
-    hm_tame.left rfl
+    hm_tame.map_level rfl
     (charpoly_map_eq_self_of_smul_sub_one h_inj hιτ hσv hY hP) le_rfl
     (by simpa only [pow_one, neg_one_mul] using h_rel) hY_unit
   refine ⟨z, z', fun {k} _ _ B hB ↦ ?_⟩
@@ -417,7 +418,7 @@ lemma New.cocyclesSplit_of_congruence {O R n : Type} [CommRing O] [CommRing R]
     (apply_eq_self_of_mul_eq hm_eq hmv huv (φ := starRingEnd R)
       (by rw [starRingEnd_apply, ← hι, hm_star])).1
   have hσu : σ (ι u) = ι u :=
-    (apply_eq_self_of_mul_eq hm_eq hmv huv (by rw [← hιτ, hm_tame.apply_eq_self])).1
+    (apply_eq_self_of_mul_eq hm_eq hmv huv (by rw [← hιτ, hm_tame.map_level])).1
   let e : U (1 : Matrix n n O) →* U (1 : Matrix n n R) := map ι hι (one_map_ringHom ι)
   choose Y hY using fun s ↦ (hL s).mp
   choose S hS hS_cut using fun s hs ↦
@@ -499,7 +500,7 @@ lemma New.cocyclesSplit_and_isMatchingPair_of_congruence {O R n : Type} [CommRin
   obtain ⟨hu_star, hv_star⟩ : star (ι u) = ι u ∧ star v = v :=
     apply_eq_self_of_mul_eq hm_eq hmv huv (φ := starRingEnd R)
       (by rw [starRingEnd_apply, ← algebraMap_star_comm, hm_star])
-  obtain ⟨-, hσv⟩ := apply_eq_self_of_mul_eq hm_eq hmv huv (by rw [← hιτ, hm_tame.apply_eq_self])
+  obtain ⟨-, hσv⟩ := apply_eq_self_of_mul_eq hm_eq hmv huv (by rw [← hιτ, hm_tame.map_level])
   choose Y hY using fun s ↦ (hL s).mp
   have h_norm_mem {δ : U (1 : Matrix n n R)} : δ ∈ L → twistedNorm (mapEnd hσ) p δ ∈ L :=
     twistedNorm_mem (mapEnd hσ) p hL_tw
@@ -531,7 +532,7 @@ that is `1` at the places of `A` and `0` elsewhere, `New.kerCompNorm E' μ` the 
 
 section BaseChangeLevel
 
-open NumberField Matrix Set Valued Module Ideal Subtype
+open NumberField Matrix Set Valued Module Ideal Subtype TauCeti.TameHilbert90
 
 namespace New
 

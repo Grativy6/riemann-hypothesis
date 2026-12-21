@@ -106,18 +106,17 @@ lemma continuous_of_equivariant_emb [IsProGalois Γ' L Ω'] {φ : Γ' → Γ}
   exact TauCeti.continuous_of_smul_eq_smul_of_isOpen_stabilizer
     G.isOpen_stabilizer j.injective (fun x ↦ IsProGalois.isOpen_stabilizer (j x)) hφ
 
+-- Tau Ceti's class also asks for `Γ` to be Hausdorff, which holds for every totally disconnected
+-- topological group.
+private lemma IsProGalois.toTauCeti : TauCeti.IsProfiniteGaloisGroup Γ K Ω :=
+  { G with toT2Space := inferInstance }
+
 variable (Γ Γ')
 
 /-- Every `K`-automorphism of `Ω` is given by an element of `Γ`. -/
 lemma toAlgAut_surjective : Surjective (toAlgAut Γ K Ω) := by
-  -- The image is a closed subgroup whose fixed field is `K`; by Galois theory it is everything.
-  have h_cont : Continuous (toAlgAut Γ K Ω) := continuous_of_equivariant_emb 1 fun _ _ ↦ rfl
-  let S : ClosedSubgroup Gal(Ω/K) := ⟨(toAlgAut Γ K Ω).range, (isCompact_range h_cont).isClosed⟩
-  refine fun σ ↦ (fixingSubgroup_fixedField S).le fun ⟨x, hx⟩ ↦ ?_
-  -- `x` is fixed by the image of `Γ`, so it lies in `K`.
-  have h_fixed (g : Γ) : g • x = x := (mem_fixedField_iff _ _).mp hx (toAlgAut Γ K Ω g) ⟨g, rfl⟩
-  obtain ⟨y, rfl⟩ : ∃ y : K, algebraMap K Ω y = x := G.isInvariant.isInvariant x h_fixed
-  exact σ.commutes y
+  let := IsProGalois.toTauCeti (Γ := Γ) (K := K) (Ω := Ω)
+  exact TauCeti.IsProfiniteGaloisGroup.toAlgAut_surjective Γ K Ω
 
 /-- The action of a profinite Galois group identifies it with the automorphism group
 equipped with the Krull topology. -/
@@ -136,11 +135,6 @@ noncomputable def proGaloisEquiv : Γ ≃ₜ* Gal(Ω/K) := by
 lemma proGaloisEquiv_apply (g : Γ) (x : Ω) :
     proGaloisEquiv (K := K) Γ g x = g • x := rfl
 
--- Tau Ceti's class also asks for `Γ` to be Hausdorff, which holds for every totally disconnected
--- topological group.
-private lemma IsProGalois.toTauCeti : TauCeti.IsProfiniteGaloisGroup Γ K Ω :=
-  { G with toT2Space := inferInstance }
-
 /-- The units of `K` are exactly the `Γ`-invariant units of `Ω`. -/
 lemma DiscreteUnits.ofBase_bijective : Bijective (ofBase Γ Ω (K := K)) := by
   refine ⟨coind_injective _ (map_injective (algebraMap K Ω).injective), fun x ↦ ?_⟩
@@ -156,13 +150,8 @@ lemma DiscreteUnits.ofBase_bijective : Bijective (ofBase Γ Ω (K := K)) := by
 lemma exists_apply_smul_eq_of_comp_algebraMap_eq (j' : Ω →+* Ω')
     (h_agree : j.comp (algebraMap K Ω) = j'.comp (algebraMap K Ω)) :
     ∃ g : Γ, ∀ x : Ω, j (g • x) = j' x := by
-  -- Through `j`, the field `Ω'` is an `Ω`-algebra and `j'` is a `K`-algebra map. As `Ω / K` is
-  -- normal, every such map is `j` composed with a `K`-automorphism of `Ω`.
-  algebraize [j, j.comp (algebraMap K Ω)]
-  obtain ⟨σ, hσ⟩ := (Normal.algHomEquivAut K Ω' Ω).symm.surjective
-    { toRingHom := j', commutes' := ext_iff.mp h_agree.symm }
-  obtain ⟨g, rfl⟩ := toAlgAut_surjective Γ σ
-  exact ⟨g, fun x ↦ DFunLike.congr_fun hσ x⟩
+  let := IsProGalois.toTauCeti (Γ := Γ) (K := K) (Ω := Ω)
+  exact TauCeti.IsProfiniteGaloisGroup.exists_apply_smul_eq_of_comp_algebraMap_eq j j' h_agree
 
 /-! ### Restriction maps -/
 
@@ -237,12 +226,9 @@ lemma isClosedEmbedding_galois_restrict (hφ : ∀ (g : Γ') (x : Ω), φ g • 
 homomorphism `φ : Γ' →* Γ` with `φ g • x = g • x` for all `g` and `x` is an open embedding. -/
 lemma isOpenEmbedding_galois_restrict (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x)
     [Module.Finite K L] : IsOpenEmbedding φ := by
-  -- The image is a closed subgroup of finite index.
-  have h_closedEmb := isClosedEmbedding_of_smul_eq_smul φ hφ
-  have h_finiteIndex : φ.range.FiniteIndex :=
-    ⟨(index_range_eq_finrank_of_smul_eq_smul φ hφ).trans_ne finrank_pos.ne'⟩
-  exact ⟨h_closedEmb.isEmbedding,
-    isOpen_of_isClosed_of_finiteIndex φ.range h_closedEmb.isClosed_range⟩
+  let := IsProGalois.toTauCeti (Γ := Γ) (K := K) (Ω := Ω)
+  let := IsProGalois.toTauCeti (Γ := Γ') (K := L) (Ω := Ω)
+  exact TauCeti.IsProfiniteGaloisGroup.isOpenEmbedding_of_smul_eq_smul K L φ hφ
 
 /-! ### The Galois correspondence -/
 

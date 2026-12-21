@@ -250,16 +250,11 @@ private lemma idem_mul_inv_mul_mem_of_reducedInverse_mul_eq (x : n × r → 𝔸
     idem (O.levelModulus 2).places *
       matrixToVec (L.point⁻¹.val.val * vecToMatrix x) (i, j) ∈ Ô E := by
   -- Multiplying `h_cond` by `ϖ` kills it modulo `ϖ²`, so `ϖ (ϖ γ⁻¹ x) ≡ 0` modulo `ϖ²`.
-  have h_gen_sq : O.chosenModulusSq.reduction O.genIntAdele *
-      O.chosenModulusSq.reduction O.genIntAdele = 0 := by
-    rw [← RingHom.map_mul, reduction_levelModulus_eq_zero_iff]
-    change O.genIdele⁻¹.val ^ 2 * (O.genIdele.val * O.genIdele.val) ∈ Ô E
-    rw [sq, mul_mul_mul_comm, Units.inv_mul, mul_one]
-    exact one_mem _
   have h_mul : O.chosenModulusSq.reduction (O.genIntAdele *
       (L.integralInverse * levelIntMatrix x hx) i j) = 0 := by
     rw [RingHom.map_mul, ← reducedInverse_mul_reduction_eq (L := L) (levelIntMatrix x hx) i j,
-      congrFun₂ h_cond i j, Matrix.smul_apply, smul_eq_mul, ← mul_assoc, h_gen_sq, zero_mul]
+      congrFun₂ h_cond i j, Matrix.smul_apply, smul_eq_mul, ← mul_assoc,
+      reduction_genIntAdele_mul_self, zero_mul]
   exact (reduction_genIntAdele_mul_eq_zero_iff (coe_integralInverse_mul_eq x hx i j)).1 h_mul
 
 omit [DecidableEq N] in

@@ -455,6 +455,30 @@ private lemma coeff_map_sum_prod_coeff_mul_det_tiedMatrix (D : MvPolynomial J O)
   rw [h_sum, ← coeff_mul_prod_of_mem_colon ty R.correction_mem_colon R.add_eq_mul_prod _ hi]
   exact MvPolynomial.coeff_map (algebraMap O L) (scaledFactor o C s t D * ∏ e : Fin t, R.detSum e) i
 
+/-- Bounding the valuation of the constant term of `scaledFactor o C s t D * ∏ R.multiplier e` from
+a valuation bound `addVal O (constantCoeff D) ≤ b₀` on the block determinant factor `D`. -/
+private lemma addVal_constantCoeff_scaledFactor_mul_prod_le (D : MvPolynomial J O) {b₀ : ℕ}
+    (hD : addVal O (constantCoeff D) ≤ b₀) :
+    addVal O (constantCoeff (scaledFactor o C s t D * ∏ e : Fin t, R.multiplier e)) ≤
+      b₀ + (∑ e : Fin t, b e +
+        t * (∑ v : W, addVal O (eval 1 (o v)) + 2 * #s * addVal O C) +
+        (Fintype.card J + 1) * addVal O C) := by
+  have hc₀ : addVal O (baseScalar o C s) = ∑ v, addVal O (eval 1 (o v)) + #s * addVal O C := by
+    simp [baseScalar, addVal_prod]
+  calc addVal O (constantCoeff (scaledFactor o C s t D * ∏ e, R.multiplier e))
+      = addVal O (constantCoeff D) +
+          (addVal O C + t * addVal O (baseScalar o C s)) +
+          addVal O (constantCoeff (∏ e, R.multiplier e)) := by
+        simp only [scaledFactor, map_mul, MvPolynomial.constantCoeff_C,
+          addVal_mul, addVal_pow, nsmul_eq_mul]
+    _ ≤ b₀ + (addVal O C + t * addVal O (baseScalar o C s)) +
+          (∑ e, b e + (Fintype.card J + t * #s) * addVal O C) :=
+        add_le_add (add_le_add hD le_rfl) R.addVal_constantCoeff_prod_le
+    _ = b₀ + (∑ e, b e + t * (∑ v, addVal O (eval 1 (o v)) + 2 * #s * addVal O C) +
+          (Fintype.card J + 1) * addVal O C) := by
+        rw [hc₀]
+        ring
+
 end CharacterRows
 end Steps
 
@@ -673,23 +697,7 @@ lemma exists_isCommonRibetElement_addVal_le [DVR O] [Fintype Y] [Fintype J] [Lin
     have hD_eq : constantCoeff (D π) =
         (Matrix.comp _ _ r r O (B₀.map (polyActionAtZero J (ρ π)))).det := by
       simp [D, polyActionAtZero, det_apply']
-    have hD : addVal O (constantCoeff (D π)) ≤ b₀ := by rwa [hD_eq]
-    have hc₀ : addVal O (CharacterRows.baseScalar o C s) =
-        ∑ v, addVal O (eval 1 (o v)) + #s * addVal O C := by
-      simp [CharacterRows.baseScalar, addVal_prod]
-    calc addVal O (constantCoeff (CharacterRows.scaledFactor o C s t (D π) * ∏ e, R.multiplier e))
-        = addVal O (constantCoeff (D π)) +
-            (addVal O C + t * addVal O (CharacterRows.baseScalar o C s)) +
-            addVal O (constantCoeff (∏ e, R.multiplier e)) := by
-          simp only [CharacterRows.scaledFactor, map_mul, MvPolynomial.constantCoeff_C,
-            addVal_mul, addVal_pow, nsmul_eq_mul]
-      _ ≤ b₀ + (addVal O C + t * addVal O (CharacterRows.baseScalar o C s)) +
-            (∑ e, b e + (Fintype.card J + t * #s) * addVal O C) :=
-          add_le_add (add_le_add hD le_rfl) R.addVal_constantCoeff_prod_le
-      _ = b₀ + (∑ e, b e + t * (∑ v, addVal O (eval 1 (o v)) + 2 * #s * addVal O C) +
-            (Fintype.card J + 1) * addVal O C) := by
-          rw [hc₀]
-          ring
+    exact R.addVal_constantCoeff_scaledFactor_mul_prod_le (D π) (by rwa [hD_eq])
 
 end Lemma
 

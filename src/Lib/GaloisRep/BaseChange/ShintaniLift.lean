@@ -80,6 +80,21 @@ private lemma reduceGL_reduceGLLift (x : GL n (ResField w)) :
   surjInv_eq reduceGL_surjective x
 
 open scoped Classical in
+/-- The lifts `reduceGLLift x` of distinct elements of `GL n (ResField w)` lie in distinct cosets
+of `localCongruence n w 0`. -/
+private lemma reduceGLLift_injOn_quotient : Set.InjOn
+    (fun x : GL n (ResField w) ↦ (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0))
+    (SetLike.coe (⊤ : Finset (GL n (ResField w)))) := by
+  intro x _ y _ hxy
+  simp only [QuotientGroup.eq, mem_localCongruence_zero] at hxy
+  obtain ⟨h_mem, h_red⟩ := hxy
+  have h_eq : x⁻¹ * y = 1 := by
+    have : (⟨(reduceGLLift x)⁻¹ * reduceGLLift y, h_mem⟩ : intGL n Valued.v.integer) =
+        ⟨reduceGLLift x, reduceGLLift_mem x⟩⁻¹ * ⟨reduceGLLift y, reduceGLLift_mem y⟩ := rfl
+    simpa [this, reduceGL_reduceGLLift] using h_red
+  exact inv_mul_eq_one.1 h_eq
+
+open scoped Classical in
 /-- For a representation `π` of `GL n (LocField w)` on a complex vector space `V` and a vector `v`
 fixed by the congruence subgroup `localCongruence n w 0`, the Hecke operator of `inflateConj χ`
 acts on `v` as the sum `∑ x, conj (χ x) • π (reduceGLLift x) v` over lifts of
@@ -96,15 +111,8 @@ private lemma heckeFun_inflateConj_eq_sum {V : Type*} [AddCommGroup V] [Module �
     simp +contextual [inflateConj, mem_localCongruence_zero, mul_mem_cancel_right,
       ← MulMemClass.mk_mul_mk]
   have h_inj : Set.InjOn (fun x ↦ (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0))
-      (SetLike.coe (⊤ : Finset (GL n (ResField w)))) := by
-    intro x _ y _ hxy
-    simp only [QuotientGroup.eq, mem_localCongruence_zero] at hxy
-    obtain ⟨h_mem, h_red⟩ := hxy
-    have h_eq : x⁻¹ * y = 1 := by
-      have : (⟨(reduceGLLift x)⁻¹ * reduceGLLift y, h_mem⟩ : intGL n Valued.v.integer) =
-          ⟨reduceGLLift x, reduceGLLift_mem x⟩⁻¹ * ⟨reduceGLLift y, reduceGLLift_mem y⟩ := rfl
-      simpa [this, reduceGL_reduceGLLift] using h_red
-    exact inv_mul_eq_one.1 h_eq
+      (SetLike.coe (⊤ : Finset (GL n (ResField w)))) :=
+    reduceGLLift_injOn_quotient
   have h_cover : ∀ g : GL n (LocField w), inflateConj χ g ≠ 0 →
       ∃ x ∈ (⊤ : Finset (GL n (ResField w))),
         (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0) = g := by
