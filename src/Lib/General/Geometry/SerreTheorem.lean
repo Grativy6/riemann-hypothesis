@@ -190,7 +190,8 @@ lemma exists_mul_pow_mem_formSpan_of_isSection {k ι : Type} [CommRing k] [Finit
       _ = x j ^ (m + P.totalDegree) * aeval y Q := hQ.eval₂_const_mul _ y (x j)
       _ = t (fun _ ↦ i) B ξ * x j ^ P.totalDegree := by
         rw [hQP (aeval y) (by simp [y, transition_self _ _ _ _ hj]), ht_i, pow_add, mul_right_comm]
-  exact ⟨P.totalDegree, (map_homogeneousSubmodule_eq_formSpan k x _).le ⟨Q, hQ, hQ_val⟩⟩
+  exact ⟨P.totalDegree,
+    (TauCeti.map_homogeneousSubmodule_aeval_eq_span_range_pow x _).le ⟨Q, hQ, hQ_val⟩⟩
 
 /-- Let `ξ` be a quasi-compact scheme-theoretically dominant ring-valued point of `X` in the chart
 `i` of a line bundle `L`. A global section of `L` whose value at `ξ` in this chart is zero is
