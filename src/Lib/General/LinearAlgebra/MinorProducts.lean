@@ -1,6 +1,6 @@
 module
 
-import TauCeti.Analysis.Matrix.OstrowskiTaussky
+import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -286,13 +286,13 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 theorem New.fischer_det_inequality {m : Type*} [Fintype m] [DecidableEq m]
     {z : Matrix (m ⊕ n) (m ⊕ n) ℂ} (hz : z.PosSemidef) :
     ‖z.det‖ ≤ ‖z.toBlocks₁₁.det‖ * ‖z.toBlocks₂₂.det‖ := by
-  -- Write `z = (A B; Bᴴ D)` and put `Θ = (A 2B; 0 D)`, so that `2 • z = Θ + Θᴴ`, and apply
-  -- the Ostrowski–Taussky inequality `‖det z‖ ≤ ‖det Θ‖ = ‖det A‖ · ‖det D‖`.
-  let Θ := fromBlocks z.toBlocks₁₁ (z.toBlocks₁₂ + z.toBlocks₁₂) 0 z.toBlocks₂₂
-  have hΘ_add : (2 : ℂ) • z = Θ + Θᴴ := by
-    ext (i | i) (j | j) <;>
-      simp [Θ, two_mul, hz.1.apply, toBlocks₁₁, toBlocks₁₂, toBlocks₂₂]
-  simpa [Θ] using hz.norm_det_le_norm_det_of_two_smul_eq hΘ_add
+  have h₂₁ : z.toBlocks₁₂ᴴ = z.toBlocks₂₁ := congrArg toBlocks₂₁ hz.isHermitian.eq
+  have hblocks : (fromBlocks z.toBlocks₁₁ z.toBlocks₁₂ z.toBlocks₁₂ᴴ z.toBlocks₂₂).PosSemidef := by
+    rwa [h₂₁, fromBlocks_toBlocks]
+  have hdet : z.det ≤ z.toBlocks₁₁.det * z.toBlocks₂₂.det := by
+    simpa only [h₂₁, fromBlocks_toBlocks] using hblocks.det_fromBlocks_le
+  rw [← norm_mul, ← Complex.re_eq_norm.mpr hz.det_nonneg]
+  exact (Complex.le_def.mp hdet).1.trans (Complex.re_le_norm _)
 
 /-- **Fischer's inequality.** Let `z` be positive semidefinite and let the index set `r` be the
 disjoint union of `p` and `q`. Then the principal minor of `z` on `r` has norm at most the product
