@@ -1,9 +1,5 @@
 module
 
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.TotallySplit
 public import Lib.GaloisRep.BaseChange.PrimeDegreeTransfer
 public import Lib.ClassField.Grunwald
 public import Lib.GaloisRep.Main.AttachedRepresentations
