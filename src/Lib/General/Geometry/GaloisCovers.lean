@@ -678,6 +678,36 @@ lemma smoothOfRelativeDimension_pullback_snd_comp (d : ℕ) {W Z T E K : Scheme}
   exact (smoothOfRelativeDimension_isStableUnderBaseChange d).of_isPullback
     ((IsPullback.of_hasPullback (c ≫ f) (ψ ≫ i)).of_right' h_square) h_comp
 
+/-- If a finite pullback `q : X ⟶ Z'` of a Galois covering `c : W ⟶ Z` over a smooth `E`-scheme
+`f : Z' ⟶ Spec E` (with characteristic zero at every field-valued point) has reduced source and
+monomorphic projection `p : X ⟶ W.left`, then `q` is smooth of relative dimension `0`. -/
+private lemma IsGaloisCovering.smoothOfRelativeDimension_zero_of_isPullback
+    {R : CommRingCat} {W Z : Over (Spec R)} [IsProper W.hom] [IsSeparated Z.hom]
+    {c : W ⟶ Z} {Δ : FiniteGrp} {s : Δ →* CategoryTheory.End W} (hG : IsGaloisCovering c s)
+    (d : ℕ) {E : Type} [Field E] {X Z' : Scheme} {p : X ⟶ W.left} {q : X ⟶ Z'}
+    {π : Z' ⟶ Z.left} {f : Z' ⟶ Spec (of E)} [IsReduced X] [IsFinite q] [Mono p]
+    [SmoothOfRelativeDimension d f] (hpq : IsPullback p q c.left π)
+    (h_char : ∀ (K : Type) [Field K], (Spec (of K) ⟶ Z') → CharZero K) :
+    SmoothOfRelativeDimension 0 q := by
+  refine ⟨fun x ↦ ?_⟩
+  -- Near `q x`, over an affine open `V`, the target `Z'` is étale over a polynomial ring over `E`;
+  -- apply `etale_of_isPullback` with this ring as `P`.
+  obtain ⟨⟨V, (hV : IsAffineOpen V)⟩, hx, h_smooth⟩ :=
+    SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension_appLE_top f d (q x)
+  have hV' : IsAffineOpen (q ⁻¹ᵁ V) := hV.preimage q
+  refine ⟨V, hV, q ⁻¹ᵁ V, hV', hx, le_rfl, etale_iff_isStandardSmoothOfRelativeDimension_zero.1 ?_⟩
+  let P : Type := MvPolynomial (Fin d) Γ(Spec (of E), ⊤)
+  obtain ⟨g, hg_etale⟩ : ∃ g : P →+* Γ(Z', V), g.Etale :=
+    h_smooth.exists_etale_mvPolynomial.imp fun _ ↦ And.right
+  have h_finite : (q.appLE V (q ⁻¹ᵁ V) le_rfl).hom.Finite := by
+    simpa only [← q.app_eq_appLE] using q.finite_app V hV
+  have h_affine : IsPullback (Spec.map (q.appLE V (q ⁻¹ᵁ V) le_rfl)) hV'.fromSpec hV.fromSpec q :=
+    isPullback _ _ _ _ (hV.SpecMap_appLE_fromSpec q hV' le_rfl).symm (by simp)
+  -- `hg_etale` and `h_finite` become instances for the algebra structures given by the two maps
+  algebraize [g, (q.appLE V (q ⁻¹ᵁ V) le_rfl).hom]
+  exact hG.etale_of_isPullback P (fun K _ y ↦ h_char K (y ≫ hV.fromSpec))
+    (h_affine.flip.paste_horiz hpq)
+
 /-- Let `c : W ⟶ Z` be a Galois covering over `Spec R` for a domain `R`: `c` is surjective, and a
 finite group `Δ` acts on `W` over `Z` through `s`, simply transitively on the fibres over points
 with values in fields of characteristic 0. Suppose `W` is proper and reduced and `Z` is separated
@@ -712,27 +742,11 @@ lemma IsGaloisCovering.smoothOfRelativeDimension_baseChange {R : CommRingCat} [I
   have : LocallyQuasiFinite q := of_finite_preimage_singleton q (q.surjective.forall.2 h_fibre)
   have : IsFinite q := .of_isProper_of_locallyQuasiFinite q
   -- By base change along `ψ` it suffices that `q` is smooth of relative dimension `0`.
-  suffices h_zero : SmoothOfRelativeDimension 0 q by
-    rw [← hψ, ← c.w]
-    exact smoothOfRelativeDimension_pullback_snd_comp d c.left Z.hom ι (specMap ψ)
-  refine ⟨fun x ↦ ?_⟩
-  -- Near `q x`, over an affine open `V`, the generic fibre of `Z` is étale over a polynomial ring
-  -- over the function field; apply `etale_of_isPullback` with this ring as `P`.
-  obtain ⟨⟨V, (hV : IsAffineOpen V)⟩, hx, h_smooth⟩ :=
-    SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension_appLE_top (snd ..) d (q x)
-  have hV' : IsAffineOpen (q ⁻¹ᵁ V) := hV.preimage q
-  refine ⟨V, hV, q ⁻¹ᵁ V, hV', hx, le_rfl, etale_iff_isStandardSmoothOfRelativeDimension_zero.1 ?_⟩
-  let P : Type := MvPolynomial (Fin d) Γ(Spec (of E), ⊤)
-  obtain ⟨f, hf_etale⟩ : ∃ f : P →+* Γ(pullback Z.hom ι, V), f.Etale :=
-    h_smooth.exists_etale_mvPolynomial.imp fun _ ↦ And.right
-  have h_finite : (q.appLE V (q ⁻¹ᵁ V) le_rfl).hom.Finite := by
-    simpa only [← q.app_eq_appLE] using q.finite_app V hV
-  have h_affine : IsPullback (Spec.map (q.appLE V (q ⁻¹ᵁ V) le_rfl)) hV'.fromSpec hV.fromSpec q :=
-    isPullback _ _ _ _ (hV.SpecMap_appLE_fromSpec q hV' le_rfl).symm (by simp)
-  -- `hf_etale` and `h_finite` become instances for the algebra structures given by the two maps
-  algebraize [f, (q.appLE V (q ⁻¹ᵁ V) le_rfl).hom]
-  exact hG.etale_of_isPullback P (fun K _ y ↦ h_char K (y ≫ hV.fromSpec))
-    (h_affine.flip.paste_horiz (.of_hasPullback c.left π))
+  have : SmoothOfRelativeDimension 0 q :=
+    hG.smoothOfRelativeDimension_zero_of_isPullback d (f := snd Z.hom ι) (.of_hasPullback c.left π)
+      h_char
+  rw [← hψ, ← c.w]
+  exact smoothOfRelativeDimension_pullback_snd_comp d c.left Z.hom ι (specMap ψ)
 
 end GaloisCovers
 
