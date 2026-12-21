@@ -1,8 +1,5 @@
 module
 
-import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import Mathlib.Data.Rat.Cast.OfScientific
-import Mathlib.Tactic.Linter.Style
 public import Lib.Weil.DualPair.HolomorphicData
 public import New.OneLift.HeckeValues.CharacterLift
 public import New.UpperBound.Objects.Rows
