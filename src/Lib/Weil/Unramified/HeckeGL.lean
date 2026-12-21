@@ -436,8 +436,7 @@ lemma indicator_basicDoubleCoset_mul_inv (j : ℕ) (g : GL n (LocField w)) (k : 
 
 /-- For `g ∈ basicDoubleCoset n w i`, the left `GL_n(O_w)`-coset of `(basicCosetRep U)⁻¹` equals
 that of `g⁻¹` if and only if `U = residueKer g.val`. -/
-private lemma coe_basicCosetRep_inv_eq_iff {i : ℕ} {g : GL n (LocField w)}
-    (U : Submodule (ResField w) (n → ResField w)) (hg : g ∈ basicDoubleCoset n w i) :
+private lemma coe_basicCosetRep_inv_eq_iff (hg : g ∈ basicDoubleCoset n w i) :
     (↑(basicCosetRep U)⁻¹ : GL n (LocField w) ⧸ localIntGL n w) = ↑g⁻¹ ↔
       U = residueKer g.val := by
   rw [QuotientGroup.eq, inv_inv, mul_inv_mem_localIntGL_iff (basicCosetRep_mem_basicDoubleCoset U)
