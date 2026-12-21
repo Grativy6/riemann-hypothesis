@@ -174,6 +174,12 @@ lemma reduction_levelModulus_eq_zero_iff {c : ℕ} {x : Ô E} :
   have h_int : (O.genIdele ^ c).val ∈ Ô E := by simpa using (Ô E).pow_mem O.genIntAdele.prop c
   simpa [DescentPair.genIdele, ← inv_pow] using mem_span_integralIdele_iff h_int x
 
+/-- The class of `O.genIntAdele` modulo `ϖ²` has square zero. -/
+lemma reduction_genIntAdele_mul_self :
+    O.chosenModulusSq.reduction O.genIntAdele *
+      O.chosenModulusSq.reduction O.genIntAdele = 0 := by
+  simp [← map_mul, reduction_levelModulus_eq_zero_iff, sq, mul_assoc]
+
 namespace DividedSplitting
 
 /-- The class modulo `ϖ²` of the idele `ϖ = O.genIdele`, which generates the product of the places
@@ -755,12 +761,10 @@ lemma exists_genResidue_mul_stackOverGenScalar_eq_zero
       V.genResidue * (V.stackOverGenScalar s * K.val) i y = 0 := by
   -- `K` clears the columns of `s` outside `V.dividedEmb`, and `ϖ` kills the rows `ϖ K`.
   obtain ⟨K, -, hK⟩ := (isValuationPair_residueRing _).exists_mul_clear_cols s V.dividedEmb
-  have h_sq : V.genResidue * V.genResidue = 0 := by
-    simp [← map_mul, reduction_levelModulus_eq_zero_iff, sq, mul_assoc]
   refine ⟨K, fun i y hy ↦ ?_⟩
   cases i with
   | inl i => simp [stackOverGenScalar, hK i y hy]
-  | inr i => simp [stackOverGenScalar, ← mul_assoc, h_sq]
+  | inr i => simp [stackOverGenScalar, ← mul_assoc, reduction_genIntAdele_mul_self]
 
 omit [DecidableEq n] in
 /-- Let `ϖ = O.genIntAdele` be the integral finite adele that generates the product of the chosen
