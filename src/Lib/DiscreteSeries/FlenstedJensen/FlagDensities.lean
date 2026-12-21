@@ -804,6 +804,42 @@ private lemma apply_signBlocks_mul_of_isBorelMatrix {l : n → ℤ} {F : Matrix 
   exact hF_borel _ signBlocks_mem_blockDiagAlg hdet _ signBlocks_mem_blockDiagAlg
     (isBorelMatrix_signBlocks hs ht)
 
+/-- A Borel density `F` on the invertible block-diagonal matrices `K_ℂ` induces a flag density in
+each sign block separately, for the orders that `-l` restricts to on `PosIndex ε` and
+`NegIndex ε`. -/
+private lemma isFlagDensity_signBlocks {l : n → ℤ} {F : Matrix n n ℂ → ℂ}
+    (hF_borel : ∀ y ∈ blockDiagAlg ε, y.det ≠ 0 → ∀ b ∈ blockDiagAlg ε, IsBorelMatrix (-l) b →
+      F (y * b) = ‖diagChar (-twoRho l fun i j : n ↦ ε i = ε j) b‖ ^ 2 * F y)
+    (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) :
+    IsFlagDensity (fun i : PosIndex ε ↦ (-l) i) (fun s ↦ F (signBlocks ε s z)) ∧
+    IsFlagDensity (fun i : NegIndex ε ↦ (-l) i) (fun t ↦ F (signBlocks ε y t)) := by
+  have h_det (a : GL (PosIndex ε) ℂ) (b : GL (NegIndex ε) ℂ) : (signBlocks ε a b).det ≠ 0 := by
+    simp [det_signBlocks, GeneralLinearGroup.det_ne_zero]
+  refine ⟨fun y' s hs ↦ ?_, fun z' t ht ↦ ?_⟩
+  · simpa [diagChar] using
+      apply_signBlocks_mul_of_isBorelMatrix hF_borel y' z (h_det y' z) hs
+        ⟨blockTriangular_one, by simp⟩
+  · simpa [diagChar] using
+      apply_signBlocks_mul_of_isBorelMatrix hF_borel y z' (h_det y z')
+        ⟨blockTriangular_one, by simp⟩ ht
+
+/-- For a function `F` continuous on the invertible block-diagonal matrices, integrating
+`k ↦ F (signBlocks ε y z * k)` over `K = maxCompactU ε` splits by Fubini into the double integral
+over the unitary groups of the positive and negative sign blocks. -/
+private lemma integral_haarK_signBlocks_mul {F : Matrix n n ℂ → ℂ}
+    (hF_cont : ContinuousOn F {y : Matrix n n ℂ | y ∈ blockDiagAlg ε ∧ y.det ≠ 0})
+    (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) :
+    ∫ k : maxCompactU ε, F (signBlocks ε y z * k) ∂haarK ε =
+      ∫ u : USign (1 : PosIndex ε → ℤˣ), ∫ v : USign (1 : NegIndex ε → ℤˣ),
+        F (signBlocks ε (y * u) (z * v)) := by
+  have h_det : (signBlocks ε y z).det ≠ 0 := by
+    simp [det_signBlocks, GeneralLinearGroup.det_ne_zero]
+  have h_cont : Continuous fun k : maxCompactU ε ↦ F (signBlocks ε y z * k) := by
+    refine hF_cont.comp_continuous (by fun_prop) fun k ↦ ⟨?_, ?_⟩
+    · exact mul_mem signBlocks_mem_blockDiagAlg (mem_maxCompactU.1 k.prop)
+    · simp [h_det, GeneralLinearGroup.det_ne_zero]
+  simp [integral_haarK_eq_integral_signBlocksHom h_cont, coe_signBlocksHom, signBlocks_mul]
+
 /-- Let `K_ℂ` be the group of invertible matrices in `blockDiagAlg ε` (entries vanish at indices of
 different sign), let `K = maxCompactU ε` be its unitary subgroup with Haar measure `haarK ε`, and
 let `l` have distinct entries. Let `B_K` be the subgroup of `K_ℂ` of matrices upper triangular in
@@ -822,52 +858,34 @@ theorem integral_haarK_mul_left_of_density {l : n → ℤ} (hl : l.Injective) {F
     {x : Matrix n n ℂ} (hx_mem : x ∈ blockDiagAlg ε) (hx_det : x.det ≠ 0) :
     ∫ k : maxCompactU ε, F (x * k) ∂haarK ε = ∫ k : maxCompactU ε, F k ∂haarK ε := by
   -- Let `f y z` be `F` at the matrix with blocks `y`, `z`. It is a density in each variable (for
-  -- the orders `op`, `oq` that `-l` induces on the blocks), and the integral over `K` is the double
-  -- integral over the unitary groups `Up`, `Uq` of the blocks.
+  -- the orders that `-l` induces on the blocks), and the integral over `K` is the double integral
+  -- over the unitary groups `Up`, `Uq` of the blocks.
   let f (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) : ℂ := F (signBlocks ε y z)
   let Up : Subgroup (GL (PosIndex ε) ℂ) := USign 1
   let Uq : Subgroup (GL (NegIndex ε) ℂ) := USign 1
-  let op (i : PosIndex ε) : ℤ := (-l) i
-  let oq (i : NegIndex ε) : ℤ := (-l) i
   have h_det (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) : (signBlocks ε y z).det ≠ 0 := by
     simp [det_signBlocks, GeneralLinearGroup.det_ne_zero]
   have hf_cont : Continuous f.uncurry :=
     hF_cont.comp_continuous (by fun_prop) fun (y, z) ↦ ⟨signBlocks_mem_blockDiagAlg, h_det y z⟩
   have h_inj : (-l).Injective := neg_injective.comp hl
   have h_pos (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) :
-      ∫ u : Up, f (y * u) z = ∫ u : Up, f u z := by
-    have density : IsFlagDensity op fun s ↦ F (signBlocks ε s z) := fun y' s hs ↦ by
-      simpa [diagChar, op] using
-        apply_signBlocks_mul_of_isBorelMatrix hF_borel y' z (h_det y' z) hs
-          ⟨blockTriangular_one, by simp⟩
-    exact integral_unitary_mul_left_of_density (h_inj.comp Subtype.val_injective) density
-      (hf_cont.uncurry_right z) y
+      ∫ u : Up, f (y * u) z = ∫ u : Up, f u z :=
+    integral_unitary_mul_left_of_density (h_inj.comp Subtype.val_injective)
+      (isFlagDensity_signBlocks hF_borel y z).1 (hf_cont.uncurry_right z) y
   have h_neg (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) :
-      ∫ v : Uq, f y (z * v) = ∫ v : Uq, f y v := by
-    have density : IsFlagDensity oq fun t ↦ F (signBlocks ε y t) := fun z' t ht ↦ by
-      simpa [diagChar, oq] using
-        apply_signBlocks_mul_of_isBorelMatrix hF_borel y z' (h_det y z')
-          ⟨blockTriangular_one, by simp⟩ ht
-    exact integral_unitary_mul_left_of_density (h_inj.comp Subtype.val_injective) density
-      (hf_cont.uncurry_left y) z
-  have h_fubini (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) :
-      ∫ k : maxCompactU ε, F (signBlocks ε y z * k) ∂haarK ε =
-        ∫ u : Up, ∫ v : Uq, f (y * u) (z * v) := by
-    have h_cont : Continuous fun k : maxCompactU ε ↦ F (signBlocks ε y z * k) := by
-      refine hF_cont.comp_continuous (by fun_prop) fun k ↦ ⟨?_, ?_⟩
-      · exact mul_mem signBlocks_mem_blockDiagAlg (mem_maxCompactU.1 k.prop)
-      · simp [h_det, GeneralLinearGroup.det_ne_zero]
-    simp [integral_haarK_eq_integral_signBlocksHom h_cont, coe_signBlocksHom, signBlocks_mul, f, Up,
-      Uq]
+      ∫ v : Uq, f y (z * v) = ∫ v : Uq, f y v :=
+    integral_unitary_mul_left_of_density (h_inj.comp Subtype.val_injective)
+      (isFlagDensity_signBlocks hF_borel y z).2 (hf_cont.uncurry_left y) z
   have h_swap (y : GL (PosIndex ε) ℂ) :
       ∫ u : Up, ∫ v : Uq, f (y * u) v = ∫ v : Uq, ∫ u : Up, f (y * u) v :=
     integral_integral_swap (DiscreteSeries.integrable_of_compactSpace (by fun_prop))
   obtain ⟨a, b, rfl⟩ := exists_eq_signBlocks hx_mem
   obtain ⟨⟨y, rfl⟩, ⟨z, rfl⟩⟩ : IsUnit a ∧ IsUnit b := by
     simpa [det_signBlocks, isUnit_iff_isUnit_det] using hx_det
-  calc _ = ∫ u : Up, ∫ v : Uq, f (y * u) (z * v) := h_fubini y z
+  calc _ = ∫ u : Up, ∫ v : Uq, f (y * u) (z * v) := integral_haarK_signBlocks_mul hF_cont y z
     _ = ∫ u : Up, ∫ v : Uq, f (1 * u) v := by simp only [h_neg, h_swap, h_pos]
-    _ = ∫ k : maxCompactU ε, F k ∂haarK ε := by simpa [signBlocks_one] using (h_fubini 1 1).symm
+    _ = ∫ k : maxCompactU ε, F k ∂haarK ε := by
+      simpa [signBlocks_one] using (integral_haarK_signBlocks_mul hF_cont 1 1).symm
 
 end Densities
 
