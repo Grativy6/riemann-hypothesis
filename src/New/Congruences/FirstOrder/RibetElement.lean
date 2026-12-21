@@ -71,6 +71,7 @@ section RibetColumns
 open Matrix Polynomial Fintype Module Filter ENNReal Finset CoeffRing
 
 open IsDiscreteValuationRing (addVal)
+open Submodule (HasTriangleCost)
 
 variable {ℓ : ℕ} [ThePrime ℓ] {P : Parameters} {D : Data P}
   {K Y n r : Type} [Fintype n] [DecidableEq n] [Fintype Y] [Fintype r] [DecidableEq r]
