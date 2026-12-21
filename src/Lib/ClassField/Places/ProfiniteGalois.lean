@@ -231,12 +231,9 @@ lemma isClosedEmbedding_galois_restrict (hφ : ∀ (g : Γ') (x : Ω), φ g • 
 homomorphism `φ : Γ' →* Γ` with `φ g • x = g • x` for all `g` and `x` is an open embedding. -/
 lemma isOpenEmbedding_galois_restrict (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x)
     [Module.Finite K L] : IsOpenEmbedding φ := by
-  -- The image is a closed subgroup of finite index.
-  have h_closedEmb := isClosedEmbedding_of_smul_eq_smul φ hφ
-  have h_finiteIndex : φ.range.FiniteIndex :=
-    ⟨(index_range_eq_finrank_of_smul_eq_smul φ hφ).trans_ne finrank_pos.ne'⟩
-  exact ⟨h_closedEmb.isEmbedding,
-    isOpen_of_isClosed_of_finiteIndex φ.range h_closedEmb.isClosed_range⟩
+  let := IsProGalois.toTauCeti (Γ := Γ) (K := K) (Ω := Ω)
+  let := IsProGalois.toTauCeti (Γ := Γ') (K := L) (Ω := Ω)
+  exact TauCeti.IsProfiniteGaloisGroup.isOpenEmbedding_of_smul_eq_smul K L φ hφ
 
 /-! ### The Galois correspondence -/
 
