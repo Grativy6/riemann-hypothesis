@@ -14,6 +14,7 @@ public import Lib.LocalGL.Green.HallAlgebra
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Basic
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.LocalGL.Green.CuspidalFunctions
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 
 /-!
 # Green's characters of GL_n over a finite field: θ_x, τ_P, labels and their degrees
@@ -367,10 +368,7 @@ lemma root_pow_card_pow_pred_eq_one (hP : Irreducible P) (hP_coeff : P.coeff 0 �
     (hx : P.aeval x = 0) :
     x ^ (Nat.card k ^ P.natDegree - 1) = 1 ∧ 2 ≤ Nat.card k ^ P.natDegree := by
   have hQ : 2 ≤ Nat.card k ^ P.natDegree := Nat.one_lt_pow hP.natDegree_pos.ne' Finite.one_lt_card
-  have hx0 : x ≠ 0 := fun h ↦ hP_coeff (by simpa [h, aeval_def] using hx)
-  have h_fix : x ^ Nat.card k ^ P.natDegree = x :=
-    (root_pow_card_pow_eq_self_iff hP hx).2 dvd_rfl
-  exact ⟨(pow_pred_eq_one_iff hQ).mpr ⟨hx0, h_fix⟩, hQ⟩
+  exact ⟨hP.pow_card_pow_natDegree_sub_one_eq_one hx hP_coeff, hQ⟩
 
 /-- For `a ≠ 0`, in rank `deg P` (`rankPart` keeps the values on classes of dimension `deg P` and is
 zero elsewhere), replacing the root `x` by `x ^ a` in `θ_x` has the same effect on
