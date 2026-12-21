@@ -2,7 +2,6 @@ module
 
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
-import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Tactic.Linter.Style
 public import Lib.GaloisRep.LocalGlobal.LocalFormTypes
@@ -16,7 +15,6 @@ import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.LocalGL.Green.LabelCharacters
 import Lib.LocalGL.Iwahori.SortedExponents
 import Lib.LocalGL.Shintani.LiftingGreenCharacters
-import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # Tame exponents of inertia and local-global compatibility for labelled forms
