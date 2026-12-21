@@ -122,13 +122,12 @@ lemma shift_apply_eq_zero {a b : ι} (hab : Y.gradeOf b ≠ Y.gradeOf a + 2) : Y
   -- The shift vanishes outside the string; on the string its entry `(i, k)` needs `i = k + 1`.
   obtain ⟨x | i, rfl⟩ := Y.indexEquiv.surjective a <;>
     obtain ⟨y | k, rfl⟩ := Y.indexEquiv.surjective b
-  · simp [shift]
-  · simp [shift]
-  · simp [shift]
-  · have h_ne : (i : ℕ) ≠ k + 1 := by
+  case inr.inr =>
+    have h_ne : (i : ℕ) ≠ k + 1 := by
       rw [gradeOf_inr, gradeOf_inr] at hab
       omega
     simp [shift, h_ne]
+  all_goals simp [shift]
 
 omit [Fintype X] in
 /-- Let `𝔢 = Y.shift` be the matrix that kills `X` and the last string vector and sends each string
