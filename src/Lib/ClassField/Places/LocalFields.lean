@@ -2,17 +2,9 @@ module
 
 import Mathlib.Algebra.CharP.Quotient
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
-import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Invariant.Profinite
-import Mathlib.RingTheory.PicardGroup
-import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.LocalSubring
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
-import Mathlib.Topology.Compactness.Paracompact
-import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Invariant.Profinite.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
