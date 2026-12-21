@@ -1,11 +1,7 @@
 module
 
 import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.PicardGroup
-import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Linter.Style
 public import New.Congruences.Lifting.ExponentLattices
 import Lib.General.LinearAlgebra.MatrixNormBounds

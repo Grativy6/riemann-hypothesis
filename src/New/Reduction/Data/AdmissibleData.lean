@@ -1,7 +1,5 @@
 module
 
-import Mathlib.Algebra.Order.Star.Rat
-import Mathlib.Algebra.Order.Star.Real
 import TauCeti.NumberTheory.ModularForms.ThetaLift.Level
 import TauCeti.NumberTheory.NumberField.Discriminant.Tower
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat

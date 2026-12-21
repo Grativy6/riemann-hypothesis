@@ -603,7 +603,7 @@ lemma schurJet_rename_perm {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype 
   -- It suffices that the polynomials at `(i, j)` correspond under the renaming of the variables.
   apply jet_rename (Equiv.prodCongr e.symm 1).toEmbedding
   rw [map_schur hκ_perm, schur_apply_eq_prod hκ, ← e.symm.prod_comp, schur_apply_eq_prod hκ_perm]
-  simp
+  simp only [of_apply, MvPolynomial.rename_X]
   rfl
 
 /-- In `U(1) × U(n)` acting on matrices `n × 1` (`G.onHom`), right translation of `g` by the scalar

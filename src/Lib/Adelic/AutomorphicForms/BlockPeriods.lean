@@ -244,7 +244,7 @@ lemma integral_algFormCoeff_blockEmb {s : ι → ℤˣ}
   calc C * L g (A *ᵥ v)
     _ = L g ((C • A) *ᵥ v) := by rw [smul_mulVec, map_smul, smul_eq_mul]
     _ = ∫ x, L g ((conjWeylMatrix κ₀ e₀ x * M * R x⁻¹) *ᵥ v) :=
-      (hC_int (L g ∘ₗ toLin'.toLinearMap.flip v)).symm
+      (hC_int (L g ∘ₗ (mulVecBilin ℂ ℂ).flip v)).symm
     _ = ∫ x, Φ (x, g) * algFormCoeff 1 t ψ (j ((x, g), 1, u)) :=
       integral_congr_ae (.of_forall h_integrand)
 

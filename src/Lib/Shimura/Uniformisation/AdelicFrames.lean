@@ -11,6 +11,7 @@ public import Lib.Shimura.ComplexTheta.AppellHumbertData
 public import Lib.Adelic.Adeles.Basic
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.Measure.HaarModulus
+import TauCeti.LinearAlgebra.Matrix.Reflection
 
 /-!
 # Adelic frames over a CM field, torsion classes, period lattices and period maps
@@ -188,10 +189,8 @@ def ratConj : Matrix n n ℂ := toConjAct (z.map (Φ v₀)) • J
 /-- Every conjugate of a reflection is a reflection. -/
 lemma IsReflection.conj {J : Matrix n n ℂ} (z : GL n ℂ) (hJ : IsReflection J) :
     IsReflection (z.val * J * z⁻¹.val) := by
-  obtain ⟨u, w, h_dot, rfl⟩ := hJ
   -- The new line is `z u` and the new form is `w z⁻¹`.
-  refine ⟨z.val *ᵥ u, w ᵥ* z⁻¹.val, by simpa [dotProduct_mulVec] using h_dot, ?_⟩
-  simp [mul_sub, sub_mul, mul_vecMulVec, vecMulVec_mul]
+  exact Matrix.isNegReflection_iff.mp ((Matrix.isNegReflection_iff.mpr hJ).conj z)
 
 /-- Changing the form `β` to `zᴴ β z`, for `z` in `GL_n(E)`, corresponds to multiplying the frame by
 `z` on the left. -/

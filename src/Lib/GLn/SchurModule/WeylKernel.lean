@@ -1,17 +1,11 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.CStarAlgebra.Exponential
-import Mathlib.Analysis.Convex.Contractible
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
 public import Lib.GLn.SchurModule.TensorModel
 import Lib.GLn.SchurModule.SchurMatrix
 import Lib.General.Analysis.HolomorphicIntegrals

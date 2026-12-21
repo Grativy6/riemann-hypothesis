@@ -82,8 +82,10 @@ private lemma exists_radical_prod_actsOnFrame_quasiReflection (v : m → E) (σ 
   let ρ : U W₀.J := quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ
   let c : Matrix m Unit (𝔸 E) := W₀.x⁻¹.val * (replicateCol Unit v).map toAdele
   have hc : cᴴ * (stdForm E s₀ * c) = toAdele (σ + star ↑σ : E) • 1 := by
-    ext1
-    simp [hσ, ← stdForm_vecAtPoint]; rfl
+    refine Matrix.ext fun () () ↦ ?_
+    rw [Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one, hσ,
+      ← stdForm_vecAtPoint]
+    rfl
   -- `M x` lies in the opposite radical; `j` is the purely imaginary element of `WeilData E`.
   let M (x : E) : G E s := H.symm.radicalElement (toAdele x • c)
     (toAdele (-j * x * (j * σ + 1)) • 1)

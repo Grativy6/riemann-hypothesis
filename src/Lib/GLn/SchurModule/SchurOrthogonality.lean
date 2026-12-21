@@ -1,9 +1,5 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.RingTheory.PicardGroup
-import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.Unitary.Defs

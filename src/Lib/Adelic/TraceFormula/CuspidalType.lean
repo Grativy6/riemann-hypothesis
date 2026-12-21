@@ -66,7 +66,7 @@ lemma upperRightBlock_surjective (T : Finset n) :
 triangular endomorphism with identity blocks on the diagonal and the upper right block of `Z` off
 it. -/
 lemma simClassOf_radicalHom (T : Finset n) (Z : Matrix n n k) :
-    simClassOf (toLin' (radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z)).val) =
+    simClassOf (radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z)).val.mulVecLin =
       simClassOf (blockTriangularEnd 1 1 (upperRightBlock T Z)) := by
   let e : {i // i ∉ T} ⊕ {i // ¬i ∉ T} ≃ n := Equiv.sumCompl (· ∉ T)
   -- The two summands of the index type already distinguish membership in `T`.
@@ -74,7 +74,8 @@ lemma simClassOf_radicalHom (T : Finset n) (Z : Matrix n n k) :
       fromBlocks 1 0 (Z.submatrix Subtype.val Subtype.val) 1 := by
     ext (⟨i, hi⟩ | ⟨i, hi⟩) (⟨j, hj⟩ | ⟨j, hj⟩) <;>
       simp [e, coe_radicalHom, coordProjector, mul_sub, Matrix.one_apply, hi, hj] <;> grind
-  rw [← simClassOf_submatrix e, h_blocks, simClassOf_fromBlocks_zero₁₂]
+  refine (simClassOf_submatrix e _).symm.trans ?_
+  rw [h_blocks, simClassOf_fromBlocks_zero₁₂]
   simp [upperRightBlock, Module.End.one_eq_id]
 
 variable [Finite k]
@@ -102,8 +103,7 @@ lemma finMean_labelChar_radicalHom {c : k[X]} (hc_monic : c.Monic) (hc_irr : Irr
   have hW : Module.finrank k W ≠ 0 := by
     simpa [W, Nat.sub_eq_zero_iff_le, card_lt_iff_ne_univ] using hT_univ
   calc _ = finMean fun Z : Matrix n n k ↦ f (upperRightBlock T Z) := by
-        simp [f, χ, labelChar_eq_greenTau _ hc_irr hc_monic, Hall.evalGL, simClassOf_radicalHom,
-          -Matrix.toLin'_apply']
+        simp [f, χ, labelChar_eq_greenTau _ hc_irr hc_monic, Hall.evalGL, simClassOf_radicalHom]
     _ = χ.blockAverage (simClassOf (1 : Module.End k V)) (simClassOf (1 : Module.End k W)) :=
       (finMean_comp_upperRightBlock T f).trans (Hall.blockAverage_simClassOf χ 1 1).symm
     _ = 0 := by apply isCuspidal_greenTau <;> rwa [dim_simClassOf]

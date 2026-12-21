@@ -62,7 +62,7 @@ an ideal that divides the different of `𝓞 L` over `A`, then `y` generates the
 `𝓞 L = A[x]`. -/
 lemma differentIdeal_eq_span_of_dvd [Algebra K L] [CommRing A] [IsDedekindDomain A] [Algebra A K]
     [IsFractionRing A K] [Algebra A (𝓞 L)] [IsTorsionFree A (𝓞 L)] [Module.Finite A (𝓞 L)]
-    [CharZero A] [Algebra A L] [IsScalarTower A K L] [IsScalarTower A (𝓞 L) L] {x y : 𝓞 L}
+    [Algebra A L] [IsScalarTower A K L] [IsScalarTower A (𝓞 L) L] {x y : 𝓞 L}
     (hx : K[(x : L)] = ⊤) (f : A[X]) (hf : aeval x f = 0) (hy : aeval x f.derivative = y)
     (h_dvd : span {y} ∣ differentIdeal A (𝓞 L)) :
     differentIdeal A (𝓞 L) = span {y} ∧ A[x] = ⊤ := by
@@ -75,6 +75,7 @@ lemma differentIdeal_eq_span_of_dvd [Algebra K L] [CommRing A] [IsDedekindDomain
     exact dvd_mul_right _ _
   have h_cond : conductor A x * differentIdeal A (𝓞 L) = differentIdeal A (𝓞 L) :=
     (h_mul_dvd.trans h_dvd).antisymm (dvd_mul_left _ _)
+  have : CharZero A := (algebraMap A K).charZero
   have h_top : conductor A x = ⊤ := by simpa [differentIdeal_ne_bot] using h_cond
   rw [h_cond] at h_mul_dvd
   exact ⟨h_mul_dvd.antisymm h_dvd, conductor_eq_top_iff_adjoin_eq_top.1 h_top⟩

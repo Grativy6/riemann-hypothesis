@@ -5,6 +5,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 public import New.Spanning.Frames.RealShells
 import Lib.DiscreteSeries.Bessel.SchurBound
 import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
@@ -440,19 +441,6 @@ lemma formIntegrandL1Norm_zero_eq (p q : ℕ → ℂˣ)
 
 end IsCutBessel
 
-/-- Minkowski's inequality in `L²`: if `g` and `h` have `L²` norms at most `α` and `β`, then `g + h`
-has `L²` norm at most `α + β`. -/
-lemma lintegral_add_sq_le {X : Type*} [MeasurableSpace X] {μ : Measure X} {g h : X → ℝ≥0∞}
-    {α β : ℝ≥0∞} (hg : AEMeasurable g μ) (hh : AEMeasurable h μ)
-    (hα : ∫⁻ x : X, g x ^ 2 ∂μ ≤ α ^ 2) (hβ : ∫⁻ x : X, h x ^ 2 ∂μ ≤ β ^ 2) :
-    ∫⁻ x : X, (g x + h x) ^ 2 ∂μ ≤ (α + β) ^ 2 := by
-  have root_le_iff {a c : ℝ≥0∞} : a ^ (1 / 2 : ℝ) ≤ c ↔ a ≤ c ^ 2 := by
-    rw [one_div, rpow_inv_le_iff two_pos, ENNReal.rpow_two]
-  have minkowski : (∫⁻ x, (g x + h x) ^ 2 ∂μ) ^ (1 / 2 : ℝ) ≤
-      (∫⁻ x, g x ^ 2 ∂μ) ^ (1 / 2 : ℝ) + (∫⁻ x, h x ^ 2 ∂μ) ^ (1 / 2 : ℝ) := by
-    simpa only [ENNReal.rpow_two, Pi.add_apply] using lintegral_Lp_add_le hg hh one_le_two
-  exact root_le_iff.1 (minkowski.trans (add_le_add (root_le_iff.2 hα) (root_le_iff.2 hβ)))
-
 namespace IsCutBessel
 
 include hF
@@ -582,7 +570,6 @@ lemma setLIntegral_quotientPairing_sq_le :
   let α : ℝ≥0∞ := .ofReal √deg⁻¹ * card I
   have α_sq : α ^ 2 = .ofReal deg⁻¹ * card I ^ 2 := by
     rw [mul_pow, ← ofReal_pow (sqrt_nonneg _), sq_sqrt (by positivity)]
-  have h_meas : StronglyMeasurable (quotientPairing W W) := .integral_prod_right (by fun_prop)
   have h_schur : ∫⁻ x in C, ‖quotientPairing W W x‖ₑ ^ 2 ≤ α ^ 2 := by
     grw [setLIntegral_le_lintegral, h_coeff, α_sq]
   calc
@@ -590,7 +577,7 @@ lemma setLIntegral_quotientPairing_sq_le :
       refine lintegral_mono fun x ↦ pow_le_pow_left ?_ 2
       grw [← hF.enorm_quotientPairing_sub_le x, ← eNorm_add_le, add_sub_cancel]
     _ ≤ (α + .ofReal (b⁻¹ ^ 12) * α) ^ 2 :=
-      lintegral_add_sq_le (by fun_prop) aemeasurable_const h_schur
+      TauCeti.lintegral_add_sq_le_of_le aemeasurable_const h_schur
         ((hF.setLIntegral_positionBall_error_sq_le deg_pos h_ball h_degree).trans_eq
           (by rw [mul_pow, α_sq]))
     _ = (1 + .ofReal (b⁻¹ ^ 12)) ^ 2 * (.ofReal deg⁻¹ * card I ^ 2) := by

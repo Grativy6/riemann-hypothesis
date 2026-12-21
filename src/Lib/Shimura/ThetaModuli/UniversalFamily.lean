@@ -404,8 +404,8 @@ lemma exists_hasThetaFibres (M : Submonoid (𝓞 E)) [IsLocalization M R] (hR_go
   have h_base (b : B) (c : 𝓞 E) :
       (Spec.preimage (C.complexPoint b ≫ C.toIntegers)).hom c = Φ v₀ c.val := by
     -- after unfolding, both sides are the embedding of `𝓞 E` in `ℂ` through `R`
+    change _ = algebraMap R ℂ (algebraMap (𝓞 E) R c)
     simp [complexPoint, toIntegers]
-    rfl
   have h_res := C.exists_residuePoint_isCutOutAt_and_hasPeakCharts hR_good h_dense h_base
   obtain ⟨hβ_unit, hT_unit⟩ := isUnit_star_sub_and_card_of_isGoodOver hR_good
   refine exists_thetaFamily_of_points j h_dense

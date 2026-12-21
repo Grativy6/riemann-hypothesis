@@ -4,6 +4,7 @@ public import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
 public import New.Determinant.AuxiliaryForms.PathData
 import Lib.Adelic.AutomorphicForms.BlockPeriods
 import New.Determinant.AuxiliaryForms.RegularParameters
+import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Interlacing
 
 /-!
 # Branching pairing of interlacing weights of GL(n+1) and GL(n)
@@ -40,13 +41,6 @@ open NumberField (InfinitePlace)
 section Interlacing
 
 variable {Φ : Type} [Fintype Φ] {κ κ₀ : Φ → ℕ → ℕ} {e e₀ : Φ → ℤ}
-
-/-- Row `i` of the diagram in rank `N` exceeds row `i + 1` by the number `κ τ (i + 1)` of columns
-of height `i + 1`, if `i + 1 < N`. -/
-lemma diagramWeight_eq_add_succ {N i : ℕ} (τ : Φ) (hi : i + 1 < N) :
-    diagramWeight (fun _ : Φ ↦ N) κ (τ, i) =
-      κ τ (i + 1) + diagramWeight (fun _ : Φ ↦ N) κ (τ, i + 1) := by
-  rw [GL.diagramWeight_eq_succ_add, ite_eq_left hi, add_comm]
 
 /-- Let `l'` list twice the Harish-Chandra parameter of the weight `(κ, e)` of `GL n'` and `l` that
 of the weight `(κ₀, e₀)` of `GL n`, where `#n' = #n + 1`. If `l` and `l'` interlace, then the
@@ -118,33 +112,14 @@ lemma exists_add_eq_of_interlace {N : ℕ} (hN : 0 < N)
       γ + κ₁ = κ ∧
       (∀ τ : Φ, ∀ q ∈ Ioo 0 N, κ₀ τ q = κ₁ τ q + γ τ (q + 1)) ∧
       ∀ τ : Φ, e₀ τ = e τ + κ₁ τ N := by
-  -- `d τ q` is entry `q` of the highest weight `(κ₀, e₀)` less entry `q + 1` of `(κ, e)`; that
-  -- many of the `κ τ (q + 1)` columns of height `q + 1` keep their box.
-  let d (τ : Φ) (q : ℕ) : ℤ :=
-    e₀ τ + diagramWeight (fun _ ↦ N) κ₀ (τ, q) - (e τ + diagramWeight (fun _ ↦ N + 1) κ (τ, q + 1))
-  have hd (τ : Φ) (q : ℕ) (hq : q < N) : 0 ≤ d τ q ∧ d τ q ≤ κ τ (q + 1) := by
-    simpa [d, diagramWeight_eq_add_succ τ (Nat.succ_lt_succ hq), sub_le_iff_le_add,
-      add_left_comm] using h_interlace τ q hq
-  let γ (τ : Φ) (q : ℕ) : ℕ := κ τ q - (d τ (q - 1)).toNat
-  let κ₁ (τ : Φ) (q : ℕ) : ℕ := min (κ τ q) (d τ (q - 1)).toNat
-  refine ⟨γ, κ₁, funext₂ fun τ q ↦ Nat.sub_add_min_cancel (κ τ q) _, fun τ q hq ↦ ?_, fun τ ↦ ?_⟩
-  · obtain _ | q := q
-    · simp at hq
-    have hq_lt : q + 1 < N := (mem_Ioo.1 hq).2
-    have h_diff : d τ q - d τ (q + 1) = κ₀ τ (q + 1) - κ τ (q + 1 + 1) := by
-      simp only [d, diagramWeight_eq_add_succ τ hq_lt,
-        diagramWeight_eq_add_succ τ (Nat.succ_lt_succ hq_lt)]
-      lia
-    have := hd τ q (by lia)
-    have := hd τ (q + 1) hq_lt
-    simp only [γ, κ₁, add_tsub_cancel_right]
-    omega
-  · have h_diff : d τ (N - 1) = e₀ τ - e τ := by
-      simp (disch := lia) [d, diagramWeight_eq_zero_of_le_succ]
-    have h_last := hd τ (N - 1) (by lia)
-    rw [Nat.sub_add_cancel hN] at h_last
-    simp only [κ₁]
-    omega
+  have h_column (w : Φ) :=
+    TauCeti.exists_add_eq_of_columnHighestWeight_mem_Icc (κ := κ w) (κ₀ := κ₀ w)
+      (e := e w) (e₀ := e₀ w) hN (fun q hq ↦ by
+        simpa only [TauCeti.columnHighestWeight_def, diagramWeight_apply, Nat.cast_sum,
+          Finset.mem_Icc, Set.mem_Icc]
+          using h_interlace w q hq)
+  choose γ κ₁ h_split h_strip h_last using h_column
+  exact ⟨γ, κ₁, funext h_split, h_strip, h_last⟩
 
 end Interlacing
 

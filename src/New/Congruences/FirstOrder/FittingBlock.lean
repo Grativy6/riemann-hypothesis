@@ -506,6 +506,20 @@ lemma exists_mem_span_add_mul_eq_add_mul {S : Subalgebra O (Y → MvPolynomial J
   refine ⟨b + (m - m') * ρ₀, add_mem hb h_kill, m', hm', ?_⟩
   rw [sub_mul, add_assoc, sub_add_cancel]
 
+/-- If a linear map `Ψ : (ι → O) →ₗ[O] r → M` satisfies the `ρ`-cocycle rule on `z : G → ι → O`
+and annihilates `linearCombination O z θ` for every linear relation `θ` among the families
+`(u x g - 1)_x`, then `Ψ ∘ z` lies in `ribetCocyclesIn u ρ M`. -/
+private lemma comp_mem_ribetCocyclesIn (u : Y → G →* Matrix σ σ O) {r ι M : Type}
+    [Fintype r] [DecidableEq r] [AddCommGroup M] [Module O M] {ρ : G →* Matrix r r O}
+    {z : G → ι → O} {Ψ : (ι → O) →ₗ[O] r → M}
+    (h_coc : ∀ g h : G, Ψ (z (g * h)) = Ψ (z g) + ρ g • Ψ (z h))
+    (h_rel : ∀ θ : G →₀ O, linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0 →
+      Ψ (linearCombination O z θ) = 0) :
+    Ψ ∘ z ∈ ribetCocyclesIn u ρ M := by
+  refine ⟨mem_obeying_cocycleRelations.2 h_coc, fun θ hθ ↦ ?_⟩
+  rw [← Finsupp.apply_linearCombination]
+  exact h_rel θ hθ
+
 /-- Given a tuple `w : ι → r → M` annihilated by `ψ₀ N`, where `N` contains the cocycle relations,
 generator relations, linear relations among `(u x g - 1)_x`, and (through `ψ₀`) the vanishing of
 `z` at `τ k` and `γ`, the map `Fintype.linearCombination O w ∘ z` lies in
@@ -536,12 +550,8 @@ private lemma linearCombination_comp_mem_ribetCocyclesVanishingOn (u : Y → G �
     simpa [hΨ, hψ₀, mul_smul, ← smul_sum, sub_smul, sub_eq_iff_eq_add'] using hw _ (h_cocycle g h)
   have h_gen_eq (i : ι) : Ψ (z (gen i)) = w i := by
     simpa [hΨ, sub_smul, Pi.single_apply, sub_eq_iff_eq_add'] using hw _ (h_gen i)
-  have h_rel_eq (θ : G →₀ O) (hθ : linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0) :
-      linearCombination O (Ψ ∘ z) θ = 0 := by
-    rw [← Finsupp.apply_linearCombination, ← hΨ]
-    exact hw _ (h_rel θ hθ)
   have h_obey : Ψ ∘ z ∈ ribetCocyclesIn u ρ M :=
-    ⟨mem_obeying_cocycleRelations.2 h_coc, h_rel_eq⟩
+    comp_mem_ribetCocyclesIn u h_coc fun θ hθ ↦ by rw [← hΨ]; exact hw _ (h_rel θ hθ)
   exact ⟨(mem_ribetCocyclesVanishingOn u).2
     ⟨h_obey, Set.forall_mem_range.2 fun k ↦ h_zero _ (h_τ k), h_zero _ h_γ⟩, h_gen_eq⟩
 
@@ -607,12 +617,8 @@ lemma isCharacterCocycle_of_mem_formsMod {n ι R : Type} [CommRing R] [Algebra O
     have h_smul : rankOneRep ξ g • Ψ (z h) = ξ g • Ψ (z h) := by simp
     rw [h_smul, ← sub_eq_iff_eq_add', ← sub_eq_zero, ← map_sub, ← map_smul, ← map_sub]
     exact hΨ (h_cocycle g h)
-  have h_rel_eq (θ : G →₀ O) (hθ : linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0) :
-      linearCombination O (Ψ ∘ z) θ = 0 := by
-    rw [← Finsupp.apply_linearCombination]
-    exact hΨ (h_rel θ hθ)
   have h_obey : Ψ ∘ z ∈ ribetCocycles u (rankOneRep ξ) p :=
-    mem_ribetCocycles.2 ⟨h_coc, h_rel_eq⟩
+    comp_mem_ribetCocyclesIn u h_coc fun θ hθ ↦ hΨ (h_rel θ hθ)
   have h_kill (hγ : Ψ (z γ) = 0) (g : G) : (ξ g - 1) • Ψ (z a) = 0 := by
     have h_fix_eq : Ψ ((ξ g - 1) • (c₁ • z γ + z a)) = 0 := hΨ (h_fix g)
     rwa [map_smul, map_add, map_smul, hγ, smul_zero, zero_add] at h_fix_eq

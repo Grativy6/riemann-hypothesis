@@ -1,11 +1,7 @@
 module
 
-import Mathlib.Algebra.Azumaya.Basic
-import Mathlib.Algebra.Order.Archimedean.Real.Hom
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.Topology.LocallyConstant.Algebra
 import TauCeti.Analysis.SpecialFunctions.Gamma.Fourier
 import TauCeti.NumberTheory.NumberField.Countable

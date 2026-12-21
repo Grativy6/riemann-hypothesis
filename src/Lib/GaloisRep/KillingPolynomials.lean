@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PicardGroup
 public import Lib.GaloisRep.Main.Defs
 public import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.Combinatorics.Additive.FreeIntegers
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 import TauCeti.LinearAlgebra.Matrix.Rank.DiagonalPowMinor
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
@@ -347,11 +348,9 @@ private lemma charpoly_eq_of_powMinor_ne_zero [NeZero n] (φ : Matrix N N K →�
 /-- Free weights `e : Fin n → ℤ` are pairwise distinct: apply freeness to the exponent vectors of
 degree one. -/
 private lemma HasNoSmallRelations.injective (he : HasNoSmallRelations e) : e.Injective := by
-  intro i j h_eq
-  have h_deg (i : Fin n) : Finsupp.single i 1 ∈ {α : Fin n →₀ ℕ | Finsupp.degree α = 1} := by simp
-  exact Finsupp.single_left_injective one_ne_zero
-    (he 1 (Nat.one_le_pow 2 (n + 1) n.succ_pos) (h_deg i) (h_deg j)
-      (by simpa [Finsupp.weight_single] using h_eq))
+  have he_free : TauCeti.HasNoSmallRelations ((n + 1) ^ 2) e :=
+    TauCeti.hasNoSmallRelations_iff.mpr fun _ _ hdeg hd hw ↦ he _ hd hdeg rfl hw
+  exact he_free.injective (Nat.one_le_pow 2 (n + 1) n.succ_pos)
 
 /-- Let `Q` be an invertible matrix over `k`, let `φ` send a matrix `M` over `K` to `Q * M * Q⁻¹`
 over `k`, and let the `K`-subspace `V` contain every diagonal matrix. Then the matrices `φ x`,

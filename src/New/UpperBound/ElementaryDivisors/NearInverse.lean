@@ -1,19 +1,10 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.HopfAlgebra.Basic
-import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Topology.Sheaves.Presheaf
 import Std.Tactic.BVDecide.Normalize.Bool
 public import New.Reduction.Lattices.Colength
 public import New.UpperBound.ElementaryDivisors.Depth
+import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
 public import New.UpperBound.ElementaryDivisors.Edges
 import Lib.General.LinearAlgebra.HermiteForm
 
@@ -249,9 +240,7 @@ lemma edgewise_mulVec (u : Ed → Matrix H H O) (A : Matrix L L O) (ψ : (H × E
     (x : H × Ed) :
     (fun l : L ↦ (edgewise u A *ᵥ ψ) (x, l)) =
       A *ᵥ ∑ h : H, u x.2 x.1 h • fun l : L ↦ ψ ((h, x.2), l) := by
-  ext l
-  simp [edgewise, mulVec, dotProduct, Fintype.sum_prod_type, blockDiagonal_apply, mul_sum,
-    sum_comm (γ := L), mul_left_comm, mul_assoc]
+  exact Matrix.blockDiagonal_kronecker_mulVec u A ψ x
 
 variable {E : Type*} [DecidableEq H] [DecidableEq L]
 

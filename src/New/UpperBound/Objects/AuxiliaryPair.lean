@@ -1087,8 +1087,7 @@ lemma conjKernel_equivariant (γ : U (stdSpace E n).J) (k : O.levelGroup)
   have h_point : ((g, 1, stdEmbFin γ * x * k.val) *
       (1, ((stdSpace E n).ratEmbed γ).1, (k⁻¹).val) : G E O.signs × G E (1 : n → ℤˣ)) =
       (g, (stdSpace E n).ratEmbed γ * (1, x)) := by
-    simp [Prod.mul_def]
-    rfl
+    simp [Prod.mul_def, stdEmbFin, Space.embFin]
   simp only [conjKernel, IsLinearMap.mk'_apply, h_move, ← pairTheta_mul, h_point]
   -- The theta kernel is left invariant under rational points.
   exact congrArg conj (O.pairThetaKernel.swap.theta_rat_mul _ ⟨γ, rfl⟩ (1, x))

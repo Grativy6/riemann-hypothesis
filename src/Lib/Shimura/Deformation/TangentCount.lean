@@ -554,6 +554,63 @@ private lemma lt_sub_finrank_of_pow_ne_zero {F V A B : Type*} [Field F] [_root_.
   rw [lt_tsub_iff_right, ← pow_lt_pow_iff_right₀ (Finite.one_lt_card (α := F)), pow_add, h_count]
   exact Nat.mul_lt_mul_of_pos_right h_lt_card (pow_pos Nat.card_pos _)
 
+/-- Given a local parameter `(B, u, s, τ)` for the tangent line `L` whose nilpotency order is the
+fibre cardinality of a surjective reduction map `ν` from `w`-torsion sections to `k`-points, the
+space `W` of functionals `f` as in `finrank_le_of_placeTorsion` has `dim W ≤ card D.Index - 1`. -/
+private lemma finrank_le_of_isLocalParameter (h_ker : RingHom.ker x.baseHom ≠ ⊥)
+    [IsAlgClosed k] [_root_.Finite (placeTorsion x k)]
+    {L : k →+ (specOver k (DualNumber k) ⟶ x.groupScheme)}
+    (hL_fst : ∀ m : k, specOver.map (fstHom k k k) ≫ L m = 0)
+    (hL_smul : ∀ (a : NumberField.RingOfIntegers E) (m : k),
+      a • L m = L (((algebraMap k k).comp x.baseHom) a * m))
+    {ν : torsionBySet (NumberField.RingOfIntegers E) (AdelicTorsion E D.Index)
+        (RingHom.ker x.baseHom : Set (NumberField.RingOfIntegers E)) →+ placeTorsion x k}
+    (hν : Function.Surjective ν)
+    {B : Type} [CommRing B] [Algebra k B] [IsLocalRing B] {u : placeTorsion x B}
+    {s : B →ₐ[k] TrivSqZeroExt k k} {τ : B}
+    (hT : IsLocalParameter L (Nat.card {t // ν t = 0}) u s τ)
+    {W : Type*} [AddCommGroup W] [Module k W]
+    (f : ∀ (C : Type) [CommRing C] [Algebra k C] [IsLocalRing C],
+      placeTorsion x C →ₛₗ[x.baseHom] W →ₗ[k] C)
+    (hf : ∀ {C C' : Type} [CommRing C] [Algebra k C] [CommRing C'] [Algebra k C'] [IsLocalRing C]
+      [IsLocalRing C'] (ψ : C →ₐ[k] C') (z : ↥(placeTorsion x C)) (l : W),
+      f C' (placeTorsionMap ψ z) l = ψ (f C z l))
+    (hf_tangent : ∀ z : placeTorsion x (TrivSqZeroExt k k),
+      specOver.map (fstHom k k k) ≫ z.val = 0 → f (TrivSqZeroExt k k) z = 0)
+    (h_sep : ∀ l : W,
+      (∀ (C : Type) [CommRing C] [Algebra k C] [IsLocalRing C] [Module.Finite k C]
+        (z : ↥(placeTorsion x C)), f C z l = 0) → l = 0) :
+    Module.finrank k W ≤ Fintype.card D.Index - 1 := by
+  -- For `τ ^ i ≠ 0` the functional `γ i` reads the coefficient of `τ ^ i` in a multiple of `τ ^ i`,
+  -- applying `exists_dual_mul_eq` to `(fstHom k k k).comp s` and `τ ^ i`.
+  have h_coeff (i : ℕ) (hi : τ ^ i ≠ 0) : ∃ γ : Dual k B, ∀ b : B, γ (τ ^ i * b) = (s b).fst :=
+    exists_dual_mul_eq ((fstHom k k k).comp s) hi
+  choose! γ hγ using h_coeff
+  -- The residue field `baseResidueRing x` at `w`, with `q` elements.
+  have := isMaximal_ker_baseHom h_ker
+  let : Field (baseResidueRing x) := Quotient.field _
+  set q : ℕ := Nat.card (baseResidueRing x)
+  have h_lt {i : ℕ} (hi : τ ^ q ^ i ≠ 0) :
+      i < card D.Index - finrank (baseResidueRing x) (placeTorsion x k) :=
+    lt_sub_finrank_of_pow_ne_zero hν
+      ((card_torsionBySet_adelicTorsion h_ker).trans (by rw [Ideal.absNorm_eq_natCard]))
+      hT.pow_eq_zero hi
+  have h_pos : 0 < card D.Index - finrank (baseResidueRing x) (placeTorsion x k) :=
+    h_lt fun h_zero ↦ hT.snd_ne_zero (by rw [pow_zero, pow_one] at h_zero; simp [h_zero])
+  -- Values on `k`-points (`g = f k`) and coefficients of `τ ^ q ^ j` (`c j = γ (q ^ j) ∘ₗ f B u`)
+  -- for `0 < j < n - d` determine `l`, bounding `dim W` by `d + (n - d - 1) ≤ n - 1` (with
+  -- `n = card D.Index` and `d` the dimension of `placeTorsion x k`).
+  have h_zero (l : W) (h_const : ∀ y : placeTorsion x k, f k y l = 0)
+      (h_c : ∀ j : ℕ, 0 < j → j < card D.Index - finrank (baseResidueRing x) (placeTorsion x k) →
+        γ (q ^ j) (f B u l) = 0) : l = 0 :=
+    eq_zero_of_isLocalParameter h_ker hL_fst hL_smul hT hγ f hf hf_tangent h_sep h_const
+      fun j hj hi ↦ h_c j hj (h_lt hi)
+  calc finrank k W
+    _ ≤ finrank (baseResidueRing x) (placeTorsion x k) +
+          (card D.Index - finrank (baseResidueRing x) (placeTorsion x k) - 1) :=
+      finrank_le_of_semilinear_and_dual h_ker (f k) (fun j ↦ γ (q ^ j) ∘ₗ f B u) h_zero
+    _ ≤ card D.Index - 1 := by omega
+
 /-- Let `x` over `k` be the reduction, at a good place `w = ker x.baseHom` (which gives some `p ≠ 0`
 in `w` and a tangent line at `0` on which `𝓞 E` acts through `x.baseHom`), of an object `y` over a
 valuation subring of `ℂ` with a full structure. Let `f` attach to each `l ∈ W` a function
@@ -590,15 +647,6 @@ lemma finrank_le_of_placeTorsion (hw : D.IsGoodAt (RingHom.ker x.baseHom)) {V : 
   obtain ⟨h_finite, -⟩ := exists_local_universal_point hp hp₀
   obtain ⟨B, _, _, _, u, s, τ, hT⟩ :=
     exists_isLocalParameter hp hp₀ hL_ne hL_fst hL_smul hL_map ν h_card
-  -- For `τ ^ i ≠ 0` the functional `γ i` reads the coefficient of `τ ^ i` in a multiple of `τ ^ i`,
-  -- applying `exists_dual_mul_eq` to `(fstHom k k k).comp s` and `τ ^ i`.
-  have h_coeff (i : ℕ) (hi : τ ^ i ≠ 0) : ∃ γ : Dual k B, ∀ b : B, γ (τ ^ i * b) = (s b).fst :=
-    exists_dual_mul_eq ((fstHom k k k).comp s) hi
-  choose! γ hγ using h_coeff
-  -- The residue field `baseResidueRing x` at `w`, with `q` elements.
-  have := isMaximal_ker_baseHom h_ker
-  let : Field (baseResidueRing x) := Quotient.field _
-  set q : ℕ := Nat.card (baseResidueRing x)
   -- The `q ^ n` torsion sections map onto the `k`-points, so `q ^ (n - dim)` pass through `0`.
   have hν : Function.Surjective ν := by
     intro z
@@ -607,25 +655,6 @@ lemma finrank_le_of_placeTorsion (hw : D.IsGoodAt (RingHom.ker x.baseHom)) {V : 
     obtain ⟨-, h_card_ne⟩ := pow_eq_zero_iff'.mp ht
     obtain ⟨h_nonempty, -⟩ := Nat.card_ne_zero.mp h_card_ne
     simpa [placeTorsionMap] using h_nonempty
-  have h_lt {i : ℕ} (hi : τ ^ q ^ i ≠ 0) :
-      i < card D.Index - finrank (baseResidueRing x) (placeTorsion x k) :=
-    lt_sub_finrank_of_pow_ne_zero hν
-      ((card_torsionBySet_adelicTorsion h_ker).trans (by rw [Ideal.absNorm_eq_natCard]))
-      hT.pow_eq_zero hi
-  have h_pos : 0 < card D.Index - finrank (baseResidueRing x) (placeTorsion x k) :=
-    h_lt fun h_zero ↦ hT.snd_ne_zero (by rw [pow_zero, pow_one] at h_zero; simp [h_zero])
-  -- Values on `k`-points (`g = f k`) and coefficients of `τ ^ q ^ j` (`c j = γ (q ^ j) ∘ₗ f B u`)
-  -- for `0 < j < n - d` determine `l`, bounding `dim W` by `d + (n - d - 1) ≤ n - 1` (with
-  -- `n = card D.Index` and `d` the dimension of `placeTorsion x k`).
-  have h_zero (l : W) (h_const : ∀ y : placeTorsion x k, f k y l = 0)
-      (h_c : ∀ j : ℕ, 0 < j → j < card D.Index - finrank (baseResidueRing x) (placeTorsion x k) →
-        γ (q ^ j) (f B u l) = 0) : l = 0 :=
-    eq_zero_of_isLocalParameter h_ker hL_fst hL_smul hT hγ f hf hf_tangent h_sep h_const
-      fun j hj hi ↦ h_c j hj (h_lt hi)
-  calc finrank k W
-    _ ≤ finrank (baseResidueRing x) (placeTorsion x k) +
-          (card D.Index - finrank (baseResidueRing x) (placeTorsion x k) - 1) :=
-      finrank_le_of_semilinear_and_dual h_ker (f k) (fun j ↦ γ (q ^ j) ∘ₗ f B u) h_zero
-    _ ≤ card D.Index - 1 := by omega
+  exact finrank_le_of_isLocalParameter h_ker hL_fst hL_smul hν hT f hf hf_tangent h_sep
 
 end New.Variety

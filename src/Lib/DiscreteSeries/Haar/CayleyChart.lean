@@ -202,8 +202,8 @@ theorem det_skew_congruence {ι : Type*} [Fintype ι] [DecidableEq ι] (C : Matr
 
 /-- Factor `e ∘ T ∘ L` as `(e ∘ T ∘ e⁻¹) ∘ (e ∘ L)`. Conjugation by `e` preserves the
 determinant of `T`, so inserting `T` multiplies the Jacobian by `det T`. -/
-lemma det_equiv_comp_end {A B : Type*} [AddCommGroup A] [Module ℝ A] [AddCommGroup B] [Module ℝ B]
-    (e : A ≃ₗ[ℝ] B) (T : A →ₗ[ℝ] A) (L : B →ₗ[ℝ] A) :
+lemma det_equiv_comp_end {R A B : Type*} [CommRing R] [AddCommGroup A] [Module R A]
+    [AddCommGroup B] [Module R B] (e : A ≃ₗ[R] B) (T : A →ₗ[R] A) (L : B →ₗ[R] A) :
     (e.toLinearMap ∘ₗ T ∘ₗ L).det = T.det * (e.toLinearMap ∘ₗ L).det := by
   have h_factor : e.toLinearMap ∘ₗ T ∘ₗ L =
       (e.toLinearMap ∘ₗ T ∘ₗ e.symm.toLinearMap) * (e.toLinearMap ∘ₗ L) := by
