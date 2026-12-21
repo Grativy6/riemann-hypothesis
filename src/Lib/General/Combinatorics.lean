@@ -2,6 +2,7 @@ module
 
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Submodule.CardFinrank
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.MonicCoeff
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 import Mathlib.Algebra.AffineMonoid.UniqueSums
@@ -153,8 +154,8 @@ variable {a : ℕ} (l : Fin a → ℕ) {R S : Type} [CommRing R] [CommRing S]
 /-- For exponents `l : Fin a → ℕ`, the determinant of the matrix of coefficients of the remainders
 of the `X ^ l j` modulo `freeMonic ℤ a`, the generic monic polynomial of degree `a`. It is an
 integer polynomial in the `a` generic coefficients. -/
-noncomputable def genericSchur : MvPolynomial (Fin a) ℤ :=
-  (of fun k j : Fin a ↦ (X ^ l j %ₘ freeMonic ℤ a).coeff k.val).det
+noncomputable abbrev genericSchur : MvPolynomial (Fin a) ℤ :=
+  TauCeti.monicAlternantQuotient ℤ l
 
 /-- Evaluation of an integer polynomial in `a` variables at the coefficients of degree less than `a`
 of `∏ (X - t)`, with `t` running over the multiset `s`. Applied to `genericSchur l`, with `s` of
@@ -183,14 +184,8 @@ lemma rootCoeffEval_genericSchur_mul_det :
     congrArg Subtype.val ((MvPolynomial.mapEquivMonic ℤ R a).apply_symm_apply _)
   have hφ_eq : rootCoeffEval (univ.val.map r) = φ := MvPolynomial.algHom_ext fun k ↦ by
     simp [rootCoeffEval, φ, MvPolynomial.mapEquivMonic, nodal, ← Fin.prod_ofFn, Function.comp_def]
-  rw [hφ_eq, genericSchur, mul_comm, AlgHom.map_det, ← det_mul]
-  refine congrArg det (Matrix.ext fun i j ↦ ?_)
-  -- Each entry `(i, j)` evaluates `X ^ l j %ₘ freeMonic ℤ a` at `r i`, giving `r i ^ l j`.
-  trans (X ^ l j %ₘ freeMonic ℤ a).eval₂ φ (r i)
-  · conv_rhs => rw [← sum_modByMonic_coeff (monic_freeMonic ℤ a) (degree_freeMonic ℤ a).le]
-    simp [Matrix.mul_apply, mul_comm, eval₂_finsetSum]
-  · rw [eval₂_modByMonic_eq_self_of_root (by simp [eval₂_eq_eval_map, hφ, eval_nodal_at_node]),
-      eval₂_X_pow, of_apply]
+  rw [hφ_eq]
+  exact TauCeti.map_monicAlternantQuotient_mul_det_vandermonde l r φ (by simpa [nodal] using hφ)
 
 end New.Variety
 
