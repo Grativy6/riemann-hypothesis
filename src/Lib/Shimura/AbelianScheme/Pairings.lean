@@ -2,9 +2,6 @@ module
 
 import TauCeti.Algebra.Group.AffineSequence
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
-import Mathlib.AlgebraicGeometry.Modules.Sheaf
-import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
-import Mathlib.RingTheory.Henselian
 import TauCeti.LinearAlgebra.QuadraticForm.OfParallelogram
 public import Lib.Cohomology.Etale.Basic
 public import Lib.General.Geometry.ProjectiveSpace
