@@ -179,7 +179,8 @@ instance : Away (p : OC) ℂ_[p] := by
     (fun z ↦ (pow_unbounded_of_one_lt ‖z‖ hp_one_lt).imp fun n hz_lt ↦ ?_) (by simp)
   have h_norm_le : ‖z‖ * ((p : ℝ) ^ n)⁻¹ ≤ 1 :=
     (div_le_one (pow_pos (zero_lt_one.trans hp_one_lt) n)).mpr hz_lt.le
-  simpa [norm_p_eq_inv] using h_norm_le
+  refine ⟨⟨z * (p : ℂ_[p]) ^ n, ?_⟩, rfl⟩
+  simpa only [mem_valRingCp, norm_mul, norm_pow, norm_p_eq_inv, inv_pow] using h_norm_le
 
 /-- `O_C` is absolutely integrally closed: every monic polynomial of positive degree over `O_C`
 has a root in `O_C`. -/
